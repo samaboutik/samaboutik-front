@@ -1,0 +1,611 @@
+<!DOCTYPE html><html lang="fr" data-theme="kola"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>SamaBoutik — Votre commerce, mieux organisé</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&amp;display=swap" rel="stylesheet">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'primary': '#14532D',
+        'on-primary': '#FFFFFF',
+        'action': '#15803D',
+        'on-action': '#FFFFFF',
+        'surface': '#FAF7F2',
+        'on-surface': '#1C1917',
+        'on-surface-variant': '#57534E',
+        'surface-container': '#FFFFFF',
+        'surface-container-low': '#F3EFE6',
+        'outline': '#E5DFD5',
+        'error': '#B91C1C',
+        'on-error': '#FFFFFF',
+        'error-container': '#FEF2F2',
+        'on-error-container': '#991B1B',
+        'warning': '#B45309',
+        'on-warning': '#FFFFFF',
+        'warning-container': '#FFFBEB',
+        'on-warning-container': '#92400E',
+        'success': '#15803D',
+        'on-success': '#FFFFFF',
+        'success-container': '#ECFDF5',
+        'on-success-container': '#14532D',
+        'wave': '#1DC4FF',
+        'orange-money': '#FF7900',
+      },
+      borderRadius: {
+        'sm': '6px',
+        'DEFAULT': '12px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '20px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '24px',
+        'page-margin': '16px',
+      },
+      fontFamily: {
+        'display': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'headline': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'title': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'body': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'label': ['"Plus Jakarta Sans"', 'sans-serif'],
+      },
+      fontSize: {
+        'display-lg': ['36px', { lineHeight: '42px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'display-lg-mobile': ['30px', { lineHeight: '36px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-lg': ['24px', { lineHeight: '30px', letterSpacing: '-0.2px', fontWeight: '700' }],
+        'headline-md': ['20px', { lineHeight: '26px', letterSpacing: '0px', fontWeight: '700' }],
+        'title-md': ['17px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '500' }],
+        'body-md': ['15px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '500' }],
+        'label-lg': ['16px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '700' }],
+        'label-md': ['14px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '700' }],
+      },
+      transitionDuration: {
+        'state-change': '100ms',
+        'surface-enter': '200ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <style>
+    :root,
+    [data-theme="kola"] {
+      --primary: #45210D;
+      --primary-dark: #2B1306;
+      --secondary: #5C2E14;
+      --secondary-dark: #3B1C0A;
+      --secondary-soft: #EFE3D4;
+      --accent: #E9B44C;
+    }
+    [data-theme="bleu"] {
+      --primary: #0F2357;
+      --primary-dark: #091538;
+      --secondary: #1E3A8A;
+      --secondary-dark: #0F2357;
+      --secondary-soft: #DBEAFE;
+      --accent: #F2B705;
+    }
+    [data-theme="mauve"] {
+      --primary: #3B0764;
+      --primary-dark: #240046;
+      --secondary: #4C1D95;
+      --secondary-dark: #2E1065;
+      --secondary-soft: #EDE9FE;
+      --accent: #F2B705;
+    }
+
+    html {
+      scroll-behavior: smooth;
+    }
+    body {
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      background-color: #FAF7F2;
+      color: #1C1917;
+      -webkit-font-smoothing: antialiased;
+    }
+    .tabular-nums {
+      font-variant-numeric: tabular-nums;
+    }
+    .bg-brand {
+      background-color: var(--primary);
+    }
+    .bg-brand-dark {
+      background-color: var(--primary-dark);
+    }
+    .bg-brand-soft {
+      background-color: var(--secondary-soft);
+    }
+    .text-brand {
+      color: var(--primary);
+    }
+    .border-brand {
+      border-color: var(--primary);
+    }
+    .btn-brand {
+      background-color: var(--primary);
+      color: #FFFFFF;
+      transition: background-color 150ms ease;
+    }
+    .btn-brand:hover {
+      background-color: var(--primary-dark);
+    }
+    .theme-pill[data-active="true"] {
+      background-color: var(--primary);
+      color: #FFFFFF;
+      border-color: var(--primary);
+    }
+  </style>
+</head>
+<body class="bg-surface text-on-surface">
+
+  <!-- Barre de navigation -->
+  <header class="sticky top-0 z-40 bg-surface-container border-b border-outline">
+    <div class="max-w-7xl mx-auto px-6 h-16 flex items-center justify-between gap-6">
+      <a href="#accueil" class="flex items-center gap-3 shrink-0">
+        <span class="w-10 h-10 rounded-md bg-brand text-white font-extrabold text-base flex items-center justify-center tracking-tight">SB</span>
+        <div class="leading-tight">
+          <div class="font-extrabold text-lg text-on-surface tracking-tight">SamaBoutik</div>
+          <div class="text-xs text-on-surface-variant font-medium">Caisse &amp; gestion de boutique</div>
+        </div>
+      </a>
+
+      <nav class="hidden md:flex items-center gap-7 text-sm font-semibold text-on-surface-variant">
+        <a href="#fonctionnalites" class="hover:text-on-surface transition-colors">Fonctionnalités</a>
+        <a href="#comment-ca-marche" class="hover:text-on-surface transition-colors">Comment ça marche</a>
+        <a href="#tarifs" class="hover:text-on-surface transition-colors">Tarifs</a>
+        <a href="#contact" class="hover:text-on-surface transition-colors">Contact</a>
+      </nav>
+
+      <div class="flex items-center gap-3">
+        <!-- Sélecteur 3 couleurs -->
+        <div class="hidden sm:flex items-center gap-1 bg-surface-container-low border border-outline rounded-full p-1" role="group" aria-label="Changer la couleur du site">
+          <button type="button" onclick="setTheme(&#39;kola&#39;)" data-theme-btn="kola" data-active="true" class="theme-pill px-3 py-1 rounded-full text-xs font-bold border border-transparent flex items-center gap-1.5 cursor-pointer">
+            <span class="w-2.5 h-2.5 rounded-full inline-block" style="background:#45210D"></span>Kola
+          </button>
+          <button type="button" onclick="setTheme(&#39;bleu&#39;)" data-theme-btn="bleu" data-active="false" class="theme-pill px-3 py-1 rounded-full text-xs font-bold text-on-surface-variant border border-transparent flex items-center gap-1.5 cursor-pointer">
+            <span class="w-2.5 h-2.5 rounded-full inline-block" style="background:#0F2357"></span>Bleu
+          </button>
+          <button type="button" onclick="setTheme(&#39;mauve&#39;)" data-theme-btn="mauve" data-active="false" class="theme-pill px-3 py-1 rounded-full text-xs font-bold text-on-surface-variant border border-transparent flex items-center gap-1.5 cursor-pointer">
+            <span class="w-2.5 h-2.5 rounded-full inline-block" style="background:#3B0764"></span>Mauve
+          </button>
+        </div>
+
+        <button type="button" onclick="openDemoModal()" class="btn-brand px-4 py-2.5 rounded-md text-sm font-bold cursor-pointer shrink-0">
+          Demander une démo
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Section Hero -->
+  <section id="accueil" class="py-14 lg:py-20 border-b border-outline">
+    <div class="max-w-7xl mx-auto px-6 grid grid-cols-1 lg:grid-cols-12 gap-10 items-center">
+      <div class="lg:col-span-6 space-y-6">
+        <div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-brand-soft text-brand text-xs font-bold">
+          <span class="w-2 h-2 rounded-full bg-success inline-block"></span>
+          Conçu pour les commerces &amp; boutiques du Sénégal
+        </div>
+
+        <h1 class="text-4xl lg:text-5xl font-extrabold text-on-surface tracking-tight leading-tight">
+          Votre boutique bien tenue, sur téléphone et ordinateur.
+        </h1>
+
+        <p class="text-lg text-on-surface-variant leading-relaxed max-w-xl">
+          Encaissez vos ventes en quelques secondes, suivez les dettes et l’argent laissé par vos clients, contrôlez votre stock avec photos et envoyez des reçus clairs sur WhatsApp.
+        </p>
+
+        <div class="flex flex-wrap items-center gap-3 pt-1">
+          <button type="button" onclick="openDemoModal()" class="btn-brand px-6 py-3.5 rounded-md text-base font-bold cursor-pointer">
+            Démarrer gratuitement
+          </button>
+          <a href="#fonctionnalites" class="px-6 py-3.5 rounded-md text-base font-bold bg-surface-container border border-outline text-on-surface hover:bg-surface-container-low transition-colors">
+            Voir les fonctionnalités
+          </a>
+        </div>
+
+        <div class="pt-4 grid grid-cols-3 gap-4 border-t border-outline">
+          <div>
+            <div class="text-sm font-bold text-on-surface">Hors-ligne prêt</div>
+            <div class="text-xs text-on-surface-variant mt-0.5">Vendez même sans réseau</div>
+          </div>
+          <div>
+            <div class="text-sm font-bold text-on-surface">Wave &amp; Orange Money</div>
+            <div class="text-xs text-on-surface-variant mt-0.5">Espèces, mobile et crédit</div>
+          </div>
+          <div>
+            <div class="text-sm font-bold text-on-surface">Reçus WhatsApp</div>
+            <div class="text-xs text-on-surface-variant mt-0.5">Partage client en 1 clic</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Visuel Hero -->
+      <div class="lg:col-span-6">
+        <div class="bg-surface-container border border-outline rounded-xl p-4 space-y-4">
+          <div class="overflow-hidden rounded-lg border border-outline aspect-[4/3] bg-surface-container-low">
+            <img src="images/image_1.png" alt="Commerçante utilisant SamaBoutik au comptoir de sa boutique" class="w-full h-full object-cover">
+          </div>
+
+          <div class="grid grid-cols-3 gap-3">
+            <div class="bg-surface-container-low border border-outline rounded-md p-3">
+              <div class="text-xs font-semibold text-on-surface-variant">Caisse du jour</div>
+              <div class="text-lg font-extrabold text-brand tabular-nums mt-0.5">68 500 F</div>
+            </div>
+            <div class="bg-surface-container-low border border-outline rounded-md p-3">
+              <div class="text-xs font-semibold text-on-surface-variant">À encaisser</div>
+              <div class="text-lg font-extrabold text-error tabular-nums mt-0.5">24 000 F</div>
+            </div>
+            <div class="bg-success-container border border-outline rounded-md p-3">
+              <div class="text-xs font-semibold text-on-success-container">Boutique</div>
+              <div class="text-sm font-bold text-on-success-container mt-1">Awa Beauté • Ouverte</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Fonctionnalités clés -->
+  <section id="fonctionnalites" class="py-16 lg:py-20">
+    <div class="max-w-7xl mx-auto px-6">
+      <div class="max-w-2xl mb-12">
+        <div class="text-xs font-extrabold uppercase tracking-wider text-brand mb-2">Tout l’essentiel au comptoir</div>
+        <h2 class="text-3xl font-extrabold text-on-surface tracking-tight">
+          Pensé pour aller vite quand il y a du monde dans la boutique.
+        </h2>
+        <p class="text-base text-on-surface-variant mt-3">
+          Pas de menus compliqués. Chaque écran va droit au but, avec des chiffres lisibles même en plein soleil.
+        </p>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+        <!-- Carte 1 : Caisse rapide -->
+        <div class="bg-surface-container border border-outline rounded-xl p-6 flex flex-col justify-between gap-5">
+          <div class="space-y-2.5">
+            <div class="inline-flex items-center px-2.5 py-1 rounded-sm bg-brand-soft text-brand text-xs font-bold">01 • Caisse rapide</div>
+            <h3 class="text-xl font-bold text-on-surface">Vente multi-produits en 3 gestes</h3>
+            <p class="text-sm text-on-surface-variant leading-relaxed">
+              Retrouvez immédiatement vos 5 produits les plus vendus ou cherchez parmi plus de 100 articles. Ajoutez plusieurs produits au panier, choisissez Comptant (Espèces, Wave, Orange Money) ou Crédit, et le stock diminue tout seul.
+            </p>
+          </div>
+          <div class="bg-surface-container-low border border-outline rounded-lg p-4 space-y-2.5">
+            <div class="flex items-center justify-between text-xs font-bold text-on-surface-variant">
+              <span>PANIER EN COURS (2 ARTICLES)</span>
+              <span class="text-brand">Comptant • Wave</span>
+            </div>
+            <div class="flex items-center justify-between bg-surface-container border border-outline rounded-md px-3 py-2 text-sm">
+              <span class="font-semibold">Beurre de karité × 2</span>
+              <span class="font-bold tabular-nums">7 000 F</span>
+            </div>
+            <div class="flex items-center justify-between bg-surface-container border border-outline rounded-md px-3 py-2 text-sm">
+              <span class="font-semibold">Parfum Oud × 1</span>
+              <span class="font-bold tabular-nums">5 000 F</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Carte 2 : Dettes & Avoirs -->
+        <div class="bg-surface-container border border-outline rounded-xl p-6 flex flex-col justify-between gap-5">
+          <div class="space-y-2.5">
+            <div class="inline-flex items-center px-2.5 py-1 rounded-sm bg-brand-soft text-brand text-xs font-bold">02 • Clients, dettes &amp; avoirs</div>
+            <h3 class="text-xl font-bold text-on-surface">Zéro oubli sur les crédits et la monnaie laissée</h3>
+            <p class="text-sm text-on-surface-variant leading-relaxed">
+              Enregistrez chaque client avec son numéro de téléphone. Suivez ce qu’il vous doit (Dette) mais aussi l’argent qu’il a laissé en caisse (Avoir) pour son prochain passage.
+            </p>
+          </div>
+          <div class="bg-surface-container-low border border-outline rounded-lg p-4 space-y-2.5">
+            <div class="flex items-center justify-between bg-surface-container border border-outline rounded-md px-3 py-2.5">
+              <div>
+                <div class="text-sm font-bold text-on-surface">Moussa Diop</div>
+                <div class="text-xs text-on-surface-variant">77 412 89 00</div>
+              </div>
+              <span class="px-2.5 py-1 rounded-sm bg-error-container text-on-error-container text-xs font-bold tabular-nums">Doit 12 500 F</span>
+            </div>
+            <div class="flex items-center justify-between bg-surface-container border border-outline rounded-md px-3 py-2.5">
+              <div>
+                <div class="text-sm font-bold text-on-surface">Fatou Ndiaye</div>
+                <div class="text-xs text-on-surface-variant">78 205 14 33</div>
+              </div>
+              <span class="px-2.5 py-1 rounded-sm bg-success-container text-on-success-container text-xs font-bold tabular-nums">Avoir 3 000 F</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Carte 3 : Stock visuel -->
+        <div class="bg-surface-container border border-outline rounded-xl p-6 flex flex-col justify-between gap-5">
+          <div class="space-y-2.5">
+            <div class="inline-flex items-center px-2.5 py-1 rounded-sm bg-brand-soft text-brand text-xs font-bold">03 • Stock avec photos</div>
+            <h3 class="text-xl font-bold text-on-surface">Reconnaissez vos articles d’un coup d’œil</h3>
+            <p class="text-sm text-on-surface-variant leading-relaxed">
+              Ajoutez la photo de chaque produit, ajustez les quantités d’un simple bouton « − / + » lors d’un réassort et recevez une alerte « Presque fini » avant la rupture de stock.
+            </p>
+          </div>
+          <div class="grid grid-cols-3 gap-3">
+            <div class="bg-surface-container-low border border-outline rounded-lg p-2.5">
+              <img src="images/image_2.png" alt="Beurre de karité" class="w-full h-20 object-cover rounded-sm mb-2">
+              <div class="text-xs font-bold truncate">Karité pur</div>
+              <div class="text-xs text-on-surface-variant tabular-nums">14 en stock</div>
+            </div>
+            <div class="bg-surface-container-low border border-outline rounded-lg p-2.5">
+              <img src="images/image_3.png" alt="Parfum Oud" class="w-full h-20 object-cover rounded-sm mb-2">
+              <div class="text-xs font-bold truncate">Parfum Oud</div>
+              <div class="text-xs font-bold text-on-warning-container tabular-nums">Presque fini (2)</div>
+            </div>
+            <div class="bg-surface-container-low border border-outline rounded-lg p-2.5">
+              <img src="images/image_4.png" alt="Savon noir" class="w-full h-20 object-cover rounded-sm mb-2">
+              <div class="text-xs font-bold truncate">Savon noir</div>
+              <div class="text-xs text-on-surface-variant tabular-nums">22 en stock</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Carte 4 : Reçus & Hors-ligne -->
+        <div class="bg-surface-container border border-outline rounded-xl p-6 flex flex-col justify-between gap-5">
+          <div class="space-y-2.5">
+            <div class="inline-flex items-center px-2.5 py-1 rounded-sm bg-brand-soft text-brand text-xs font-bold">04 • Reçus &amp; historique</div>
+            <h3 class="text-xl font-bold text-on-surface">Reçu client instantané, même hors-ligne</h3>
+            <p class="text-sm text-on-surface-variant leading-relaxed">
+              Chaque vente crée un reçu détaillé (articles, quantités, mode de paiement, client) prêt à partager sur WhatsApp. Et si la connexion coupe, vos ventes restent enregistrées sans rien perdre.
+            </p>
+          </div>
+          <div class="bg-surface-container-low border border-outline rounded-lg p-4 flex items-center justify-between gap-4">
+            <div>
+              <div class="text-xs font-bold text-on-surface-variant">REÇU #SB-204 • AUJOURD’HUI</div>
+              <div class="text-base font-extrabold text-on-surface tabular-nums mt-0.5">12 000 F — Payé (Wave)</div>
+              <div class="text-xs text-on-surface-variant mt-0.5">3 articles • Awa Beauté, Diourbel</div>
+            </div>
+            <span class="px-3 py-2 rounded-md bg-success text-white text-xs font-bold shrink-0">Partager WhatsApp</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Comment ça marche -->
+  <section id="comment-ca-marche" class="py-16 bg-surface-container-low border-y border-outline">
+    <div class="max-w-7xl mx-auto px-6">
+      <div class="text-center max-w-2xl mx-auto mb-12">
+        <div class="text-xs font-extrabold uppercase tracking-wider text-brand mb-2">Mise en route rapide</div>
+        <h2 class="text-3xl font-extrabold text-on-surface tracking-tight">Prêt en 5 minutes dans votre boutique</h2>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+        <div class="bg-surface-container border border-outline rounded-xl p-6 space-y-3">
+          <div class="w-9 h-9 rounded-full bg-brand text-white font-extrabold text-sm flex items-center justify-center">1</div>
+          <h3 class="text-lg font-bold text-on-surface">Ajoutez vos produits</h3>
+          <p class="text-sm text-on-surface-variant leading-relaxed">
+            Entrez le nom, le prix, la photo et la quantité en stock de vos articles principaux. Vous pourrez toujours en ajouter d’autres plus tard.
+          </p>
+        </div>
+
+        <div class="bg-surface-container border border-outline rounded-xl p-6 space-y-3">
+          <div class="w-9 h-9 rounded-full bg-brand text-white font-extrabold text-sm flex items-center justify-center">2</div>
+          <h3 class="text-lg font-bold text-on-surface">Encaissez au comptoir</h3>
+          <p class="text-sm text-on-surface-variant leading-relaxed">
+            Sur téléphone ou ordinateur, sélectionnez les produits du client, encaissez en espèces, Wave, Orange Money ou notez le crédit.
+          </p>
+        </div>
+
+        <div class="bg-surface-container border border-outline rounded-xl p-6 space-y-3">
+          <div class="w-9 h-9 rounded-full bg-brand text-white font-extrabold text-sm flex items-center justify-center">3</div>
+          <h3 class="text-lg font-bold text-on-surface">Faites le point le soir</h3>
+          <p class="text-sm text-on-surface-variant leading-relaxed">
+            Consultez le total encaissé du jour, l’historique détaillé des ventes, les clients à relancer et les produits presque finis.
+          </p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Tarifs simples -->
+  <section id="tarifs" class="py-16 lg:py-20">
+    <div class="max-w-7xl mx-auto px-6">
+      <div class="text-center max-w-2xl mx-auto mb-12">
+        <div class="text-xs font-extrabold uppercase tracking-wider text-brand mb-2">Tarifs transparents</div>
+        <h2 class="text-3xl font-extrabold text-on-surface tracking-tight">Commencez gratuitement, évoluez à votre rythme</h2>
+        <p class="text-base text-on-surface-variant mt-3">Sans engagement. Paiement simple par Wave ou Orange Money.</p>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-6 items-stretch">
+        <!-- Gratuit -->
+        <div class="bg-surface-container border border-outline rounded-xl p-6 flex flex-col justify-between gap-6">
+          <div class="space-y-4">
+            <div>
+              <h3 class="text-lg font-bold text-on-surface">Découverte</h3>
+              <p class="text-xs text-on-surface-variant mt-1">Pour tester dans votre boutique</p>
+            </div>
+            <div class="text-3xl font-extrabold text-on-surface tabular-nums">Gratuit</div>
+            <ul class="space-y-2.5 text-sm text-on-surface-variant">
+              <li>✓ 1 boutique sur mobile</li>
+              <li>✓ Jusqu’à 50 produits</li>
+              <li>✓ Caisse rapide &amp; reçus</li>
+              <li>✓ Historique des ventes du jour</li>
+            </ul>
+          </div>
+          <button type="button" onclick="openDemoModal(&#39;Découverte (Gratuit)&#39;)" class="w-full py-3 rounded-md border border-outline bg-surface-container-low font-bold text-sm text-on-surface hover:bg-outline/40 transition-colors cursor-pointer">
+            Essayer gratuitement
+          </button>
+        </div>
+
+        <!-- Boutique -->
+        <div class="bg-surface-container border-2 border-brand rounded-xl p-6 flex flex-col justify-between gap-6">
+          <div class="space-y-4">
+            <div class="flex items-center justify-between">
+              <h3 class="text-lg font-bold text-on-surface">Boutique</h3>
+              <span class="px-2.5 py-1 rounded-full bg-brand-soft text-brand text-xs font-extrabold">Le plus choisi</span>
+            </div>
+            <div>
+              <span class="text-3xl font-extrabold text-brand tabular-nums">5 000 F</span>
+              <span class="text-sm text-on-surface-variant font-medium">/ mois</span>
+            </div>
+            <ul class="space-y-2.5 text-sm text-on-surface">
+              <li>✓ Produits &amp; photos illimités</li>
+              <li>✓ Dettes, numéros &amp; argent laissé (Avoir)</li>
+              <li>✓ Reçus WhatsApp &amp; mode hors-ligne</li>
+              <li>✓ Accès téléphone + ordinateur</li>
+            </ul>
+          </div>
+          <button type="button" onclick="openDemoModal(&#39;Boutique (5 000 F / mois)&#39;)" class="btn-brand w-full py-3 rounded-md font-bold text-sm cursor-pointer">
+            Choisir l’offre Boutique
+          </button>
+        </div>
+
+        <!-- Multi-boutiques -->
+        <div class="bg-surface-container border border-outline rounded-xl p-6 flex flex-col justify-between gap-6">
+          <div class="space-y-4">
+            <div>
+              <h3 class="text-lg font-bold text-on-surface">Multi-boutiques</h3>
+              <p class="text-xs text-on-surface-variant mt-1">Pour plusieurs points de vente</p>
+            </div>
+            <div>
+              <span class="text-3xl font-extrabold text-on-surface tabular-nums">12 000 F</span>
+              <span class="text-sm text-on-surface-variant font-medium">/ mois</span>
+            </div>
+            <ul class="space-y-2.5 text-sm text-on-surface-variant">
+              <li>✓ Jusqu’à 3 boutiques synchronisées</li>
+              <li>✓ Suivi des caisses à distance</li>
+              <li>✓ Alertes stock consolidées</li>
+              <li>✓ Accompagnement prioritaire WhatsApp</li>
+            </ul>
+          </div>
+          <button type="button" onclick="openDemoModal(&#39;Multi-boutiques (12 000 F / mois)&#39;)" class="w-full py-3 rounded-md border border-outline bg-surface-container-low font-bold text-sm text-on-surface hover:bg-outline/40 transition-colors cursor-pointer">
+            Demander cette offre
+          </button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Bandeau d'appel à l'action final -->
+  <section id="contact" class="py-12 px-6">
+    <div class="max-w-7xl mx-auto bg-brand text-white rounded-xl p-8 lg:p-12 flex flex-col lg:flex-row items-start lg:items-center justify-between gap-6">
+      <div class="space-y-2 max-w-2xl">
+        <h2 class="text-2xl lg:text-3xl font-extrabold tracking-tight">Envie de voir SamaBoutik avec vos propres produits ?</h2>
+        <p class="text-sm lg:text-base text-white/85">
+          Laissez votre numéro WhatsApp : nous préparons votre espace de démonstration en quelques minutes.
+        </p>
+      </div>
+      <button type="button" onclick="openDemoModal()" class="px-6 py-3.5 rounded-md bg-white text-brand font-extrabold text-sm hover:bg-surface-container-low transition-colors cursor-pointer shrink-0">
+        Demander une démo WhatsApp
+      </button>
+    </div>
+  </section>
+
+  <!-- Pied de page -->
+  <footer class="border-t border-outline bg-surface-container py-8">
+    <div class="max-w-7xl mx-auto px-6 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 text-sm text-on-surface-variant">
+      <div class="flex items-center gap-2.5">
+        <span class="w-7 h-7 rounded-sm bg-brand text-white font-extrabold text-xs flex items-center justify-center">SB</span>
+        <span class="font-bold text-on-surface">SamaBoutik</span>
+        <span>— Votre commerce, mieux organisé.</span>
+      </div>
+      <div class="flex flex-wrap items-center gap-6 text-xs font-semibold">
+        <span>Dakar &amp; Diourbel, Sénégal</span>
+        <span>WhatsApp : +221 77 000 00 00</span>
+        <span>© 2026 SamaBoutik</span>
+      </div>
+    </div>
+  </footer>
+
+  <!-- Modal centré Demande de démo -->
+  <div id="modalDemo" class="hidden fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4">
+    <div class="bg-surface-container border border-outline rounded-xl w-full max-w-md p-6 space-y-5">
+      <div class="flex items-start justify-between gap-4">
+        <div>
+          <h3 class="text-xl font-extrabold text-on-surface">Demander une démo SamaBoutik</h3>
+          <p id="demoSubtitle" class="text-xs text-on-surface-variant mt-1">Nous vous contactons sur WhatsApp pour activer votre boutique.</p>
+        </div>
+        <button type="button" onclick="closeDemoModal()" class="w-8 h-8 rounded-md border border-outline flex items-center justify-center text-on-surface-variant hover:bg-surface-container-low cursor-pointer font-bold">✕</button>
+      </div>
+
+      <form id="demoForm" onsubmit="submitDemo(event)" class="space-y-4">
+        <div>
+          <label class="block text-xs font-bold text-on-surface mb-1.5">Nom de votre boutique</label>
+          <input type="text" required placeholder="Ex : Awa Beauté" class="w-full px-3.5 py-2.5 rounded-md border border-outline bg-surface text-sm focus:outline-none focus-visible:ring-2 focus-visible:ring-primary focus:border-brand">
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-bold text-on-surface mb-1.5">Ville / Quartier</label>
+            <input type="text" required placeholder="Ex : Diourbel" class="w-full px-3.5 py-2.5 rounded-md border border-outline bg-surface text-sm focus:outline-none focus-visible:ring-2 focus-visible:ring-primary focus:border-brand">
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-on-surface mb-1.5">Téléphone WhatsApp</label>
+            <input type="tel" required placeholder="77 000 00 00" class="w-full px-3.5 py-2.5 rounded-md border border-outline bg-surface text-sm focus:outline-none focus-visible:ring-2 focus-visible:ring-primary focus:border-brand">
+          </div>
+        </div>
+        <button type="submit" class="btn-brand w-full py-3 rounded-md font-bold text-sm cursor-pointer">
+          Envoyer ma demande
+        </button>
+      </form>
+
+      <div id="demoSuccess" class="hidden bg-success-container border border-outline rounded-lg p-4 text-sm text-on-success-container space-y-2">
+        <div class="font-extrabold">✓ Demande enregistrée !</div>
+        <p class="text-xs leading-relaxed">Merci ! Notre équipe vous écrira très vite sur WhatsApp pour vous montrer SamaBoutik en direct.</p>
+        <button type="button" onclick="closeDemoModal()" class="mt-2 px-4 py-2 rounded-md bg-success text-white text-xs font-bold cursor-pointer">Fermer</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    function setTheme(theme) {
+      document.documentElement.setAttribute('data-theme', theme);
+      document.querySelectorAll('[data-theme-btn]').forEach(btn => {
+        const isActive = btn.getAttribute('data-theme-btn') === theme;
+        btn.setAttribute('data-active', isActive ? 'true' : 'false');
+        if (!isActive) {
+          btn.classList.add('text-on-surface-variant');
+        } else {
+          btn.classList.remove('text-on-surface-variant');
+        }
+      });
+    }
+
+    function openDemoModal(plan) {
+      const modal = document.getElementById('modalDemo');
+      const subtitle = document.getElementById('demoSubtitle');
+      const form = document.getElementById('demoForm');
+      const success = document.getElementById('demoSuccess');
+      form.classList.remove('hidden');
+      success.classList.add('hidden');
+      subtitle.textContent = plan
+        ? `Offre sélectionnée : ${plan}. Nous vous contactons sur WhatsApp.`
+        : 'Nous vous contactons sur WhatsApp pour activer votre boutique.';
+      modal.classList.remove('hidden');
+    }
+
+    function closeDemoModal() {
+      document.getElementById('modalDemo').classList.add('hidden');
+    }
+
+    function submitDemo(e) {
+      e.preventDefault();
+      document.getElementById('demoForm').classList.add('hidden');
+      document.getElementById('demoSuccess').classList.remove('hidden');
+    }
+  </script>
+
+
+</body></html>

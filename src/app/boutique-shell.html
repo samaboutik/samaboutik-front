@@ -1,0 +1,195 @@
+<div class="min-h-screen grid grid-cols-1 lg:grid-cols-[248px_minmax(0,1fr)] bg-[var(--bg)] text-[var(--ink)]">
+  <!-- Desktop Sidebar (unchanged exact match to web Stitch design) -->
+  <aside
+    class="hidden lg:flex bg-[var(--primary)] text-white border-r-[3px] border-[var(--primary-dark)] flex-col px-4 py-5 sticky top-0 left-0 h-screen w-[248px] z-30"
+  >
+    <a
+      routerLink="/"
+      class="flex items-center gap-3 pb-[18px] mb-[18px] border-b border-white/15 rounded-[10px] hover:opacity-90 transition-opacity"
+      title="Retour à l’accueil du site"
+    >
+      <app-brand-logo [size]="42" [onBrand]="true" />
+      <div class="min-w-0">
+        <div class="font-display font-extrabold text-[17px] leading-tight truncate">
+          SamaBoutik
+        </div>
+        <div class="text-xs text-white/80 mt-0.5 truncate">
+          {{ store.shop().name }} • {{ store.shop().city }}
+        </div>
+      </div>
+    </a>
+
+    <nav class="flex flex-col gap-1.5 flex-1" aria-label="Navigation principale">
+      @for (item of navItems; track item.id) {
+        <button
+          type="button"
+          class="flex items-center gap-2.5 w-full px-3 py-3 rounded-[10px] border-[1.5px] font-display font-bold text-sm text-left transition-colors whitespace-nowrap"
+          [class.bg-white]="isDesktopNavActive(item.id)"
+          [class.text-[var(--primary-dark)]]="isDesktopNavActive(item.id)"
+          [class.border-[var(--primary-dark)]]="isDesktopNavActive(item.id)"
+          [class.bg-transparent]="!isDesktopNavActive(item.id)"
+          [class.text-white/90]="!isDesktopNavActive(item.id)"
+          [class.border-transparent]="!isDesktopNavActive(item.id)"
+          [class.hover:bg-white/10]="!isDesktopNavActive(item.id)"
+          [class.hover:text-white]="!isDesktopNavActive(item.id)"
+          (click)="store.switchView(item.id)"
+        >
+          <mat-icon class="mat-icon-sm shrink-0" aria-hidden="true">{{ item.icon }}</mat-icon>
+          <span class="truncate">{{ item.label }}</span>
+          @if (item.badgeType) {
+            <span class="ml-auto bg-[var(--accent)] text-[var(--on-accent)] text-[11px] font-extrabold px-[7px] py-0.5 rounded-full tabular shrink-0">
+              {{ getBadgeValue(item.badgeType) }}
+            </span>
+          }
+        </button>
+      }
+    </nav>
+
+    <div class="pt-3.5 border-t border-white/15 flex flex-col gap-2">
+      <div class="inline-flex items-center gap-1.5 bg-white/15 border border-white/25 rounded-lg px-2.5 py-2 text-xs font-bold text-white">
+        <mat-icon class="mat-icon-xs shrink-0" aria-hidden="true">check_circle</mat-icon>
+        <span>En ligne • Synchronisé</span>
+      </div>
+      <div class="text-xs text-white/75 pl-0.5">
+        Patron : {{ store.shop().owner }}
+      </div>
+    </div>
+  </aside>
+
+  <!-- Main Workspace -->
+  <div class="flex flex-col min-w-0">
+    <!-- Desktop Topbar (unchanged exact match to web Stitch HTML) -->
+    <header class="hidden lg:flex bg-[var(--surface)] border-b-2 border-[var(--border)] px-7 py-4 items-center justify-between gap-4">
+      <div class="min-w-0">
+        <h1 class="font-display font-extrabold text-[22px] leading-tight m-0 text-[var(--ink)] truncate">
+          {{ store.currentViewMeta().title }}
+        </h1>
+        <div class="text-[13px] text-[var(--ink-muted)] mt-0.5 truncate">
+          {{ store.currentViewMeta().sub }}
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2.5 shrink-0">
+        <div class="bg-[var(--secondary-soft)] text-[var(--secondary-dark)] border-[1.5px] border-[var(--border)] rounded-lg px-3 py-[7px] text-[13px] font-bold tabular whitespace-nowrap">
+          {{ topCashText() }}
+        </div>
+
+        <button
+          type="button"
+          class="bg-[var(--secondary)] text-white border-2 border-[var(--secondary-dark)] rounded-[10px] px-3.5 py-2 font-display font-extrabold text-[13px] inline-flex items-center gap-1 whitespace-nowrap hover:brightness-110 transition-all"
+          (click)="store.startQuickNewSale()"
+        >
+          <mat-icon class="mat-icon-sm" aria-hidden="true">add</mat-icon>
+          <span>Nouvelle vente</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Main Content -->
+    <main
+      class="w-full lg:px-7 lg:pt-6 lg:pb-9 lg:max-w-[1240px]"
+      [class.pb-0]="store.activeView() === 'caisse'"
+      [class.pb-24]="store.activeView() !== 'caisse'"
+    >
+      @switch (store.activeView()) {
+        @case ('accueil') {
+          <app-accueil-view />
+        }
+        @case ('fil') {
+          <app-fil-view />
+        }
+        @case ('caisse') {
+          <!-- On desktop if resized from mobile caisse, show full Accueil + inline Caisse -->
+          <div class="lg:hidden">
+            <app-caisse-view />
+          </div>
+          <div class="hidden lg:block">
+            <app-accueil-view />
+          </div>
+        }
+        @case ('dettes') {
+          <app-dettes-view />
+        }
+        @case ('stock') {
+          <app-stock-view />
+        }
+        @case ('menu') {
+          <app-menu-view />
+        }
+      }
+    </main>
+  </div>
+
+  <!-- Mobile Bottom Navigation (exact 5-slot layout with centered + button; hidden on Caisse screen) -->
+  @if (store.activeView() !== 'caisse') {
+    <nav
+      class="lg:hidden fixed bottom-0 left-0 right-0 z-30 bg-[var(--surface)] border-t-2 border-[var(--border)] px-1.5 pt-1.5 pb-[calc(0.625rem+env(safe-area-inset-bottom,0px))]"
+      aria-label="Menu principal"
+    >
+      <div class="grid grid-cols-5 items-center max-w-[480px] mx-auto">
+        <button
+          type="button"
+          class="flex flex-col items-center justify-center gap-0.5 min-h-[48px] border-0 bg-transparent text-[11px] font-bold transition-colors"
+          [class.text-[var(--primary)]]="store.activeView() === 'accueil'"
+          [class.text-[var(--ink-muted)]]="store.activeView() !== 'accueil'"
+          [attr.aria-current]="store.activeView() === 'accueil' ? 'page' : null"
+          (click)="store.switchView('accueil')"
+        >
+          <mat-icon class="mat-icon-md" aria-hidden="true">home</mat-icon>
+          <span>Accueil</span>
+        </button>
+
+        <button
+          type="button"
+          class="flex flex-col items-center justify-center gap-0.5 min-h-[48px] border-0 bg-transparent text-[11px] font-bold transition-colors whitespace-nowrap"
+          [class.text-[var(--primary)]]="store.activeView() === 'fil'"
+          [class.text-[var(--ink-muted)]]="store.activeView() !== 'fil'"
+          [attr.aria-current]="store.activeView() === 'fil' ? 'page' : null"
+          (click)="store.switchView('fil')"
+        >
+          <mat-icon class="mat-icon-md" aria-hidden="true">format_list_bulleted</mat-icon>
+          <span>Fil du jour</span>
+        </button>
+
+        <button
+          type="button"
+          class="w-[52px] h-[48px] mx-auto rounded-xl bg-[var(--secondary)] text-white border-2 border-[var(--secondary-dark)] flex items-center justify-center active:scale-95 transition-transform"
+          aria-label="Caisse rapide"
+          (click)="store.openMobileCaisse('sale')"
+        >
+          <mat-icon aria-hidden="true">add</mat-icon>
+        </button>
+
+        <button
+          type="button"
+          class="flex flex-col items-center justify-center gap-0.5 min-h-[48px] border-0 bg-transparent text-[11px] font-bold transition-colors"
+          [class.text-[var(--primary)]]="store.activeView() === 'dettes'"
+          [class.text-[var(--ink-muted)]]="store.activeView() !== 'dettes'"
+          [attr.aria-current]="store.activeView() === 'dettes' ? 'page' : null"
+          (click)="store.switchView('dettes')"
+        >
+          <mat-icon class="mat-icon-md" aria-hidden="true">person</mat-icon>
+          <span>Dettes</span>
+        </button>
+
+        <button
+          type="button"
+          class="flex flex-col items-center justify-center gap-0.5 min-h-[48px] border-0 bg-transparent text-[11px] font-bold transition-colors"
+          [class.text-[var(--primary)]]="store.activeView() === 'menu' || store.activeView() === 'stock'"
+          [class.text-[var(--ink-muted)]]="store.activeView() !== 'menu' && store.activeView() !== 'stock'"
+          [attr.aria-current]="store.activeView() === 'menu' ? 'page' : null"
+          (click)="store.switchView('menu')"
+        >
+          <mat-icon class="mat-icon-md" aria-hidden="true">menu</mat-icon>
+          <span>Menu</span>
+        </button>
+      </div>
+    </nav>
+  }
+</div>
+
+<!-- Modals / Mobile Bottom Sheets -->
+<app-add-client-modal />
+<app-add-product-modal />
+<app-product-detail-modal />
+<app-receipt-modal />

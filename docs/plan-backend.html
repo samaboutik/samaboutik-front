@@ -1,0 +1,362 @@
+<title>Plan backend SamaBoutik</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@600;700;800&family=DM+Sans:wght@400;500;700&display=swap">
+<style>
+/* Mise en page : en-tête court + frise d'avancement, puis une fiche par étape (objectif, travail, tests) */
+:root {
+  --bg: #FAF7F2;
+  --surface: #FFFFFF;
+  --sunken: #F3EFE6;
+  --ink: #1C1917;
+  --muted: #5F5851;
+  --line: #E5DFD5;
+  --brand: #45210D;
+  --brand-soft: #EFE3D4;
+  --gold: #B7832A;
+  --done: #15803D;
+  --done-bg: #ECFDF5;
+  --now: #B45309;
+  --now-bg: #FFFBEB;
+  --display: 'Plus Jakarta Sans', system-ui, sans-serif;
+  --body: 'DM Sans', system-ui, sans-serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #17120F; --surface: #211A16; --sunken: #2A221D; --ink: #F3EDE6; --muted: #B5AA9F; --line: #3B312A;
+    --brand: #E9C9A8; --brand-soft: #3A2A1E; --gold: #E9B44C;
+    --done: #6EE7A0; --done-bg: #12301F; --now: #FCD34D; --now-bg: #3A2A0B;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #17120F; --surface: #211A16; --sunken: #2A221D; --ink: #F3EDE6; --muted: #B5AA9F; --line: #3B312A;
+  --brand: #E9C9A8; --brand-soft: #3A2A1E; --gold: #E9B44C;
+  --done: #6EE7A0; --done-bg: #12301F; --now: #FCD34D; --now-bg: #3A2A0B;
+  color-scheme: dark;
+}
+body { background: var(--bg); color: var(--ink); font-family: var(--body); font-size: 15px; line-height: 1.55; }
+.wrap {
+  max-width: 980px; margin: 0 auto;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 32px 56px;
+  display: flex; flex-direction: column; gap: 36px;
+}
+h1, h2, h3 { font-family: var(--display); margin: 0; text-wrap: balance; color: var(--ink); }
+h1 { font-size: clamp(26px, 4vw, 34px); font-weight: 800; letter-spacing: -0.02em; }
+h2 { font-size: 19px; font-weight: 800; }
+h3 { font-size: 13px; font-weight: 800; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); }
+p { margin: 0; }
+.lede { color: var(--muted); max-width: 64ch; }
+header { display: flex; flex-direction: column; gap: 10px; }
+.eyebrow { font-family: var(--display); font-size: 12px; font-weight: 800; text-transform: uppercase; letter-spacing: .08em; color: var(--gold); }
+
+/* Frise */
+.track { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 6px; }
+.track a { text-decoration: none; color: inherit; display: flex; flex-direction: column; gap: 6px; min-width: 0; border-radius: 8px; }
+.track a:focus-visible { outline: 2px solid var(--gold); outline-offset: 3px; }
+.bar { height: 8px; border-radius: 99px; background: var(--line); }
+.track [data-state="done"] .bar { background: var(--done); }
+.track [data-state="now"] .bar { background: var(--now); }
+.track span { font-size: 11.5px; font-weight: 700; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.track [data-state="now"] span { color: var(--ink); }
+@media (max-width: 640px) { .track { grid-template-columns: repeat(4, minmax(0, 1fr)); row-gap: 12px; } }
+
+/* Décisions */
+.decisions { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 12px; }
+.decision { background: var(--sunken); border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.decision b { font-family: var(--display); font-size: 14px; }
+.decision small { color: var(--muted); font-size: 13px; }
+
+/* Étapes */
+.steps { display: flex; flex-direction: column; gap: 16px; }
+.step { background: var(--surface); border: 1px solid var(--line); border-radius: 16px; padding: 20px 22px; display: flex; flex-direction: column; gap: 16px; scroll-margin-top: 16px; }
+.step[data-state="now"] { border: 2px solid var(--now); }
+.step-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 10px 14px; }
+.num { font-family: var(--display); font-weight: 800; font-size: 13px; color: var(--gold); font-variant-numeric: tabular-nums; }
+.pill { margin-left: auto; font-size: 12px; font-weight: 700; padding: 3px 10px; border-radius: 99px; background: var(--sunken); color: var(--muted); white-space: nowrap; }
+.step[data-state="done"] .pill { background: var(--done-bg); color: var(--done); }
+.step[data-state="now"] .pill { background: var(--now-bg); color: var(--now); }
+.goal { color: var(--muted); max-width: 70ch; }
+.cols { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 20px; }
+@media (max-width: 720px) { .cols { grid-template-columns: minmax(0, 1fr); } }
+.cols > div { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+ul { margin: 0; padding-left: 18px; display: flex; flex-direction: column; gap: 5px; }
+ul.checks { list-style: none; padding: 0; }
+ul.checks li { display: grid; grid-template-columns: 18px minmax(0, 1fr); gap: 8px; align-items: start; }
+ul.checks li::before { content: ""; width: 14px; height: 14px; margin-top: 4px; border: 2px solid var(--line); border-radius: 4px; }
+.step[data-state="done"] ul.checks li::before { background: var(--done); border-color: var(--done); }
+code { font-family: ui-monospace, 'Cascadia Code', Consolas, monospace; font-size: 13px; background: var(--sunken); padding: 1px 5px; border-radius: 5px; overflow-wrap: anywhere; }
+
+/* Modèle de données */
+.table-wrap { overflow-x: auto; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); }
+table { border-collapse: collapse; width: 100%; min-width: 620px; font-size: 13.5px; }
+th, td { text-align: left; padding: 9px 12px; border-bottom: 1px solid var(--line); vertical-align: top; }
+th { font-family: var(--display); font-size: 12px; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); background: var(--sunken); }
+tr:last-child td { border-bottom: 0; }
+td:first-child { font-weight: 700; white-space: nowrap; }
+.later { color: var(--gold); font-weight: 700; font-size: 12px; }
+
+footer { color: var(--muted); font-size: 13px; border-top: 1px solid var(--line); padding-top: 16px; }
+@media (prefers-reduced-motion: no-preference) { html { scroll-behavior: smooth; } }
+</style>
+
+<div class="wrap">
+  <header>
+    <div class="eyebrow">SamaBoutik • Laravel + Angular</div>
+    <h1>Plan backend SamaBoutik</h1>
+    <p class="lede">On avance une étape à la fois. À la fin de chaque étape, tu fais les tests listés. Si tout est bon, on passe à la suivante.</p>
+  </header>
+
+  <nav class="track" aria-label="Avancement">
+    <a href="#etape-0" data-state="now"><div class="bar"></div><span>0 · Préparer</span></a>
+    <a href="#etape-1" data-state="todo"><div class="bar"></div><span>1 · Fondations</span></a>
+    <a href="#etape-2" data-state="todo"><div class="bar"></div><span>2 · API boutique</span></a>
+    <a href="#etape-3" data-state="todo"><div class="bar"></div><span>3 · Brancher Angular</span></a>
+    <a href="#etape-4" data-state="todo"><div class="bar"></div><span>4 · Admin & site</span></a>
+    <a href="#etape-5" data-state="todo"><div class="bar"></div><span>5 · Hors-ligne</span></a>
+    <a href="#etape-6" data-state="todo"><div class="bar"></div><span>6 · Paiements</span></a>
+    <a href="#etape-7" data-state="todo"><div class="bar"></div><span>7 · En ligne</span></a>
+  </nav>
+
+  <section style="display:flex;flex-direction:column;gap:14px">
+    <h2>Ce qu’on a décidé</h2>
+    <div class="decisions">
+      <div class="decision"><b>Laravel = API seulement</b><small>Les écrans restent en Angular. Laravel garde les données et les règles.</small></div>
+      <div class="decision"><b>En ligne et hors-ligne</b><small>Chaque vente a un identifiant unique dès sa création, pour être envoyée plus tard sans doublon.</small></div>
+      <div class="decision"><b>Caissiers prévus, pas activés</b><small>Le rôle existe dans la base. Les écrans viendront plus tard.</small></div>
+      <div class="decision"><b>Hébergement plus tard</b><small>On travaille sur ton PC : PHP 8.5, Composer, MySQL 8.4.</small></div>
+      <div class="decision"><b>Rien ne s’efface</b><small>Une vente s’annule par une opération inverse. Le stock est un journal de mouvements.</small></div>
+      <div class="decision"><b>Montants en FCFA entiers</b><small>Pas de centimes ni de virgules, donc pas d’erreur d’arrondi.</small></div>
+    </div>
+  </section>
+
+  <section class="steps" aria-label="Étapes">
+
+    <article class="step" id="etape-0" data-state="now">
+      <div class="step-head"><span class="num">Étape 0</span><h2>Préparer le terrain</h2><span class="pill">En cours</span></div>
+      <p class="goal">Mettre le projet sous Git et le ranger en deux parties, pour pouvoir revenir en arrière à tout moment.</p>
+      <div class="cols">
+        <div>
+          <h3>Ce que je fais</h3>
+          <ul>
+            <li>Ranger le projet en <code>frontend/</code> (Angular actuel) et <code>backend/</code> (Laravel).</li>
+            <li>Initialiser Git, avec un premier enregistrement de l’état actuel.</li>
+            <li>Créer la base MySQL <code>samaboutik</code> sur ton PC.</li>
+            <li>Installer Laravel dans <code>backend/</code> et le relier à cette base.</li>
+          </ul>
+        </div>
+        <div>
+          <h3>Ce que tu testes</h3>
+          <ul class="checks">
+            <li>Dans <code>frontend/</code>, <code>npm start</code> ouvre l’app comme avant.</li>
+            <li>Dans <code>backend/</code>, <code>php artisan serve</code> répond sur <code>http://localhost:8000</code>.</li>
+            <li>L’adresse <code>http://localhost:8000/up</code> affiche une page verte « Application up ».</li>
+          </ul>
+        </div>
+      </div>
+    </article>
+
+    <article class="step" id="etape-1" data-state="todo">
+      <div class="step-head"><span class="num">Étape 1</span><h2>Fondations Laravel</h2><span class="pill">À faire</span></div>
+      <p class="goal">Créer toutes les tables, les comptes et les rôles, et vérifier par des tests automatiques les règles d’argent : dette, avoir, stock.</p>
+      <div class="cols">
+        <div>
+          <h3>Ce que je fais</h3>
+          <ul>
+            <li>Créer les tables du modèle de données (voir le tableau plus bas).</li>
+            <li>Mettre en place les rôles Super Admin, Gérant et Caissier (prévu), et le cloisonnement entre boutiques.</li>
+            <li>Créer la connexion : téléphone et code secret pour les boutiques, e-mail et mot de passe pour l’admin, avec blocage après plusieurs essais ratés.</li>
+            <li>Charger les données de démo actuelles : Awa Beauté, 7 produits, 5 clients, les 6 boutiques et les 3 offres.</li>
+            <li>Écrire les tests automatiques des règles métier.</li>
+          </ul>
+        </div>
+        <div>
+          <h3>Ce que tu testes</h3>
+          <ul class="checks">
+            <li><code>php artisan migrate:fresh --seed</code> se termine sans erreur.</li>
+            <li><code>php artisan test</code> : tous les tests sont verts.</li>
+            <li>Dans MySQL, on retrouve Awa Beauté et ses produits.</li>
+          </ul>
+        </div>
+      </div>
+    </article>
+
+    <article class="step" id="etape-2" data-state="todo">
+      <div class="step-head"><span class="num">Étape 2</span><h2>API de la boutique</h2><span class="pill">À faire</span></div>
+      <p class="goal">Tout ce que fait l’app de caisse passe par le serveur, qui calcule lui-même dettes, avoirs, stock et caisse du jour.</p>
+      <div class="cols">
+        <div>
+          <h3>Ce que je fais</h3>
+          <ul>
+            <li>Connexion et déconnexion de la boutique.</li>
+            <li>Profil boutique et logo, réduit automatiquement.</li>
+            <li>Produits avec photo, réassort et corrections de stock.</li>
+            <li>Clients : dettes et avoirs.</li>
+            <li>Caisse : comptant, crédit, paiement et avoir, chacun en une seule opération sûre.</li>
+            <li>Fil du jour, tableau de bord et reçus.</li>
+            <li>Une collection Postman pour essayer chaque route.</li>
+          </ul>
+        </div>
+        <div>
+          <h3>Ce que tu testes</h3>
+          <ul class="checks">
+            <li>Avec Postman : se connecter avec <code>77 450 12 88</code>, puis faire une vente.</li>
+            <li>Le stock du produit vendu baisse, et la caisse du jour augmente.</li>
+            <li>Un crédit augmente la dette du client. Un paiement plus grand que la dette crée un avoir.</li>
+            <li>Une boutique ne voit jamais les données d’une autre.</li>
+          </ul>
+        </div>
+      </div>
+    </article>
+
+    <article class="step" id="etape-3" data-state="todo">
+      <div class="step-head"><span class="num">Étape 3</span><h2>Brancher l’app Angular</h2><span class="pill">À faire</span></div>
+      <p class="goal">L’app de caisse utilise le serveur au lieu du navigateur. Les mêmes données apparaissent sur le téléphone et sur l’ordinateur.</p>
+      <div class="cols">
+        <div>
+          <h3>Ce que je fais</h3>
+          <ul>
+            <li>Remplacer le stockage du navigateur par des appels à l’API.</li>
+            <li>Brancher la vraie connexion sur la page <code>/connexion</code>.</li>
+            <li>Ajouter des messages clairs pendant le chargement et en cas de problème réseau.</li>
+            <li>Garder le mode actuel en secours le temps de la transition.</li>
+          </ul>
+        </div>
+        <div>
+          <h3>Ce que tu testes</h3>
+          <ul class="checks">
+            <li>Une vente faite sur l’ordinateur apparaît sur le téléphone après actualisation.</li>
+            <li>Un logo changé dans Menu &amp; Réglages reste après déconnexion et reconnexion.</li>
+            <li>Un mauvais code secret affiche une erreur. Plusieurs essais ratés bloquent un moment.</li>
+          </ul>
+        </div>
+      </div>
+    </article>
+
+    <article class="step" id="etape-4" data-state="todo">
+      <div class="step-head"><span class="num">Étape 4</span><h2>Super Admin et site public</h2><span class="pill">À faire</span></div>
+      <p class="goal">Le backoffice gère de vraies boutiques, et le site affiche les offres et enregistre les demandes de démo pour de vrai.</p>
+      <div class="cols">
+        <div>
+          <h3>Ce que je fais</h3>
+          <ul>
+            <li>Page Tarifs : les offres viennent du serveur.</li>
+            <li>« Demander une démo » enregistre la demande, qui arrive dans l’admin, en plus de WhatsApp.</li>
+            <li>Admin : boutiques réelles avec leurs vrais chiffres, activation des demandes, suspension, offres, paiements.</li>
+            <li>Activer une demande crée la boutique et son compte gérant.</li>
+          </ul>
+        </div>
+        <div>
+          <h3>Ce que tu testes</h3>
+          <ul class="checks">
+            <li>Une offre modifiée dans l’admin apparaît sur la page Tarifs dans un autre navigateur.</li>
+            <li>Une demande de démo envoyée depuis le site apparaît dans « Demandes ».</li>
+            <li>Une boutique suspendue ne peut plus se connecter.</li>
+            <li>La caisse du jour d’Awa Beauté dans l’admin est la même que dans son app.</li>
+          </ul>
+        </div>
+      </div>
+    </article>
+
+    <article class="step" id="etape-5" data-state="todo">
+      <div class="step-head"><span class="num">Étape 5</span><h2>Hors-ligne et synchronisation</h2><span class="pill">À faire</span></div>
+      <p class="goal">On peut vendre sans réseau. Les ventes partent toutes seules au retour de la connexion, sans doublon.</p>
+      <div class="cols">
+        <div>
+          <h3>Ce que je fais</h3>
+          <ul>
+            <li>Garder produits et clients sur l’appareil pour travailler sans réseau.</li>
+            <li>Mettre les ventes faites hors-ligne en file d’attente et les envoyer automatiquement.</li>
+            <li>Gérer les conflits, par exemple un même produit vendu sur deux appareils.</li>
+            <li>Afficher l’état réel : « Synchronisé » ou « 3 ventes en attente ».</li>
+            <li>Rendre l’app installable sur le téléphone (PWA).</li>
+          </ul>
+        </div>
+        <div>
+          <h3>Ce que tu testes</h3>
+          <ul class="checks">
+            <li>Couper le Wi-Fi, faire 3 ventes, rallumer : les 3 ventes arrivent une seule fois chacune.</li>
+            <li>Le badge passe de « en attente » à « Synchronisé ».</li>
+            <li>Le stock est juste après la synchronisation.</li>
+          </ul>
+        </div>
+      </div>
+    </article>
+
+    <article class="step" id="etape-6" data-state="todo">
+      <div class="step-head"><span class="num">Étape 6</span><h2>Paiements et WhatsApp</h2><span class="pill">À faire</span></div>
+      <p class="goal">Les abonnements se paient par Wave ou Orange Money, et les messages importants partent sur WhatsApp.</p>
+      <div class="cols">
+        <div>
+          <h3>Ce que je fais</h3>
+          <ul>
+            <li>Brancher un service de paiement (Wave Business, PayDunya ou CinetPay), d’abord en mode test.</li>
+            <li>Valider automatiquement le paiement reçu et renouveler l’abonnement.</li>
+            <li>Relancer avant l’expiration, et suspendre automatiquement si l’abonnement n’est pas payé.</li>
+            <li>Envoyer reçus et codes de réinitialisation par WhatsApp.</li>
+          </ul>
+        </div>
+        <div>
+          <h3>Ce que tu testes</h3>
+          <ul class="checks">
+            <li>Un paiement test passe la boutique en « Payé » dans l’admin.</li>
+            <li>Un abonnement expiré déclenche la relance prévue.</li>
+          </ul>
+        </div>
+      </div>
+    </article>
+
+    <article class="step" id="etape-7" data-state="todo">
+      <div class="step-head"><span class="num">Étape 7</span><h2>Mise en ligne</h2><span class="pill">Plus tard</span></div>
+      <p class="goal">Le site et l’API sont en ligne, protégés et sauvegardés. On choisira l’hébergeur à ce moment-là.</p>
+      <div class="cols">
+        <div>
+          <h3>Ce que je fais</h3>
+          <ul>
+            <li>Choisir un serveur (environ 5 à 10 €/mois) et le nom de domaine <code>samaboutik.sn</code>.</li>
+            <li>Mettre en place le HTTPS, une sauvegarde chaque jour et le suivi des erreurs.</li>
+            <li>Publier automatiquement à chaque nouvelle version.</li>
+            <li>Préparer la déclaration à la CDP (protection des données personnelles au Sénégal).</li>
+          </ul>
+        </div>
+        <div>
+          <h3>Ce que tu testes</h3>
+          <ul class="checks">
+            <li>Le site s’ouvre en <code>https://</code> depuis un téléphone sur la 4G.</li>
+            <li>Une sauvegarde peut être restaurée sur une base de test.</li>
+          </ul>
+        </div>
+      </div>
+    </article>
+  </section>
+
+  <section style="display:flex;flex-direction:column;gap:14px">
+    <h2>Modèle de données prévu</h2>
+    <p class="lede">Chaque donnée d’une boutique porte son identifiant de boutique. Les ventes, clients et produits ont un identifiant unique créé sur l’appareil, ce qui prépare le hors-ligne.</p>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Table</th><th>Contenu</th><th>Remarque</th></tr></thead>
+        <tbody>
+          <tr><td>users</td><td>Nom, téléphone ou e-mail, code ou mot de passe chiffré, rôle</td><td>Rôles : super_admin, gérant, caissier <span class="later">(caissier plus tard)</span></td></tr>
+          <tr><td>shops</td><td>Nom, patron, ville, téléphone, logo, couleur, statut</td><td>Statut : actif, essai, suspendu</td></tr>
+          <tr><td>shop_user</td><td>Qui travaille dans quelle boutique, avec quel rôle</td><td>Un gérant peut avoir plusieurs boutiques (offre Multi)</td></tr>
+          <tr><td>offers</td><td>Nom, phrase courte, prix mensuel, avantages, mise en avant, limites</td><td>Affichées sur la page Tarifs</td></tr>
+          <tr><td>subscriptions</td><td>Boutique, offre, début, fin, état</td><td>Une ligne par période</td></tr>
+          <tr><td>subscription_payments</td><td>Référence, montant, canal (Wave/OM), statut</td><td>Paiement automatique à l’étape 6</td></tr>
+          <tr><td>demo_requests</td><td>Boutique, ville, gérant, WhatsApp, offre voulue, statut</td><td>Viennent du site public</td></tr>
+          <tr><td>clients</td><td>Nom, téléphone, note, dette, avoir</td><td>Dette et avoir recalculés par le serveur</td></tr>
+          <tr><td>products</td><td>Nom, prix, photo, quantité, nombre vendus, seuil « presque fini »</td><td>Quantité tirée des mouvements</td></tr>
+          <tr><td>stock_movements</td><td>Produit, +/− quantité, raison (vente, réassort, correction)</td><td>Journal, jamais modifié</td></tr>
+          <tr><td>operations</td><td>Type (vente, crédit, paiement, avoir), montant, moyen de paiement, client, date</td><td>Identifiant créé sur l’appareil, annulation par opération inverse</td></tr>
+          <tr><td>operation_items</td><td>Produit, quantité, prix au moment de la vente</td><td>Le prix vendu reste juste si le tarif change</td></tr>
+          <tr><td>devices</td><td>Appareils connectés et dernière synchronisation</td><td>Sert à l’étape 5</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <footer>Mis à jour le 23 décembre 2026. Étape en cours : 0 (Préparer le terrain).</footer>
+</div>

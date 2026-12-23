@@ -1,0 +1,6 @@
+{
+  "name": "SamaBoutik — Awa Beauté",
+  "description": "Tableau de bord de boutique, caisse rapide, suivi des dettes clients, avoirs et gestion de stock pour Awa Beauté à Diourbel.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

@@ -1,0 +1,357 @@
+<!DOCTYPE html><html lang="fr" data-theme="kola"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>SamaBoutik — Connexion</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&amp;display=swap" rel="stylesheet">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'primary': '#14532D',
+        'on-primary': '#FFFFFF',
+        'action': '#15803D',
+        'on-action': '#FFFFFF',
+        'surface': '#FAF7F2',
+        'on-surface': '#1C1917',
+        'on-surface-variant': '#57534E',
+        'surface-container': '#FFFFFF',
+        'surface-container-low': '#F3EFE6',
+        'outline': '#E5DFD5',
+        'error': '#B91C1C',
+        'on-error': '#FFFFFF',
+        'error-container': '#FEF2F2',
+        'on-error-container': '#991B1B',
+        'warning': '#B45309',
+        'on-warning': '#FFFFFF',
+        'warning-container': '#FFFBEB',
+        'on-warning-container': '#92400E',
+        'success': '#15803D',
+        'on-success': '#FFFFFF',
+        'success-container': '#ECFDF5',
+        'on-success-container': '#14532D',
+        'wave': '#1DC4FF',
+        'orange-money': '#FF7900',
+      },
+      borderRadius: {
+        'sm': '6px',
+        'DEFAULT': '12px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '20px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '24px',
+        'page-margin': '16px',
+      },
+      fontFamily: {
+        'display': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'headline': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'title': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'body': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'label': ['"Plus Jakarta Sans"', 'sans-serif'],
+      },
+      fontSize: {
+        'display-lg': ['36px', { lineHeight: '42px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'display-lg-mobile': ['30px', { lineHeight: '36px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-lg': ['24px', { lineHeight: '30px', letterSpacing: '-0.2px', fontWeight: '700' }],
+        'headline-md': ['20px', { lineHeight: '26px', letterSpacing: '0px', fontWeight: '700' }],
+        'title-md': ['17px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '500' }],
+        'body-md': ['15px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '500' }],
+        'label-lg': ['16px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '700' }],
+        'label-md': ['14px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '700' }],
+      },
+      transitionDuration: {
+        'state-change': '100ms',
+        'surface-enter': '200ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <style>
+    :root,
+    [data-theme="kola"] {
+      --primary: #45210D;
+      --primary-dark: #2B1306;
+      --secondary-soft: #EFE3D4;
+    }
+    [data-theme="bleu"] {
+      --primary: #0F2357;
+      --primary-dark: #091538;
+      --secondary-soft: #DBEAFE;
+    }
+    [data-theme="mauve"] {
+      --primary: #3B0764;
+      --primary-dark: #240046;
+      --secondary-soft: #EDE9FE;
+    }
+
+    body {
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      background-color: #FAF7F2;
+      color: #1C1917;
+      -webkit-font-smoothing: antialiased;
+    }
+    .bg-brand { background-color: var(--primary); }
+    .bg-brand-soft { background-color: var(--secondary-soft); }
+    .text-brand { color: var(--primary); }
+    .border-brand { border-color: var(--primary); }
+    .btn-brand {
+      background-color: var(--primary);
+      color: #FFFFFF;
+      transition: background-color 150ms ease;
+    }
+    .btn-brand:hover { background-color: var(--primary-dark); }
+    .theme-pill[data-active="true"] {
+      background-color: var(--primary);
+      color: #FFFFFF;
+      border-color: var(--primary);
+    }
+    .role-pill[data-active="true"] {
+      background-color: var(--primary);
+      color: #FFFFFF;
+    }
+  </style>
+</head>
+<body class="bg-surface text-on-surface min-h-[1024px] flex flex-col" data-stitch-vh="min-h-[1024px]===min-h-screen">
+
+  <!-- Barre supérieure -->
+  <header class="h-16 bg-surface-container border-b border-outline px-6 flex items-center justify-between gap-4 shrink-0">
+    <a href="#" class="flex items-center gap-3">
+      <span class="w-9 h-9 rounded-md bg-brand text-white font-extrabold text-sm flex items-center justify-center">SB</span>
+      <div class="leading-tight">
+        <div class="font-extrabold text-base text-on-surface">SamaBoutik</div>
+        <div class="text-xs text-on-surface-variant font-medium">Votre commerce, mieux organisé</div>
+      </div>
+    </a>
+
+    <div class="flex items-center gap-3">
+      <div class="flex items-center gap-1 bg-surface-container-low border border-outline rounded-full p-1" role="group" aria-label="Changer la couleur">
+        <button type="button" onclick="setTheme(&#39;kola&#39;)" data-theme-btn="kola" data-active="true" class="theme-pill px-2.5 py-1 rounded-full text-xs font-bold border border-transparent flex items-center gap-1.5 cursor-pointer">
+          <span class="w-2 h-2 rounded-full inline-block" style="background:#45210D"></span>Kola
+        </button>
+        <button type="button" onclick="setTheme(&#39;bleu&#39;)" data-theme-btn="bleu" data-active="false" class="theme-pill px-2.5 py-1 rounded-full text-xs font-bold text-on-surface-variant border border-transparent flex items-center gap-1.5 cursor-pointer">
+          <span class="w-2 h-2 rounded-full inline-block" style="background:#0F2357"></span>Bleu
+        </button>
+        <button type="button" onclick="setTheme(&#39;mauve&#39;)" data-theme-btn="mauve" data-active="false" class="theme-pill px-2.5 py-1 rounded-full text-xs font-bold text-on-surface-variant border border-transparent flex items-center gap-1.5 cursor-pointer">
+          <span class="w-2 h-2 rounded-full inline-block" style="background:#3B0764"></span>Mauve
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Contenu centré -->
+  <main class="flex-1 flex items-center justify-center p-6">
+    <div class="w-full max-w-5xl grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
+
+      <!-- Colonne gauche : Visuel boutique -->
+      <div class="lg:col-span-6 space-y-5">
+        <div class="bg-surface-container border border-outline rounded-xl p-4 space-y-4">
+          <div class="overflow-hidden rounded-lg border border-outline aspect-[4/3] bg-surface-container-low">
+            <img src="images/image_1.png" alt="Commerçante utilisant SamaBoutik" class="w-full h-full object-cover">
+          </div>
+          <div class="space-y-1 px-1">
+            <div class="text-base font-extrabold text-on-surface">Retrouvez votre caisse et vos clients en 1 clic.</div>
+            <p class="text-xs text-on-surface-variant leading-relaxed">
+              Vos ventes, dettes clients, avoirs et alertes stock restent synchronisés sur téléphone et ordinateur, même après une coupure réseau.
+            </p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Colonne droite : Formulaire de connexion -->
+      <div class="lg:col-span-6">
+        <div class="bg-surface-container border border-outline rounded-xl p-7 sm:p-8 space-y-6">
+          <div class="space-y-1.5">
+            <h1 class="text-2xl font-extrabold text-on-surface tracking-tight">Connexion à SamaBoutik</h1>
+            <p id="roleSubtitle" class="text-sm text-on-surface-variant">Connectez-vous à votre espace boutique.</p>
+          </div>
+
+          <!-- Sélecteur de profil -->
+          <div class="grid grid-cols-2 gap-1.5 bg-surface-container-low border border-outline rounded-lg p-1" role="group" aria-label="Type de compte">
+            <button type="button" onclick="setRole(&#39;boutique&#39;)" data-role-btn="boutique" data-active="true" class="role-pill py-2 rounded-md text-xs font-bold cursor-pointer">
+              Boutique / Gérant
+            </button>
+            <button type="button" onclick="setRole(&#39;admin&#39;)" data-role-btn="admin" data-active="false" class="role-pill py-2 rounded-md text-xs font-bold text-on-surface-variant cursor-pointer">
+              Super Admin
+            </button>
+          </div>
+
+          <!-- Formulaire -->
+          <form id="loginForm" onsubmit="handleLogin(event)" class="space-y-4">
+            <div>
+              <label id="idLabel" for="loginId" class="block text-xs font-bold text-on-surface mb-1.5">Numéro de téléphone</label>
+              <input id="loginId" type="text" required placeholder="Ex : 77 450 12 88" class="w-full px-3.5 py-3 rounded-md border border-outline bg-surface text-sm font-medium focus:outline-none focus-visible:ring-2 focus-visible:ring-primary focus:border-brand">
+            </div>
+
+            <div>
+              <div class="flex items-center justify-between mb-1.5">
+                <label id="pwdLabel" for="loginPwd" class="block text-xs font-bold text-on-surface">Code secret ou mot de passe</label>
+                <button type="button" onclick="togglePwd()" id="togglePwdBtn" class="text-xs font-bold text-brand hover:underline cursor-pointer">Afficher</button>
+              </div>
+              <input id="loginPwd" type="password" required placeholder="••••••••" class="w-full px-3.5 py-3 rounded-md border border-outline bg-surface text-sm font-medium focus:outline-none focus-visible:ring-2 focus-visible:ring-primary focus:border-brand">
+            </div>
+
+            <div class="flex items-center justify-between pt-1">
+              <label class="inline-flex items-center gap-2 text-xs font-semibold text-on-surface-variant cursor-pointer">
+                <input type="checkbox" checked class="w-4 h-4 rounded-sm border-outline accent-primary focus-visible:ring-2 focus-visible:ring-primary">
+                Rester connecté sur cet appareil
+              </label>
+              <button type="button" onclick="openResetModal()" class="text-xs font-bold text-brand hover:underline cursor-pointer">Mot de passe oublié ?</button>
+            </div>
+
+            <button type="submit" class="btn-brand w-full py-3.5 rounded-md font-bold text-sm cursor-pointer">
+              Se connecter
+            </button>
+          </form>
+
+          <!-- Message de connexion réussie (démo) -->
+          <div id="loginSuccess" class="hidden bg-success-container border border-outline rounded-lg p-4 space-y-2">
+            <div class="text-sm font-extrabold text-on-success-container">✓ Connexion réussie</div>
+            <p id="loginSuccessText" class="text-xs text-on-success-container">Redirection vers votre espace boutique Awa Beauté...</p>
+            <button type="button" onclick="resetForm()" class="mt-1 px-3.5 py-1.5 rounded-md bg-success text-white text-xs font-bold cursor-pointer">Revenir au formulaire</button>
+          </div>
+
+          <div class="pt-4 border-t border-outline text-center text-xs text-on-surface-variant">
+            Pas encore de compte SamaBoutik ?
+            <button type="button" onclick="openResetModal(&#39;create&#39;)" class="font-bold text-brand hover:underline cursor-pointer">Demander une activation WhatsApp</button>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </main>
+
+  <!-- Modal centré : Récupération / Activation WhatsApp -->
+  <div id="modalReset" class="hidden fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4">
+    <div class="bg-surface-container border border-outline rounded-xl w-full max-w-md p-6 space-y-5">
+      <div class="flex items-start justify-between gap-4">
+        <div>
+          <h2 id="modalTitle" class="text-lg font-extrabold text-on-surface">Réinitialiser votre accès</h2>
+          <p id="modalDesc" class="text-xs text-on-surface-variant mt-1">Recevez un code de vérification sur votre numéro WhatsApp.</p>
+        </div>
+        <button type="button" onclick="closeResetModal()" class="w-8 h-8 rounded-md border border-outline flex items-center justify-center text-on-surface-variant hover:bg-surface-container-low cursor-pointer font-bold">✕</button>
+      </div>
+
+      <form id="resetFormEl" onsubmit="submitReset(event)" class="space-y-4">
+        <div>
+          <label for="resetPhone" class="block text-xs font-bold text-on-surface mb-1.5">Numéro WhatsApp</label>
+          <input id="resetPhone" type="tel" required placeholder="77 000 00 00" class="w-full px-3.5 py-2.5 rounded-md border border-outline bg-surface text-sm focus:outline-none focus-visible:ring-2 focus-visible:ring-primary focus:border-brand">
+        </div>
+        <button type="submit" class="btn-brand w-full py-3 rounded-md font-bold text-sm cursor-pointer">Envoyer sur WhatsApp</button>
+      </form>
+
+      <div id="resetDone" class="hidden bg-success-container border border-outline rounded-lg p-4 text-xs text-on-success-container space-y-2">
+        <div class="font-extrabold">✓ Demande envoyée sur WhatsApp</div>
+        <p>Vous allez recevoir votre lien d’accès dans quelques instants.</p>
+        <button type="button" onclick="closeResetModal()" class="px-3.5 py-1.5 rounded-md bg-success text-white font-bold cursor-pointer">Fermer</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    let currentRole = 'boutique';
+
+    function setTheme(theme) {
+      document.documentElement.setAttribute('data-theme', theme);
+      document.querySelectorAll('[data-theme-btn]').forEach(btn => {
+        const isActive = btn.getAttribute('data-theme-btn') === theme;
+        btn.setAttribute('data-active', isActive ? 'true' : 'false');
+        btn.classList.toggle('text-on-surface-variant', !isActive);
+      });
+    }
+
+    function setRole(role) {
+      currentRole = role;
+      document.querySelectorAll('[data-role-btn]').forEach(btn => {
+        const isActive = btn.getAttribute('data-role-btn') === role;
+        btn.setAttribute('data-active', isActive ? 'true' : 'false');
+        btn.classList.toggle('text-on-surface-variant', !isActive);
+      });
+      if (role === 'admin') {
+        document.getElementById('roleSubtitle').textContent = 'Accès réservé à l’administration de la plateforme.';
+        document.getElementById('idLabel').textContent = 'Identifiant ou email Super Admin';
+        document.getElementById('loginId').placeholder = 'Ex : admin@samaboutik.sn';
+        document.getElementById('pwdLabel').textContent = 'Mot de passe administrateur';
+      } else {
+        document.getElementById('roleSubtitle').textContent = 'Connectez-vous à votre espace boutique.';
+        document.getElementById('idLabel').textContent = 'Numéro de téléphone';
+        document.getElementById('loginId').placeholder = 'Ex : 77 450 12 88';
+        document.getElementById('pwdLabel').textContent = 'Code secret ou mot de passe';
+      }
+    }
+
+    function togglePwd() {
+      const input = document.getElementById('loginPwd');
+      const btn = document.getElementById('togglePwdBtn');
+      if (input.type === 'password') {
+        input.type = 'text';
+        btn.textContent = 'Masquer';
+      } else {
+        input.type = 'password';
+        btn.textContent = 'Afficher';
+      }
+    }
+
+    function handleLogin(e) {
+      e.preventDefault();
+      document.getElementById('loginForm').classList.add('hidden');
+      document.getElementById('loginSuccessText').textContent = currentRole === 'admin'
+        ? 'Ouverture du Backoffice Super Admin SamaBoutik...'
+        : 'Ouverture de la caisse Awa Beauté • Diourbel...';
+      document.getElementById('loginSuccess').classList.remove('hidden');
+    }
+
+    function resetForm() {
+      document.getElementById('loginSuccess').classList.add('hidden');
+      document.getElementById('loginForm').classList.remove('hidden');
+    }
+
+    function openResetModal(mode) {
+      document.getElementById('resetFormEl').classList.remove('hidden');
+      document.getElementById('resetDone').classList.add('hidden');
+      if (mode === 'create') {
+        document.getElementById('modalTitle').textContent = 'Activer votre boutique';
+        document.getElementById('modalDesc').textContent = 'Entrez votre numéro WhatsApp pour recevoir vos identifiants d’essai.';
+      } else {
+        document.getElementById('modalTitle').textContent = 'Réinitialiser votre accès';
+        document.getElementById('modalDesc').textContent = 'Recevez un code de vérification sur votre numéro WhatsApp.';
+      }
+      document.getElementById('modalReset').classList.remove('hidden');
+    }
+
+    function closeResetModal() {
+      document.getElementById('modalReset').classList.add('hidden');
+    }
+
+    function submitReset(e) {
+      e.preventDefault();
+      document.getElementById('resetFormEl').classList.add('hidden');
+      document.getElementById('resetDone').classList.remove('hidden');
+    }
+  </script>
+
+
+</body></html>

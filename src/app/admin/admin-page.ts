@@ -1,0 +1,799 @@
+import { NgTemplateOutlet } from '@angular/common';
+import { ChangeDetectionStrategy, Component, effect, inject, signal } from '@angular/core';
+import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
+import { Router, RouterLink } from '@angular/router';
+import { AuthService } from '../auth';
+import { BrandLogo } from '../components/brand-logo';
+import { formatFcfa, shopInitials } from '../models';
+import { Offer, OfferInput, offerPriceLabel } from '../offers';
+import {
+  AdminStore,
+  AdminTab,
+  PlanId,
+  STATUS_LABELS,
+  ShopStatus,
+  StatusFilter,
+  TAB_TITLES,
+} from './admin-store';
+
+const NAV: readonly { id: AdminTab; label: string; badge?: 'shops' | 'requests' | 'offers' }[] = [
+  { id: 'overview', label: 'Vue d’ensemble' },
+  { id: 'boutiques', label: 'Boutiques', badge: 'shops' },
+  { id: 'demandes', label: 'Demandes & Essais', badge: 'requests' },
+  { id: 'offres', label: 'Offres & Packs', badge: 'offers' },
+  { id: 'abonnements', label: 'Abonnements' },
+  { id: 'parametres', label: 'Paramètres' },
+];
+
+const FILTERS: readonly { id: StatusFilter; label: string }[] = [
+  { id: 'all', label: 'Toutes' },
+  { id: 'actif', label: 'Actives' },
+  { id: 'essai', label: 'En essai' },
+  { id: 'suspendu', label: 'Suspendues' },
+];
+
+const STATUS_CLASSES: Record<ShopStatus, string> = {
+  actif: 'bg-[var(--green-bg)] text-[#14532D]',
+  essai: 'bg-[var(--amber-bg)] text-[#92400E]',
+  suspendu: 'bg-[var(--red-bg)] text-[#991B1B]',
+};
+
+const INPUT =
+  'w-full px-3.5 py-2.5 rounded-[12px] border border-[var(--border)] bg-[var(--bg)] text-sm font-medium focus:outline-none focus:border-[var(--primary)]';
+
+@Component({
+  selector: 'app-admin-page',
+  imports: [NgTemplateOutlet, ReactiveFormsModule, RouterLink, BrandLogo],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  host: {
+    class: 'min-h-screen flex font-display bg-[var(--bg)] text-[var(--ink)]',
+    '(document:keydown.escape)': 'closeModals()',
+  },
+  template: `
+    <!-- Barre latérale (ordinateur) -->
+    <aside class="hidden lg:flex w-64 shrink-0 bg-[var(--surface)] border-r border-[var(--border)] flex-col justify-between sticky top-0 h-screen">
+      <div>
+        <a routerLink="/" class="h-16 px-5 border-b border-[var(--border)] flex items-center gap-3" title="Retour à l’accueil du site">
+          <app-brand-logo [size]="36" />
+          <span class="leading-tight min-w-0">
+            <span class="block font-extrabold text-base truncate">SamaBoutik</span>
+            <span class="block text-xs font-extrabold text-[var(--primary)] uppercase tracking-wide">Super Admin</span>
+          </span>
+        </a>
+        <nav class="p-3 flex flex-col gap-1" aria-label="Navigation Super Admin">
+          @for (item of nav; track item.id) {
+            <button
+              type="button"
+              class="w-full flex items-center justify-between px-3.5 py-2.5 rounded-[12px] text-sm text-left transition-colors"
+              [class]="admin.tab() === item.id
+                ? 'bg-[var(--secondary-soft)] text-[var(--primary)] font-bold'
+                : 'font-semibold text-[var(--ink-muted)] hover:bg-[#F3EFE6]'"
+              [attr.aria-current]="admin.tab() === item.id ? 'page' : null"
+              (click)="admin.showTab(item.id)"
+            >
+              <span>{{ item.label }}</span>
+              @if (item.badge === 'shops') {
+                <span class="px-2 py-0.5 rounded-full bg-[#F3EFE6] border border-[var(--border)] text-xs font-bold tabular">{{ admin.shops().length }}</span>
+              } @else if (item.badge === 'requests' && admin.requests().length) {
+                <span class="px-2 py-0.5 rounded-full bg-[var(--amber-bg)] text-[#92400E] text-xs font-bold tabular">{{ admin.requests().length }}</span>
+              } @else if (item.badge === 'offers') {
+                <span class="px-2 py-0.5 rounded-full bg-[#F3EFE6] border border-[var(--border)] text-xs font-bold tabular">{{ admin.offers.offers().length }}</span>
+              }
+            </button>
+          }
+        </nav>
+      </div>
+      <div class="p-4 border-t border-[var(--border)] flex flex-col gap-2">
+        <div class="bg-[#F3EFE6] border border-[var(--border)] rounded-[16px] p-3 flex items-center gap-3">
+          <span class="w-9 h-9 rounded-full bg-[var(--primary)] text-white font-bold text-xs flex items-center justify-center shrink-0">{{ adminInitials() }}</span>
+          <span class="min-w-0">
+            <span class="block text-xs font-bold truncate">{{ admin.settings().adminName }}</span>
+            <span class="block text-xs text-[var(--ink-muted)] truncate">Administrateur plateforme</span>
+          </span>
+        </div>
+        <button type="button" class="text-xs font-bold text-[var(--red)] hover:underline self-start px-1" (click)="logout()">Se déconnecter</button>
+      </div>
+    </aside>
+
+    <div class="flex-1 flex flex-col min-w-0">
+      <!-- Barre supérieure -->
+      <header class="sticky top-0 z-30 bg-[var(--surface)] border-b border-[var(--border)]">
+        <div class="min-h-16 px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3">
+          <div class="flex items-center gap-3 min-w-0">
+            <a routerLink="/" class="lg:hidden" title="Retour à l’accueil du site"><app-brand-logo [size]="34" /></a>
+            <h1 class="text-base sm:text-lg font-extrabold truncate m-0">{{ title() }}</h1>
+          </div>
+          <div class="flex items-center gap-2 sm:gap-3 ml-auto">
+            <input
+              type="search"
+              aria-label="Chercher une boutique ou une ville"
+              placeholder="Chercher une boutique ou ville…"
+              class="hidden md:block w-64 px-3.5 py-2 rounded-[12px] border border-[var(--border)] bg-[var(--bg)] text-xs font-medium focus:outline-none focus:border-[var(--primary)]"
+              [value]="admin.search()"
+              (input)="onSearch($event)"
+            />
+            <button type="button" class="px-4 py-2 rounded-[12px] bg-[var(--primary)] hover:bg-[var(--primary-dark)] text-white text-xs font-bold whitespace-nowrap transition-colors" (click)="openAddShop()">
+              + Nouvelle boutique
+            </button>
+            <button type="button" class="lg:hidden px-3 py-2 rounded-[12px] border border-[var(--border)] text-xs font-bold text-[var(--red)]" (click)="logout()">
+              Quitter
+            </button>
+          </div>
+        </div>
+        <!-- Onglets (mobile et tablette) -->
+        <nav class="lg:hidden flex gap-1.5 overflow-x-auto no-scrollbar px-4 sm:px-6 pb-3" aria-label="Navigation Super Admin">
+          @for (item of nav; track item.id) {
+            <button
+              type="button"
+              class="shrink-0 px-3 py-1.5 rounded-full text-xs font-bold whitespace-nowrap border transition-colors"
+              [class]="admin.tab() === item.id
+                ? 'bg-[var(--primary)] border-[var(--primary)] text-white'
+                : 'bg-[#F3EFE6] border-[var(--border)] text-[var(--ink-muted)]'"
+              (click)="admin.showTab(item.id)"
+            >
+              {{ item.label }}
+              @if (item.badge === 'requests' && admin.requests().length) {
+                ({{ admin.requests().length }})
+              }
+            </button>
+          }
+        </nav>
+        <div class="md:hidden px-4 sm:px-6 pb-3">
+          <input
+            type="search"
+            aria-label="Chercher une boutique ou une ville"
+            placeholder="Chercher une boutique ou ville…"
+            class="w-full px-3.5 py-2 rounded-[12px] border border-[var(--border)] bg-[var(--bg)] text-sm font-medium focus:outline-none focus:border-[var(--primary)]"
+            [value]="admin.search()"
+            (input)="onSearch($event)"
+          />
+        </div>
+      </header>
+
+      <main class="flex-1 p-4 sm:p-6 flex flex-col gap-6">
+        @switch (admin.tab()) {
+          <!-- ===== Vue d'ensemble ===== -->
+          @case ('overview') {
+            <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+              <div class="bg-[var(--surface)] border border-[var(--border)] rounded-[20px] p-5">
+                <div class="text-xs font-bold text-[var(--ink-muted)]">Boutiques actives</div>
+                <div class="mt-2 flex items-baseline justify-between gap-2">
+                  <span class="text-3xl font-extrabold text-[var(--primary)] tabular">{{ admin.activeCount() }}</span>
+                  @if (admin.requests().length) {
+                    <span class="px-2 py-0.5 rounded-[6px] bg-[var(--amber-bg)] text-[#92400E] text-xs font-bold">+{{ admin.requests().length }} à activer</span>
+                  }
+                </div>
+                <div class="text-xs text-[var(--ink-muted)] mt-1">Sur {{ admin.shops().length }} boutiques inscrites</div>
+              </div>
+              <div class="bg-[var(--surface)] border border-[var(--border)] rounded-[20px] p-5">
+                <div class="text-xs font-bold text-[var(--ink-muted)]">Revenus mensuels (MRR)</div>
+                <div class="mt-2 flex items-baseline justify-between gap-2">
+                  <span class="text-2xl font-extrabold tabular whitespace-nowrap">{{ fcfa(admin.mrr()) }}</span>
+                  <span class="px-2 py-0.5 rounded-[6px] bg-[var(--secondary-soft)] text-[var(--primary)] text-xs font-bold whitespace-nowrap">Wave / OM</span>
+                </div>
+                <div class="text-xs text-[var(--ink-muted)] mt-1">{{ admin.paidRatio() }} % des abonnements encaissés</div>
+              </div>
+              <div class="bg-[var(--surface)] border border-[var(--border)] rounded-[20px] p-5">
+                <div class="text-xs font-bold text-[var(--ink-muted)]">Volume vendu aujourd’hui</div>
+                <div class="mt-2 flex items-baseline justify-between gap-2">
+                  <span class="text-2xl font-extrabold tabular whitespace-nowrap">{{ fcfa(admin.volumeToday()) }}</span>
+                  <span class="text-xs font-bold text-[#14532D] whitespace-nowrap tabular">{{ admin.salesToday() }} ventes</span>
+                </div>
+                <div class="text-xs text-[var(--ink-muted)] mt-1">Toutes boutiques confondues</div>
+              </div>
+              <div class="bg-[var(--surface)] border border-[var(--border)] rounded-[20px] p-5">
+                <div class="text-xs font-bold text-[var(--ink-muted)]">Demandes en attente</div>
+                <div class="mt-2 flex items-baseline justify-between gap-2">
+                  <span class="text-3xl font-extrabold text-[#92400E] tabular">{{ admin.requests().length }}</span>
+                  <button type="button" class="text-xs font-bold text-[var(--primary)] underline" (click)="admin.showTab('demandes')">Traiter</button>
+                </div>
+                <div class="text-xs text-[var(--ink-muted)] mt-1">Demandes reçues depuis le site</div>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-1 xl:grid-cols-12 gap-6 items-start">
+              <section class="xl:col-span-8 bg-[var(--surface)] border border-[var(--border)] rounded-[20px] overflow-hidden min-w-0">
+                <div class="px-5 py-4 border-b border-[var(--border)] flex flex-wrap items-center justify-between gap-3">
+                  <div>
+                    <h2 class="text-base font-extrabold m-0">Boutiques suivies</h2>
+                    <p class="text-xs text-[var(--ink-muted)] m-0">Cliquez sur « Gérer » pour ouvrir la fiche complète d’une boutique.</p>
+                  </div>
+                  <ng-container *ngTemplateOutlet="filterPills" />
+                </div>
+                <div class="overflow-x-auto">
+                  <table class="w-full min-w-[640px] text-left border-collapse">
+                    <thead>
+                      <tr class="bg-[#F3EFE6] border-b border-[var(--border)] text-xs font-bold text-[var(--ink-muted)]">
+                        <th class="py-3 px-4">Boutique &amp; Ville</th>
+                        <th class="py-3 px-4">Gérant</th>
+                        <th class="py-3 px-4">Offre</th>
+                        <th class="py-3 px-4 text-right">Caisse jour</th>
+                        <th class="py-3 px-4">Statut</th>
+                        <th class="py-3 px-4 text-right">Action</th>
+                      </tr>
+                    </thead>
+                    <tbody class="text-sm">
+                      @for (s of admin.filteredShops(); track s.id) {
+                        <tr class="border-b border-[var(--border)] last:border-b-0 hover:bg-[#F3EFE6]/60">
+                          <td class="py-3.5 px-4"><div class="font-bold">{{ s.name }}</div><div class="text-xs text-[var(--ink-muted)]">{{ s.city }}</div></td>
+                          <td class="py-3.5 px-4"><div class="font-semibold">{{ s.manager }}</div><div class="text-xs text-[var(--ink-muted)] tabular">{{ s.phone }}</div></td>
+                          <td class="py-3.5 px-4 text-xs font-bold text-[var(--primary)]">{{ admin.planName(s.plan) }}</td>
+                          <td class="py-3.5 px-4 text-right font-bold tabular whitespace-nowrap">{{ fcfa(s.cashToday) }}</td>
+                          <td class="py-3.5 px-4"><span class="px-2.5 py-1 rounded-[6px] text-xs font-bold whitespace-nowrap" [class]="statusClasses[s.status]">{{ statusLabels[s.status] }}</span></td>
+                          <td class="py-3.5 px-4 text-right"><button type="button" class="px-3 py-1.5 rounded-[12px] border border-[var(--border)] bg-[#F3EFE6] text-xs font-bold hover:bg-[var(--border)]" (click)="admin.openShop(s.id)">Gérer</button></td>
+                        </tr>
+                      } @empty {
+                        <tr><td colspan="6" class="py-8 px-4 text-center text-sm text-[var(--ink-muted)]">Aucune boutique ne correspond à cette recherche.</td></tr>
+                      }
+                    </tbody>
+                  </table>
+                </div>
+              </section>
+
+              <div class="xl:col-span-4 flex flex-col gap-6">
+                <section class="bg-[var(--surface)] border border-[var(--border)] rounded-[20px] p-5 flex flex-col gap-4">
+                  <div class="flex items-center justify-between">
+                    <h2 class="text-base font-extrabold m-0">Demandes à activer</h2>
+                    <button type="button" class="text-xs font-bold text-[var(--primary)] hover:underline" (click)="admin.showTab('demandes')">Tout voir</button>
+                  </div>
+                  <div class="flex flex-col gap-3">
+                    @for (r of admin.requests(); track r.id) {
+                      <div class="bg-[#F3EFE6] border border-[var(--border)] rounded-[16px] p-3 flex items-center justify-between gap-3">
+                        <div class="min-w-0">
+                          <div class="text-sm font-bold truncate">{{ r.name }}</div>
+                          <div class="text-xs text-[var(--ink-muted)] truncate tabular">{{ r.city }} • {{ r.phone }}</div>
+                        </div>
+                        <button type="button" class="px-3 py-1.5 rounded-[12px] bg-[var(--primary)] hover:bg-[var(--primary-dark)] text-white text-xs font-bold shrink-0" (click)="admin.approveRequest(r.id)">Activer</button>
+                      </div>
+                    } @empty {
+                      <div class="text-xs text-[var(--ink-muted)] py-2">Toutes les demandes ont été traitées.</div>
+                    }
+                  </div>
+                </section>
+
+                <section class="bg-[var(--surface)] border border-[var(--border)] rounded-[20px] p-5 flex flex-col gap-4">
+                  <h2 class="text-base font-extrabold m-0">Répartition des offres</h2>
+                  <div class="flex flex-col gap-3 text-xs">
+                    @for (row of admin.planShare(); track row.plan) {
+                      <div>
+                        <div class="flex justify-between gap-2 font-bold mb-1"><span>{{ row.label }}</span><span class="tabular">{{ row.pct }} %</span></div>
+                        <div class="h-2 rounded-full bg-[#F3EFE6] overflow-hidden" role="presentation">
+                          <div class="h-full rounded-full" [style.width.%]="row.pct" [style.background]="row.color"></div>
+                        </div>
+                      </div>
+                    }
+                  </div>
+                </section>
+              </div>
+            </div>
+          }
+
+          <!-- ===== Boutiques ===== -->
+          @case ('boutiques') {
+            <section class="bg-[var(--surface)] border border-[var(--border)] rounded-[20px] overflow-hidden min-w-0">
+              <div class="px-5 py-4 border-b border-[var(--border)] flex flex-wrap items-center justify-between gap-3">
+                <div>
+                  <h2 class="text-base font-extrabold m-0">Toutes les boutiques enregistrées</h2>
+                  <p class="text-xs text-[var(--ink-muted)] m-0">Gérez les accès, les offres et vérifiez la dernière synchronisation.</p>
+                </div>
+                <ng-container *ngTemplateOutlet="filterPills" />
+              </div>
+              <div class="overflow-x-auto">
+                <table class="w-full min-w-[820px] text-left border-collapse">
+                  <thead>
+                    <tr class="bg-[#F3EFE6] border-b border-[var(--border)] text-xs font-bold text-[var(--ink-muted)]">
+                      <th class="py-3 px-4">Boutique</th>
+                      <th class="py-3 px-4">Gérant &amp; WhatsApp</th>
+                      <th class="py-3 px-4">Offre</th>
+                      <th class="py-3 px-4 text-right">Produits</th>
+                      <th class="py-3 px-4 text-right">Caisse jour</th>
+                      <th class="py-3 px-4">Synchro</th>
+                      <th class="py-3 px-4">Statut</th>
+                      <th class="py-3 px-4 text-right">Action</th>
+                    </tr>
+                  </thead>
+                  <tbody class="text-sm">
+                    @for (s of admin.filteredShops(); track s.id) {
+                      <tr class="border-b border-[var(--border)] last:border-b-0 hover:bg-[#F3EFE6]/60">
+                        <td class="py-3.5 px-4"><div class="font-bold">{{ s.name }}</div><div class="text-xs text-[var(--ink-muted)]">{{ s.city }}</div></td>
+                        <td class="py-3.5 px-4"><div class="font-semibold">{{ s.manager }}</div><div class="text-xs text-[var(--ink-muted)] tabular">{{ s.phone }}</div></td>
+                        <td class="py-3.5 px-4 text-xs font-bold text-[var(--primary)]">{{ admin.planName(s.plan) }}</td>
+                        <td class="py-3.5 px-4 text-right tabular font-semibold">{{ s.products }}</td>
+                        <td class="py-3.5 px-4 text-right font-bold tabular whitespace-nowrap">{{ fcfa(s.cashToday) }}</td>
+                        <td class="py-3.5 px-4 text-xs text-[var(--ink-muted)] whitespace-nowrap">{{ s.lastSync }}</td>
+                        <td class="py-3.5 px-4"><span class="px-2.5 py-1 rounded-[6px] text-xs font-bold whitespace-nowrap" [class]="statusClasses[s.status]">{{ statusLabels[s.status] }}</span></td>
+                        <td class="py-3.5 px-4 text-right"><button type="button" class="px-3 py-1.5 rounded-[12px] border border-[var(--border)] bg-[#F3EFE6] text-xs font-bold hover:bg-[var(--border)]" (click)="admin.openShop(s.id)">Gérer</button></td>
+                      </tr>
+                    } @empty {
+                      <tr><td colspan="8" class="py-8 px-4 text-center text-sm text-[var(--ink-muted)]">Aucune boutique ne correspond à cette recherche.</td></tr>
+                    }
+                  </tbody>
+                </table>
+              </div>
+            </section>
+          }
+
+          <!-- ===== Demandes ===== -->
+          @case ('demandes') {
+            <section class="bg-[var(--surface)] border border-[var(--border)] rounded-[20px] p-5 flex flex-col gap-4">
+              <div>
+                <h2 class="text-base font-extrabold m-0">Demandes reçues depuis le site</h2>
+                <p class="text-xs text-[var(--ink-muted)] m-0">Activer une demande crée la boutique en essai gratuit.</p>
+              </div>
+              <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
+                @for (r of admin.requests(); track r.id) {
+                  <div class="bg-[#F3EFE6] border border-[var(--border)] rounded-[20px] p-4 flex flex-col justify-between gap-4">
+                    <div class="flex flex-col gap-1">
+                      <div class="text-xs font-bold text-[var(--primary)]">{{ admin.planName(r.plan) }} ({{ admin.priceLabel(r.plan) }})</div>
+                      <div class="text-base font-extrabold">{{ r.name }}</div>
+                      <div class="text-xs text-[var(--ink-muted)]">{{ r.city }} • {{ r.manager }}</div>
+                      <div class="text-xs font-semibold tabular">WhatsApp : {{ r.phone }}</div>
+                    </div>
+                    <button type="button" class="w-full py-2.5 rounded-[12px] bg-[var(--primary)] hover:bg-[var(--primary-dark)] text-white text-xs font-bold" (click)="admin.approveRequest(r.id)">Activer la boutique</button>
+                  </div>
+                } @empty {
+                  <div class="text-sm text-[var(--ink-muted)]">Aucune demande en attente.</div>
+                }
+              </div>
+            </section>
+          }
+
+          <!-- ===== Offres & Packs ===== -->
+          @case ('offres') {
+            <section class="flex flex-col gap-4">
+              <div class="flex flex-wrap items-center justify-between gap-3">
+                <div>
+                  <h2 class="text-base font-extrabold m-0">Offres proposées aux boutiques</h2>
+                  <p class="text-xs text-[var(--ink-muted)] m-0">Elles s’affichent telles quelles dans la section Tarifs du site.</p>
+                </div>
+                <button type="button" class="px-4 py-2 rounded-[12px] bg-[var(--primary)] hover:bg-[var(--primary-dark)] text-white text-xs font-bold" (click)="openOfferForm(null)">
+                  + Nouvelle offre
+                </button>
+              </div>
+
+              <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4 items-stretch">
+                @for (o of admin.offers.sorted(); track o.id) {
+                  <article
+                    class="bg-[var(--surface)] rounded-[20px] p-5 flex flex-col justify-between gap-5"
+                    [class]="o.featured ? 'border-2 border-[var(--primary)]' : 'border border-[var(--border)]'"
+                  >
+                    <div class="flex flex-col gap-3">
+                      <div class="flex items-start justify-between gap-2">
+                        <div class="min-w-0">
+                          <h3 class="text-lg font-bold m-0">{{ o.name }}</h3>
+                          @if (o.hint) {
+                            <p class="text-xs text-[var(--ink-muted)] mt-0.5 mb-0">{{ o.hint }}</p>
+                          }
+                        </div>
+                        @if (o.featured) {
+                          <span class="px-2.5 py-1 rounded-full bg-[var(--secondary-soft)] text-[var(--primary)] text-xs font-extrabold whitespace-nowrap">Le plus choisi</span>
+                        }
+                      </div>
+                      <div class="text-2xl font-extrabold tabular" [class.text-[var(--primary)]]="o.featured">{{ offerPrice(o.price) }}</div>
+                      <ul class="flex flex-col gap-1.5 text-sm text-[var(--ink-muted)] list-none p-0 m-0">
+                        @for (perk of o.perks; track $index) {
+                          <li>✓ {{ perk }}</li>
+                        }
+                      </ul>
+                    </div>
+                    <div class="flex flex-col gap-3 border-t border-[var(--border)] pt-3">
+                      <div class="text-xs font-semibold text-[var(--ink-muted)] tabular">
+                        {{ admin.shopsPerOffer()[o.id] ?? 0 }} boutique(s) sur cette offre
+                      </div>
+                      <div class="flex items-center gap-2">
+                        <button type="button" class="flex-1 px-3 py-2 rounded-[12px] border border-[var(--border)] bg-[#F3EFE6] text-xs font-bold hover:bg-[var(--border)]" (click)="openOfferForm(o)">Modifier</button>
+                        <button type="button" class="px-3 py-2 rounded-[12px] border border-[var(--border)] bg-[var(--red-bg)] text-[#991B1B] text-xs font-bold" (click)="askDeleteOffer(o)">Supprimer</button>
+                      </div>
+                      @if (deleteCandidate()?.id === o.id) {
+                        <div class="bg-[var(--red-bg)] border border-[#FECACA] rounded-[12px] p-3 flex flex-col gap-2 text-xs text-[#991B1B]" role="alert">
+                          @if (admin.shopsPerOffer()[o.id]) {
+                            <span class="font-semibold">Impossible : {{ admin.shopsPerOffer()[o.id] }} boutique(s) utilisent encore cette offre. Changez d’abord leur offre.</span>
+                            <button type="button" class="self-start font-bold underline" (click)="deleteCandidate.set(null)">Compris</button>
+                          } @else {
+                            <span class="font-semibold">Supprimer « {{ o.name }} » ? Elle disparaîtra aussi de la page Tarifs.</span>
+                            <span class="flex gap-2">
+                              <button type="button" class="px-3 py-1.5 rounded-[10px] bg-[var(--red)] text-white font-bold" (click)="confirmDeleteOffer(o)">Supprimer</button>
+                              <button type="button" class="px-3 py-1.5 rounded-[10px] border border-[#FECACA] font-bold" (click)="deleteCandidate.set(null)">Annuler</button>
+                            </span>
+                          }
+                        </div>
+                      }
+                    </div>
+                  </article>
+                } @empty {
+                  <div class="bg-[var(--surface)] border border-[var(--border)] rounded-[20px] p-8 text-center text-sm text-[var(--ink-muted)] md:col-span-2 xl:col-span-3">
+                    Aucune offre. Créez la première avec « + Nouvelle offre ».
+                  </div>
+                }
+              </div>
+            </section>
+          }
+
+          <!-- ===== Abonnements ===== -->
+          @case ('abonnements') {
+            <section class="bg-[var(--surface)] border border-[var(--border)] rounded-[20px] overflow-hidden min-w-0">
+              <div class="px-5 py-4 border-b border-[var(--border)]">
+                <h2 class="text-base font-extrabold m-0">Paiements d’abonnements (Wave &amp; Orange Money)</h2>
+                <p class="text-xs text-[var(--ink-muted)] m-0">Suivi des renouvellements mensuels et encaissements manuels.</p>
+              </div>
+              <div class="overflow-x-auto">
+                <table class="w-full min-w-[680px] text-left border-collapse">
+                  <thead>
+                    <tr class="bg-[#F3EFE6] border-b border-[var(--border)] text-xs font-bold text-[var(--ink-muted)]">
+                      <th class="py-3 px-4">Référence</th>
+                      <th class="py-3 px-4">Boutique</th>
+                      <th class="py-3 px-4">Offre</th>
+                      <th class="py-3 px-4">Canal</th>
+                      <th class="py-3 px-4 text-right">Montant</th>
+                      <th class="py-3 px-4">Statut</th>
+                    </tr>
+                  </thead>
+                  <tbody class="text-sm">
+                    @for (p of admin.payments(); track p.ref) {
+                      <tr class="border-b border-[var(--border)] last:border-b-0">
+                        <td class="py-3.5 px-4 font-bold tabular">{{ p.ref }}</td>
+                        <td class="py-3.5 px-4 font-semibold">{{ p.shopName }}</td>
+                        <td class="py-3.5 px-4">{{ admin.planName(p.plan) }}</td>
+                        <td class="py-3.5 px-4">{{ p.channel }}</td>
+                        <td class="py-3.5 px-4 text-right font-bold tabular whitespace-nowrap">{{ fcfa(p.amount) }}</td>
+                        <td class="py-3.5 px-4">
+                          @if (p.paid) {
+                            <span class="px-2.5 py-1 rounded-[6px] bg-[var(--green-bg)] text-[#14532D] text-xs font-bold">Payé</span>
+                          } @else {
+                            <span class="inline-flex flex-wrap items-center gap-2">
+                              <span class="px-2.5 py-1 rounded-[6px] bg-[var(--amber-bg)] text-[#92400E] text-xs font-bold whitespace-nowrap">À renouveler</span>
+                              <button type="button" class="text-xs font-bold text-[var(--primary)] hover:underline whitespace-nowrap" (click)="admin.markPaid(p.ref)">Marquer payé</button>
+                            </span>
+                          }
+                        </td>
+                      </tr>
+                    }
+                  </tbody>
+                </table>
+              </div>
+            </section>
+          }
+
+          <!-- ===== Paramètres ===== -->
+          @case ('parametres') {
+            <form [formGroup]="settingsForm" (ngSubmit)="saveSettings()" class="bg-[var(--surface)] border border-[var(--border)] rounded-[20px] p-6 max-w-2xl flex flex-col gap-5">
+              <div>
+                <h2 class="text-base font-extrabold m-0">Paramètres généraux SamaBoutik</h2>
+                <p class="text-xs text-[var(--ink-muted)] mt-1 mb-0">Nom de l’administrateur et numéros de réception des abonnements.</p>
+              </div>
+              <div>
+                <label for="setAdminName" class="block text-xs font-bold mb-1.5">Nom de l’administrateur</label>
+                <input id="setAdminName" type="text" formControlName="adminName" [class]="input" />
+              </div>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                  <label for="setWave" class="block text-xs font-bold mb-1.5">Numéro Wave Marchand</label>
+                  <input id="setWave" type="tel" inputmode="tel" formControlName="waveNumber" [class]="input + ' tabular'" />
+                </div>
+                <div>
+                  <label for="setOm" class="block text-xs font-bold mb-1.5">Numéro Orange Money</label>
+                  <input id="setOm" type="tel" inputmode="tel" formControlName="orangeMoneyNumber" [class]="input + ' tabular'" />
+                </div>
+              </div>
+              <p class="text-xs text-[var(--ink-muted)] m-0">
+                Les tarifs se modifient dans l’onglet
+                <button type="button" class="font-bold text-[var(--primary)] underline" (click)="admin.showTab('offres')">Offres &amp; Packs</button>.
+              </p>
+              <div class="pt-2">
+                <button type="submit" class="px-5 py-2.5 rounded-[12px] bg-[var(--primary)] hover:bg-[var(--primary-dark)] text-white text-xs font-bold disabled:opacity-50" [disabled]="settingsForm.invalid">
+                  Enregistrer
+                </button>
+              </div>
+            </form>
+          }
+        }
+      </main>
+    </div>
+
+    <!-- Filtres de statut (réutilisés par les deux tableaux) -->
+    <ng-template #filterPills>
+      <div class="flex flex-wrap items-center gap-1.5" role="group" aria-label="Filtrer par statut">
+        @for (f of filters; track f.id) {
+          <button
+            type="button"
+            class="px-3 py-1 rounded-full text-xs font-bold border transition-colors"
+            [class]="admin.statusFilter() === f.id
+              ? 'bg-[var(--primary)] border-[var(--primary)] text-white'
+              : 'bg-[#F3EFE6] border-[var(--border)] text-[var(--ink-muted)]'"
+            [attr.aria-pressed]="admin.statusFilter() === f.id"
+            (click)="admin.statusFilter.set(f.id)"
+          >
+            {{ f.label }}
+          </button>
+        }
+      </div>
+    </ng-template>
+
+    <!-- Fiche boutique -->
+    @if (admin.detailShop(); as shop) {
+      <div class="fixed inset-0 z-50 bg-black/50 flex items-end sm:items-center justify-center p-0 sm:p-4" role="dialog" aria-modal="true" aria-labelledby="shopDetailTitle" tabindex="-1" (click)="onBackdrop($event)" (keydown.escape)="closeModals()">
+        <div class="sb-enter bg-[var(--surface)] border border-[var(--border)] rounded-t-[20px] sm:rounded-[20px] w-full max-w-lg p-6 pb-[calc(1.5rem+env(safe-area-inset-bottom,0px))] sm:pb-6 flex flex-col gap-5">
+          <div class="flex items-start justify-between gap-4">
+            <div class="min-w-0">
+              <div class="text-xs font-extrabold text-[var(--primary)] uppercase tracking-wide">Fiche boutique</div>
+              <h3 id="shopDetailTitle" class="text-xl font-extrabold mt-0.5 mb-0">{{ shop.name }}</h3>
+              <p class="text-xs text-[var(--ink-muted)] mt-0.5 mb-0">{{ shop.city }} • Gérant : {{ shop.manager }} ({{ shop.phone }})</p>
+            </div>
+            <button type="button" class="w-8 h-8 rounded-[6px] border border-[var(--border)] flex items-center justify-center text-[var(--ink-muted)] hover:bg-[#F3EFE6] font-bold shrink-0" aria-label="Fermer" (click)="closeModals()">✕</button>
+          </div>
+          <div class="grid grid-cols-3 gap-3">
+            <div class="bg-[#F3EFE6] border border-[var(--border)] rounded-[16px] p-3 min-w-0">
+              <div class="text-xs text-[var(--ink-muted)] font-semibold">Caisse du jour</div>
+              <div class="text-base font-extrabold text-[var(--primary)] tabular mt-0.5 truncate">{{ fcfa(shop.cashToday) }}</div>
+            </div>
+            <div class="bg-[#F3EFE6] border border-[var(--border)] rounded-[16px] p-3">
+              <div class="text-xs text-[var(--ink-muted)] font-semibold">Produits</div>
+              <div class="text-base font-extrabold tabular mt-0.5">{{ shop.products }}</div>
+            </div>
+            <div class="bg-[#F3EFE6] border border-[var(--border)] rounded-[16px] p-3">
+              <div class="text-xs text-[var(--ink-muted)] font-semibold">Synchro</div>
+              <div class="text-xs font-bold text-[#14532D] mt-1.5">{{ shop.lastSync }}</div>
+            </div>
+          </div>
+          <div class="flex flex-col gap-3 border-t border-[var(--border)] pt-4">
+            <div>
+              <label for="detailPlan" class="block text-xs font-bold mb-1.5">Changer l’offre de la boutique</label>
+              <select id="detailPlan" #planSelect [class]="input + ' font-semibold'" [value]="shop.plan">
+                @for (o of admin.offers.sorted(); track o.id) {
+                  <option [value]="o.id" [selected]="o.id === shop.plan">{{ o.name }} ({{ admin.priceLabel(o.id) }})</option>
+                }
+              </select>
+            </div>
+            <div class="flex flex-wrap items-center justify-between gap-3 pt-2">
+              <button
+                type="button"
+                class="px-4 py-2.5 rounded-[12px] border border-[var(--border)] text-xs font-bold"
+                [class]="shop.status === 'suspendu' ? 'bg-[var(--green-bg)] text-[#14532D]' : 'bg-[var(--red-bg)] text-[#991B1B]'"
+                (click)="admin.toggleSuspended(shop.id)"
+              >
+                {{ shop.status === 'suspendu' ? 'Réactiver l’accès' : 'Suspendre l’accès' }}
+              </button>
+              <div class="flex items-center gap-2">
+                <button type="button" class="px-4 py-2.5 rounded-[12px] border border-[var(--border)] text-xs font-bold" (click)="closeModals()">Fermer</button>
+                <button type="button" class="px-4 py-2.5 rounded-[12px] bg-[var(--primary)] hover:bg-[var(--primary-dark)] text-white text-xs font-bold" (click)="admin.setPlan(shop.id, planSelect.value)">Enregistrer</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    }
+
+    <!-- Nouvelle boutique -->
+    @if (admin.addShopOpen()) {
+      <div class="fixed inset-0 z-50 bg-black/50 flex items-end sm:items-center justify-center p-0 sm:p-4" role="dialog" aria-modal="true" aria-labelledby="addShopTitle" tabindex="-1" (click)="onBackdrop($event)" (keydown.escape)="closeModals()">
+        <div class="sb-enter bg-[var(--surface)] border border-[var(--border)] rounded-t-[20px] sm:rounded-[20px] w-full max-w-md p-6 pb-[calc(1.5rem+env(safe-area-inset-bottom,0px))] sm:pb-6 flex flex-col gap-5">
+          <div class="flex items-start justify-between gap-4">
+            <div>
+              <h3 id="addShopTitle" class="text-lg font-extrabold m-0">Créer une nouvelle boutique</h3>
+              <p class="text-xs text-[var(--ink-muted)] mt-0.5 mb-0">Activez immédiatement un nouvel espace commerçant.</p>
+            </div>
+            <button type="button" class="w-8 h-8 rounded-[6px] border border-[var(--border)] flex items-center justify-center text-[var(--ink-muted)] hover:bg-[#F3EFE6] font-bold shrink-0" aria-label="Fermer" (click)="closeModals()">✕</button>
+          </div>
+          <form [formGroup]="addForm" (ngSubmit)="submitAddShop()" class="flex flex-col gap-4">
+            <div>
+              <label for="newShopName" class="block text-xs font-bold mb-1.5">Nom de la boutique</label>
+              <input id="newShopName" type="text" formControlName="name" placeholder="Ex : Boutique Ndiaye & Frères" [class]="input" />
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label for="newShopCity" class="block text-xs font-bold mb-1.5">Ville</label>
+                <input id="newShopCity" type="text" formControlName="city" placeholder="Ex : Touba" [class]="input" />
+              </div>
+              <div>
+                <label for="newShopManager" class="block text-xs font-bold mb-1.5">Gérant</label>
+                <input id="newShopManager" type="text" formControlName="manager" placeholder="Ex : Modou Ndiaye" [class]="input" />
+              </div>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label for="newShopPhone" class="block text-xs font-bold mb-1.5">Téléphone WhatsApp</label>
+                <input id="newShopPhone" type="tel" inputmode="tel" formControlName="phone" placeholder="77 500 00 00" [class]="input + ' tabular'" />
+              </div>
+              <div>
+                <label for="newShopPlan" class="block text-xs font-bold mb-1.5">Offre</label>
+                <select id="newShopPlan" formControlName="plan" [class]="input + ' font-semibold'">
+                  @for (o of admin.offers.sorted(); track o.id) {
+                    <option [value]="o.id">{{ o.name }} ({{ admin.priceLabel(o.id) }})</option>
+                  }
+                </select>
+              </div>
+            </div>
+            <button type="submit" class="w-full py-3 rounded-[12px] bg-[var(--primary)] hover:bg-[var(--primary-dark)] text-white font-bold text-sm disabled:opacity-50" [disabled]="addForm.invalid">
+              Créer et activer
+            </button>
+          </form>
+        </div>
+      </div>
+    }
+
+    @if (offerFormOpen()) {
+      <div class="fixed inset-0 z-50 bg-black/50 flex items-end sm:items-center justify-center p-0 sm:p-4" role="dialog" aria-modal="true" aria-labelledby="offerFormTitle" tabindex="-1" (click)="onBackdrop($event)" (keydown.escape)="closeModals()">
+        <div class="sb-enter bg-[var(--surface)] border border-[var(--border)] rounded-t-[20px] sm:rounded-[20px] w-full max-w-md max-h-[92vh] overflow-y-auto p-6 pb-[calc(1.5rem+env(safe-area-inset-bottom,0px))] sm:pb-6 flex flex-col gap-5">
+          <div class="flex items-start justify-between gap-4">
+            <div>
+              <h3 id="offerFormTitle" class="text-lg font-extrabold m-0">{{ editingOfferId() ? 'Modifier l’offre' : 'Nouvelle offre' }}</h3>
+              <p class="text-xs text-[var(--ink-muted)] mt-0.5 mb-0">Visible tout de suite sur la page Tarifs du site.</p>
+            </div>
+            <button type="button" class="w-8 h-8 rounded-[6px] border border-[var(--border)] flex items-center justify-center text-[var(--ink-muted)] hover:bg-[#F3EFE6] font-bold shrink-0" aria-label="Fermer" (click)="closeModals()">✕</button>
+          </div>
+          <form [formGroup]="offerForm" (ngSubmit)="saveOffer()" class="flex flex-col gap-4">
+            <div class="grid grid-cols-1 sm:grid-cols-[minmax(0,1fr)_140px] gap-3">
+              <div>
+                <label for="offerName" class="block text-xs font-bold mb-1.5">Nom du pack</label>
+                <input id="offerName" type="text" formControlName="name" placeholder="Ex : Pro" [class]="input" />
+              </div>
+              <div>
+                <label for="offerPrice" class="block text-xs font-bold mb-1.5">Prix (F / mois)</label>
+                <input id="offerPrice" type="number" min="0" step="500" inputmode="numeric" formControlName="price" [class]="input + ' tabular'" />
+              </div>
+            </div>
+            <p class="text-[11px] text-[var(--ink-muted)] -mt-2 mb-0">Mettez 0 pour une offre gratuite.</p>
+            <div>
+              <label for="offerHint" class="block text-xs font-bold mb-1.5">Pour qui ? (phrase courte)</label>
+              <input id="offerHint" type="text" formControlName="hint" placeholder="Ex : Pour les grossistes" [class]="input" />
+            </div>
+            <div>
+              <label for="offerPerks" class="block text-xs font-bold mb-1.5">Avantages (un par ligne)</label>
+              <textarea id="offerPerks" rows="5" formControlName="perks" placeholder="Produits illimités&#10;Reçus WhatsApp" [class]="input + ' resize-y leading-relaxed'"></textarea>
+            </div>
+            <label class="inline-flex items-center gap-2 text-sm font-semibold cursor-pointer">
+              <input type="checkbox" formControlName="featured" class="w-4 h-4 accent-[var(--primary)]" />
+              Mettre en avant « Le plus choisi »
+            </label>
+            <button type="submit" class="w-full py-3 rounded-[12px] bg-[var(--primary)] hover:bg-[var(--primary-dark)] text-white font-bold text-sm disabled:opacity-50" [disabled]="offerForm.invalid">
+              {{ editingOfferId() ? 'Enregistrer l’offre' : 'Créer l’offre' }}
+            </button>
+          </form>
+        </div>
+      </div>
+    }
+
+    @if (admin.toast(); as message) {
+      <div class="sb-enter fixed bottom-5 right-5 left-5 sm:left-auto z-50 bg-[var(--primary)] text-white px-4 py-3 rounded-[16px] text-xs font-bold border border-white/20" role="status">
+        {{ message }}
+      </div>
+    }
+  `,
+})
+export class AdminPage {
+  readonly admin = inject(AdminStore);
+  private readonly auth = inject(AuthService);
+  private readonly router = inject(Router);
+
+  readonly nav = NAV;
+  readonly filters = FILTERS;
+  readonly statusLabels = STATUS_LABELS;
+  readonly statusClasses = STATUS_CLASSES;
+  readonly input = INPUT;
+
+  readonly addForm = new FormGroup({
+    name: new FormControl('', { nonNullable: true, validators: [Validators.required] }),
+    city: new FormControl('', { nonNullable: true, validators: [Validators.required] }),
+    manager: new FormControl('', { nonNullable: true, validators: [Validators.required] }),
+    phone: new FormControl('', { nonNullable: true, validators: [Validators.required, Validators.pattern(/^[\d\s+]{8,}$/)] }),
+    plan: new FormControl<PlanId>('', { nonNullable: true, validators: [Validators.required] }),
+  });
+
+  readonly settingsForm = new FormGroup({
+    adminName: new FormControl('', { nonNullable: true, validators: [Validators.required] }),
+    waveNumber: new FormControl('', { nonNullable: true, validators: [Validators.required] }),
+    orangeMoneyNumber: new FormControl('', { nonNullable: true, validators: [Validators.required] }),
+  });
+
+  readonly offerFormOpen = signal(false);
+  readonly editingOfferId = signal<string | null>(null);
+  readonly deleteCandidate = signal<Offer | null>(null);
+
+  readonly offerForm = new FormGroup({
+    name: new FormControl('', { nonNullable: true, validators: [Validators.required] }),
+    hint: new FormControl('', { nonNullable: true }),
+    price: new FormControl(0, { nonNullable: true, validators: [Validators.required, Validators.min(0)] }),
+    perks: new FormControl('', { nonNullable: true }),
+    featured: new FormControl(false, { nonNullable: true }),
+  });
+
+  constructor() {
+    // Le formulaire reprend les paramètres enregistrés (y compris après rechargement)
+    effect(() => this.settingsForm.reset(this.admin.settings()));
+  }
+
+  title(): string {
+    return TAB_TITLES[this.admin.tab()];
+  }
+
+  adminInitials(): string {
+    return shopInitials(this.admin.settings().adminName);
+  }
+
+  fcfa(n: number): string {
+    return formatFcfa(n);
+  }
+
+  offerPrice(price: number): string {
+    return offerPriceLabel(price);
+  }
+
+  openOfferForm(offer: Offer | null): void {
+    this.deleteCandidate.set(null);
+    this.editingOfferId.set(offer?.id ?? null);
+    this.offerForm.reset(
+      offer
+        ? { name: offer.name, hint: offer.hint, price: offer.price, perks: offer.perks.join('\n'), featured: offer.featured }
+        : { name: '', hint: '', price: 0, perks: '', featured: false },
+    );
+    this.offerFormOpen.set(true);
+  }
+
+  saveOffer(): void {
+    if (this.offerForm.invalid) return;
+    const v = this.offerForm.getRawValue();
+    const input: OfferInput = {
+      name: v.name.trim(),
+      hint: v.hint.trim(),
+      price: Math.max(0, Math.round(v.price || 0)),
+      perks: v.perks.split('\n').map((p) => p.trim()).filter(Boolean),
+      featured: v.featured,
+    };
+    const id = this.editingOfferId();
+    if (id) {
+      this.admin.offers.update(id, input);
+      this.admin.notify(`Offre « ${input.name} » mise à jour`);
+    } else {
+      this.admin.offers.add(input);
+      this.admin.notify(`Offre « ${input.name} » créée`);
+    }
+    this.offerFormOpen.set(false);
+  }
+
+  askDeleteOffer(offer: Offer): void {
+    this.deleteCandidate.set(offer);
+  }
+
+  confirmDeleteOffer(offer: Offer): void {
+    this.admin.offers.remove(offer.id);
+    this.deleteCandidate.set(null);
+    this.admin.notify(`Offre « ${offer.name} » supprimée`);
+  }
+
+  onSearch(event: Event): void {
+    this.admin.search.set((event.target as HTMLInputElement).value);
+  }
+
+  openAddShop(): void {
+    const featured = this.admin.offers.sorted().find((o) => o.featured) ?? this.admin.offers.sorted()[0];
+    this.addForm.reset({ plan: featured?.id ?? '' });
+    this.admin.addShopOpen.set(true);
+  }
+
+  submitAddShop(): void {
+    if (this.addForm.invalid) return;
+    const v = this.addForm.getRawValue();
+    this.admin.addShop({ name: v.name.trim(), city: v.city.trim(), manager: v.manager.trim(), phone: v.phone.trim(), plan: v.plan });
+  }
+
+  saveSettings(): void {
+    if (this.settingsForm.invalid) return;
+    const v = this.settingsForm.getRawValue();
+    this.admin.saveSettings({ ...v, adminName: v.adminName.trim() });
+  }
+
+  closeModals(): void {
+    this.admin.closeShop();
+    this.admin.addShopOpen.set(false);
+    this.offerFormOpen.set(false);
+  }
+
+  onBackdrop(event: MouseEvent): void {
+    if (event.target === event.currentTarget) this.closeModals();
+  }
+
+  logout(): void {
+    this.auth.logoutAdmin();
+    this.router.navigateByUrl('/connexion');
+  }
+}

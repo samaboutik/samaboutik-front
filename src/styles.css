@@ -1,0 +1,211 @@
+@import url('https://fonts.googleapis.com/icon?family=Material+Icons');
+@import "tailwindcss";
+
+/* Palette Kola (Marron - Défaut) */
+:root {
+  --primary: #45210D;
+  --primary-dark: #2B1306;
+  --secondary: #5C2E14;
+  --secondary-dark: #3B1C0A;
+  --secondary-soft: #EFE3D4;
+  --accent: #E9B44C;
+  --on-accent: #1C1917;
+  --bg: #FAF7F2;
+  --surface: #FFFFFF;
+  --ink: #1C1917;
+  --ink-muted: #57534E;
+  --border: #E5DFD5;
+  --green: #15803D;
+  --green-bg: #ECFDF5;
+  --green-border: #86EFAC;
+  --red: #B91C1C;
+  --red-bg: #FEF2F2;
+  --amber: #B45309;
+  --amber-bg: #FFFBEB;
+  --amber-border: #E3A75A;
+  --stock-low-bg: #FFFDF8;
+  --font-display: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-body: 'DM Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+}
+
+/* Palette Bleu */
+[data-theme="bleu"] {
+  --primary: #0F2357;
+  --primary-dark: #091538;
+  --secondary: #1E3A8A;
+  --secondary-dark: #0F2357;
+  --secondary-soft: #DBEAFE;
+  --accent: #F2B705;
+}
+
+/* Palette Mauve */
+[data-theme="mauve"] {
+  --primary: #3B0764;
+  --primary-dark: #240046;
+  --secondary: #4C1D95;
+  --secondary-dark: #2E1065;
+  --secondary-soft: #EDE9FE;
+  --accent: #F2B705;
+}
+
+/* Palette Terre cuite */
+[data-theme="terrecuite"] {
+  --primary: #7C2D12;
+  --primary-dark: #5A1F0B;
+  --secondary: #9A3412;
+  --secondary-dark: #7C2D12;
+  --secondary-soft: #FFEDD5;
+  --accent: #F2B705;
+}
+
+/* Palette Rose */
+[data-theme="rose"] {
+  --primary: #831843;
+  --primary-dark: #5C0F2E;
+  --secondary: #9D174D;
+  --secondary-dark: #831843;
+  --secondary-soft: #FCE7F3;
+  --accent: #F2B705;
+}
+
+/* Palette Indigo */
+[data-theme="indigo"] {
+  --primary: #312E81;
+  --primary-dark: #1E1B4B;
+  --secondary: #3730A3;
+  --secondary-dark: #312E81;
+  --secondary-soft: #E0E7FF;
+  --accent: #F2B705;
+}
+
+/* Palette Noir */
+[data-theme="noir"] {
+  --primary: #1F2937;
+  --primary-dark: #111827;
+  --secondary: #374151;
+  --secondary-dark: #1F2937;
+  --secondary-soft: #E5E7EB;
+  --accent: #F2B705;
+}
+
+/* Palette Turquoise */
+[data-theme="turquoise"] {
+  --primary: #134E4A;
+  --primary-dark: #0B3532;
+  --secondary: #115E59;
+  --secondary-dark: #134E4A;
+  --secondary-soft: #CCFBF1;
+  --accent: #F2B705;
+}
+
+@layer base {
+  html,
+  body {
+    margin: 0;
+    padding: 0;
+    min-height: 100vh;
+    background-color: var(--bg);
+    color: var(--ink);
+    font-family: var(--font-body);
+    -webkit-font-smoothing: antialiased;
+  }
+
+  h1,
+  h2,
+  h3,
+  .font-display {
+    font-family: var(--font-display);
+  }
+
+  button {
+    cursor: pointer;
+  }
+
+  button:focus-visible,
+  input:focus-visible,
+  select:focus-visible {
+    outline: 2px solid var(--secondary);
+    outline-offset: 2px;
+  }
+}
+
+.tabular {
+  font-variant-numeric: tabular-nums;
+}
+
+.mat-icon-sm {
+  font-size: 18px !important;
+  width: 18px !important;
+  height: 18px !important;
+  line-height: 18px !important;
+}
+
+.mat-icon-xs {
+  font-size: 15px !important;
+  width: 15px !important;
+  height: 15px !important;
+  line-height: 15px !important;
+}
+
+.mat-icon-md {
+  font-size: 20px !important;
+  width: 20px !important;
+  height: 20px !important;
+  line-height: 20px !important;
+}
+
+@keyframes sb-fade-in {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.sb-enter {
+  animation: sb-fade-in 0.18s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@keyframes sb-sheet-up {
+  from {
+    opacity: 0;
+    transform: translateY(28px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.sb-sheet-enter {
+  animation: sb-sheet-up 0.22s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@media (min-width: 640px) {
+  .sb-sheet-enter {
+    animation: sb-fade-in 0.18s cubic-bezier(0.16, 1, 0.3, 1);
+  }
+}
+
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+.pb-safe {
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sb-enter,
+  .sb-sheet-enter {
+    animation: none;
+  }
+}

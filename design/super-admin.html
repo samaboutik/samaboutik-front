@@ -1,0 +1,850 @@
+<!DOCTYPE html><html lang="fr" data-theme="kola"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>SamaBoutik — Backoffice Super Admin</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&amp;display=swap" rel="stylesheet">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'primary': '#14532D',
+        'on-primary': '#FFFFFF',
+        'action': '#15803D',
+        'on-action': '#FFFFFF',
+        'surface': '#FAF7F2',
+        'on-surface': '#1C1917',
+        'on-surface-variant': '#57534E',
+        'surface-container': '#FFFFFF',
+        'surface-container-low': '#F3EFE6',
+        'outline': '#E5DFD5',
+        'error': '#B91C1C',
+        'on-error': '#FFFFFF',
+        'error-container': '#FEF2F2',
+        'on-error-container': '#991B1B',
+        'warning': '#B45309',
+        'on-warning': '#FFFFFF',
+        'warning-container': '#FFFBEB',
+        'on-warning-container': '#92400E',
+        'success': '#15803D',
+        'on-success': '#FFFFFF',
+        'success-container': '#ECFDF5',
+        'on-success-container': '#14532D',
+        'wave': '#1DC4FF',
+        'orange-money': '#FF7900',
+      },
+      borderRadius: {
+        'sm': '6px',
+        'DEFAULT': '12px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '20px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '24px',
+        'page-margin': '16px',
+      },
+      fontFamily: {
+        'display': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'headline': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'title': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'body': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'label': ['"Plus Jakarta Sans"', 'sans-serif'],
+      },
+      fontSize: {
+        'display-lg': ['36px', { lineHeight: '42px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'display-lg-mobile': ['30px', { lineHeight: '36px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-lg': ['24px', { lineHeight: '30px', letterSpacing: '-0.2px', fontWeight: '700' }],
+        'headline-md': ['20px', { lineHeight: '26px', letterSpacing: '0px', fontWeight: '700' }],
+        'title-md': ['17px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '500' }],
+        'body-md': ['15px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '500' }],
+        'label-lg': ['16px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '700' }],
+        'label-md': ['14px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '700' }],
+      },
+      transitionDuration: {
+        'state-change': '100ms',
+        'surface-enter': '200ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <style>
+    :root,
+    [data-theme="kola"] {
+      --primary: #45210D;
+      --primary-dark: #2B1306;
+      --secondary: #5C2E14;
+      --secondary-soft: #EFE3D4;
+      --accent: #E9B44C;
+    }
+    [data-theme="bleu"] {
+      --primary: #0F2357;
+      --primary-dark: #091538;
+      --secondary: #1E3A8A;
+      --secondary-soft: #DBEAFE;
+      --accent: #F2B705;
+    }
+    [data-theme="mauve"] {
+      --primary: #3B0764;
+      --primary-dark: #240046;
+      --secondary: #4C1D95;
+      --secondary-soft: #EDE9FE;
+      --accent: #F2B705;
+    }
+
+    body {
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      background-color: #FAF7F2;
+      color: #1C1917;
+      -webkit-font-smoothing: antialiased;
+    }
+    .tabular-nums {
+      font-variant-numeric: tabular-nums;
+    }
+    .bg-brand {
+      background-color: var(--primary);
+    }
+    .bg-brand-soft {
+      background-color: var(--secondary-soft);
+    }
+    .text-brand {
+      color: var(--primary);
+    }
+    .border-brand {
+      border-color: var(--primary);
+    }
+    .btn-brand {
+      background-color: var(--primary);
+      color: #FFFFFF;
+      transition: background-color 150ms ease;
+    }
+    .btn-brand:hover {
+      background-color: var(--primary-dark);
+    }
+    .theme-pill[data-active="true"] {
+      background-color: var(--primary);
+      color: #FFFFFF;
+      border-color: var(--primary);
+    }
+    .nav-item[data-active="true"] {
+      background-color: var(--secondary-soft);
+      color: var(--primary);
+      font-weight: 700;
+    }
+  </style>
+</head>
+<body class="bg-surface text-on-surface min-h-[1024px] flex" data-stitch-vh="min-h-[1024px]===min-h-screen">
+
+  <!-- Barre latérale Super Admin -->
+  <aside class="w-64 bg-surface-container border-r border-outline flex flex-col justify-between shrink-0 min-h-[1024px]" data-stitch-vh="min-h-[1024px]===min-h-screen">
+    <div>
+      <!-- Logo & rôle -->
+      <div class="h-16 px-5 border-b border-outline flex items-center gap-3">
+        <span class="w-9 h-9 rounded-md bg-brand text-white font-extrabold text-sm flex items-center justify-center shrink-0">SB</span>
+        <div class="leading-tight min-w-0">
+          <div class="font-extrabold text-base text-on-surface truncate">SamaBoutik</div>
+          <div class="text-xs font-extrabold text-brand uppercase tracking-wide">Super Admin</div>
+        </div>
+      </div>
+
+      <!-- Navigation -->
+      <nav class="p-3 space-y-1" aria-label="Navigation principale">
+        <button type="button" onclick="switchTab(&#39;overview&#39;)" data-tab-btn="overview" data-active="true" class="nav-item w-full flex items-center justify-between px-3.5 py-2.5 rounded-md text-sm font-semibold text-on-surface-variant hover:bg-surface-container-low cursor-pointer text-left">
+          <span>Vue d’ensemble</span>
+        </button>
+        <button type="button" onclick="switchTab(&#39;boutiques&#39;)" data-tab-btn="boutiques" data-active="false" class="nav-item w-full flex items-center justify-between px-3.5 py-2.5 rounded-md text-sm font-semibold text-on-surface-variant hover:bg-surface-container-low cursor-pointer text-left">
+          <span>Boutiques</span>
+          <span id="badgeBoutiquesCount" class="px-2 py-0.5 rounded-full bg-surface-container-low border border-outline text-xs font-bold tabular-nums">6</span>
+        </button>
+        <button type="button" onclick="switchTab(&#39;demandes&#39;)" data-tab-btn="demandes" data-active="false" class="nav-item w-full flex items-center justify-between px-3.5 py-2.5 rounded-md text-sm font-semibold text-on-surface-variant hover:bg-surface-container-low cursor-pointer text-left">
+          <span>Demandes &amp; Essais</span>
+          <span id="badgeDemandesCount" class="px-2 py-0.5 rounded-full bg-warning-container text-on-warning-container text-xs font-bold tabular-nums">3</span>
+        </button>
+        <button type="button" onclick="switchTab(&#39;paiements&#39;)" data-tab-btn="paiements" data-active="false" class="nav-item w-full flex items-center justify-between px-3.5 py-2.5 rounded-md text-sm font-semibold text-on-surface-variant hover:bg-surface-container-low cursor-pointer text-left">
+          <span>Abonnements</span>
+        </button>
+        <button type="button" onclick="switchTab(&#39;parametres&#39;)" data-tab-btn="parametres" data-active="false" class="nav-item w-full flex items-center justify-between px-3.5 py-2.5 rounded-md text-sm font-semibold text-on-surface-variant hover:bg-surface-container-low cursor-pointer text-left">
+          <span>Paramètres</span>
+        </button>
+      </nav>
+    </div>
+
+    <!-- Profil Super Admin -->
+    <div class="p-4 border-t border-outline">
+      <div class="bg-surface-container-low border border-outline rounded-lg p-3 flex items-center gap-3">
+        <div class="w-9 h-9 rounded-full bg-brand text-white font-bold text-xs flex items-center justify-center shrink-0">CN</div>
+        <div class="min-w-0">
+          <div class="text-xs font-bold text-on-surface truncate">Cheikh Ndiaye</div>
+          <div class="text-xs text-on-surface-variant truncate">Administrateur plateforme</div>
+        </div>
+      </div>
+    </div>
+  </aside>
+
+  <!-- Zone principale -->
+  <div class="flex-1 flex flex-col min-w-0">
+    <!-- Barre supérieure -->
+    <header class="h-16 bg-surface-container border-b border-outline px-6 flex items-center justify-between gap-4 shrink-0">
+      <div class="min-w-0">
+        <h1 id="pageTitle" class="text-lg font-extrabold text-on-surface truncate">Vue d’ensemble de la plateforme</h1>
+      </div>
+
+      <div class="flex items-center gap-3 shrink-0">
+        <!-- Recherche rapide -->
+        <div class="relative hidden md:block">
+          <input id="globalSearch" type="search" oninput="handleSearch(this.value)" placeholder="Chercher une boutique ou ville..." class="w-64 px-3.5 py-2 rounded-md border border-outline bg-surface text-xs font-medium focus:outline-none focus-visible:ring-2 focus-visible:ring-primary focus:border-brand">
+        </div>
+
+        <!-- Sélecteur 3 couleurs -->
+        <div class="flex items-center gap-1 bg-surface-container-low border border-outline rounded-full p-1" role="group" aria-label="Changer la couleur du backoffice">
+          <button type="button" onclick="setTheme(&#39;kola&#39;)" data-theme-btn="kola" data-active="true" class="theme-pill px-2.5 py-1 rounded-full text-xs font-bold border border-transparent flex items-center gap-1.5 cursor-pointer">
+            <span class="w-2 h-2 rounded-full inline-block" style="background:#45210D"></span>Kola
+          </button>
+          <button type="button" onclick="setTheme(&#39;bleu&#39;)" data-theme-btn="bleu" data-active="false" class="theme-pill px-2.5 py-1 rounded-full text-xs font-bold text-on-surface-variant border border-transparent flex items-center gap-1.5 cursor-pointer">
+            <span class="w-2 h-2 rounded-full inline-block" style="background:#0F2357"></span>Bleu
+          </button>
+          <button type="button" onclick="setTheme(&#39;mauve&#39;)" data-theme-btn="mauve" data-active="false" class="theme-pill px-2.5 py-1 rounded-full text-xs font-bold text-on-surface-variant border border-transparent flex items-center gap-1.5 cursor-pointer">
+            <span class="w-2 h-2 rounded-full inline-block" style="background:#3B0764"></span>Mauve
+          </button>
+        </div>
+
+        <button type="button" onclick="openAddBoutiqueModal()" class="btn-brand px-4 py-2 rounded-md text-xs font-bold cursor-pointer">
+          + Nouvelle boutique
+        </button>
+      </div>
+    </header>
+
+    <!-- Contenu dynamique -->
+    <main class="flex-1 p-6 space-y-6 overflow-y-auto">
+
+      <!-- VUE 1 : VUE D'ENSEMBLE -->
+      <section id="tab-overview" class="space-y-6">
+        <!-- 4 KPI -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+          <div class="bg-surface-container border border-outline rounded-xl p-5">
+            <div class="text-xs font-bold text-on-surface-variant">Boutiques actives</div>
+            <div class="mt-2 flex items-baseline justify-between">
+              <span id="kpiActiveCount" class="text-3xl font-extrabold text-brand tabular-nums">4</span>
+              <span class="px-2 py-0.5 rounded-sm bg-success-container text-on-success-container text-xs font-bold">+2 ce mois</span>
+            </div>
+            <div class="text-xs text-on-surface-variant mt-1">Sur 6 boutiques inscrites</div>
+          </div>
+
+          <div class="bg-surface-container border border-outline rounded-xl p-5">
+            <div class="text-xs font-bold text-on-surface-variant">Revenus mensuels (MRR)</div>
+            <div class="mt-2 flex items-baseline justify-between gap-2">
+              <span class="text-2xl font-extrabold text-on-surface tabular-nums whitespace-nowrap">274 000 F</span>
+              <span class="px-2 py-0.5 rounded-sm bg-brand-soft text-brand text-xs font-bold whitespace-nowrap">Wave / OM</span>
+            </div>
+            <div class="text-xs text-on-surface-variant mt-1">92 % encaissé ce mois-ci</div>
+          </div>
+
+          <div class="bg-surface-container border border-outline rounded-xl p-5">
+            <div class="text-xs font-bold text-on-surface-variant">Volume vendu aujourd’hui</div>
+            <div class="mt-2 flex items-baseline justify-between gap-2">
+              <span class="text-2xl font-extrabold text-on-surface tabular-nums whitespace-nowrap">418 500 F</span>
+              <span class="text-xs font-bold text-on-success-container whitespace-nowrap">74 ventes</span>
+            </div>
+            <div class="text-xs text-on-surface-variant mt-1">Toutes boutiques confondues</div>
+          </div>
+
+          <div class="bg-surface-container border border-outline rounded-xl p-5">
+            <div class="text-xs font-bold text-on-surface-variant">Demandes en attente</div>
+            <div class="mt-2 flex items-baseline justify-between">
+              <span id="kpiDemandesCount" class="text-3xl font-extrabold text-on-warning-container tabular-nums">3</span>
+              <button type="button" onclick="switchTab(&#39;demandes&#39;)" class="text-xs font-bold text-brand underline cursor-pointer">Traiter</button>
+            </div>
+            <div class="text-xs text-on-surface-variant mt-1">Demandes reçues depuis le site</div>
+          </div>
+        </div>
+
+        <!-- Grille principale 8 + 4 -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+          <!-- Liste rapide des boutiques -->
+          <div class="lg:col-span-8 bg-surface-container border border-outline rounded-xl overflow-hidden">
+            <div class="px-5 py-4 border-b border-outline flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <h2 class="text-base font-extrabold text-on-surface">Boutiques suivies</h2>
+                <p class="text-xs text-on-surface-variant">Cliquez sur « Gérer » pour ouvrir la fiche complète d’une boutique.</p>
+              </div>
+              <div class="flex items-center gap-1.5">
+                <button type="button" onclick="setStatusFilter(&#39;all&#39;)" data-filter="all" class="filter-pill px-3 py-1 rounded-full text-xs font-bold bg-brand text-white cursor-pointer">Toutes</button>
+                <button type="button" onclick="setStatusFilter(&#39;Actif&#39;)" data-filter="Actif" class="filter-pill px-3 py-1 rounded-full text-xs font-bold bg-surface-container-low text-on-surface-variant border border-outline cursor-pointer">Actives</button>
+                <button type="button" onclick="setStatusFilter(&#39;Essai&#39;)" data-filter="Essai" class="filter-pill px-3 py-1 rounded-full text-xs font-bold bg-surface-container-low text-on-surface-variant border border-outline cursor-pointer">En essai</button>
+                <button type="button" onclick="setStatusFilter(&#39;Suspendu&#39;)" data-filter="Suspendu" class="filter-pill px-3 py-1 rounded-full text-xs font-bold bg-surface-container-low text-on-surface-variant border border-outline cursor-pointer">Suspendues</button>
+              </div>
+            </div>
+
+            <div class="overflow-x-auto">
+              <table class="w-full text-left border-collapse">
+                <thead>
+                  <tr class="bg-surface-container-low border-b border-outline text-xs font-bold text-on-surface-variant">
+                    <th class="py-3 px-4">Boutique &amp; Ville</th>
+                    <th class="py-3 px-4">Gérant</th>
+                    <th class="py-3 px-4">Offre</th>
+                    <th class="py-3 px-4 text-right">Caisse jour</th>
+                    <th class="py-3 px-4">Statut</th>
+                    <th class="py-3 px-4 text-right">Action</th>
+                  </tr>
+                </thead>
+                <tbody id="overviewBoutiquesBody" class="divide-y divide-outline text-sm"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <!-- Colonne droite : Demandes + Répartition -->
+          <div class="lg:col-span-4 space-y-6">
+            <!-- Demandes de démo -->
+            <div class="bg-surface-container border border-outline rounded-xl p-5 space-y-4">
+              <div class="flex items-center justify-between">
+                <h2 class="text-base font-extrabold text-on-surface">Demandes à activer</h2>
+                <button type="button" onclick="switchTab(&#39;demandes&#39;)" class="text-xs font-bold text-brand hover:underline cursor-pointer">Tout voir</button>
+              </div>
+              <div id="overviewDemandesList" class="space-y-3"></div>
+            </div>
+
+            <!-- Répartition des offres -->
+            <div class="bg-surface-container border border-outline rounded-xl p-5 space-y-4">
+              <h2 class="text-base font-extrabold text-on-surface">Répartition des offres</h2>
+              <div class="space-y-3 text-xs">
+                <div>
+                  <div class="flex justify-between font-bold mb-1">
+                    <span>Boutique (5 000 F/mois)</span>
+                    <span class="tabular-nums">62 %</span>
+                  </div>
+                  <div class="h-2 rounded-full bg-surface-container-low overflow-hidden">
+                    <div class="h-full bg-brand rounded-full" style="width:62%"></div>
+                  </div>
+                </div>
+                <div>
+                  <div class="flex justify-between font-bold mb-1">
+                    <span>Multi-boutiques (12 000 F/mois)</span>
+                    <span class="tabular-nums">23 %</span>
+                  </div>
+                  <div class="h-2 rounded-full bg-surface-container-low overflow-hidden">
+                    <div class="h-full bg-success rounded-full" style="width:23%"></div>
+                  </div>
+                </div>
+                <div>
+                  <div class="flex justify-between font-bold mb-1">
+                    <span>Découverte (Gratuit)</span>
+                    <span class="tabular-nums">15 %</span>
+                  </div>
+                  <div class="h-2 rounded-full bg-surface-container-low overflow-hidden">
+                    <div class="h-full bg-warning rounded-full" style="width:15%"></div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- VUE 2 : BOUTIQUES (COMPLÈTE) -->
+      <section id="tab-boutiques" class="hidden space-y-4">
+        <div class="bg-surface-container border border-outline rounded-xl overflow-hidden">
+          <div class="px-5 py-4 border-b border-outline flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h2 class="text-base font-extrabold text-on-surface">Toutes les boutiques enregistrées</h2>
+              <p class="text-xs text-on-surface-variant">Gérez les accès, les offres et vérifiez la dernière synchronisation hors-ligne.</p>
+            </div>
+            <button type="button" onclick="openAddBoutiqueModal()" class="btn-brand px-3.5 py-2 rounded-md text-xs font-bold cursor-pointer">+ Ajouter une boutique</button>
+          </div>
+          <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse">
+              <thead>
+                <tr class="bg-surface-container-low border-b border-outline text-xs font-bold text-on-surface-variant">
+                  <th class="py-3 px-4">Boutique</th>
+                  <th class="py-3 px-4">Gérant &amp; WhatsApp</th>
+                  <th class="py-3 px-4">Offre</th>
+                  <th class="py-3 px-4 text-right">Produits</th>
+                  <th class="py-3 px-4 text-right">Caisse jour</th>
+                  <th class="py-3 px-4">Synchro</th>
+                  <th class="py-3 px-4">Statut</th>
+                  <th class="py-3 px-4 text-right">Action</th>
+                </tr>
+              </thead>
+              <tbody id="fullBoutiquesBody" class="divide-y divide-outline text-sm"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- VUE 3 : DEMANDES & ESSAIS -->
+      <section id="tab-demandes" class="hidden space-y-4">
+        <div class="bg-surface-container border border-outline rounded-xl p-5 space-y-4">
+          <div class="flex items-center justify-between">
+            <div>
+              <h2 class="text-base font-extrabold text-on-surface">Demandes reçues depuis le site vitrine</h2>
+              <p class="text-xs text-on-surface-variant">Validez une demande pour créer automatiquement la boutique en essai gratuit.</p>
+            </div>
+          </div>
+          <div id="fullDemandesList" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+        </div>
+      </section>
+
+      <!-- VUE 4 : ABONNEMENTS & PAIEMENTS -->
+      <section id="tab-paiements" class="hidden space-y-4">
+        <div class="bg-surface-container border border-outline rounded-xl overflow-hidden">
+          <div class="px-5 py-4 border-b border-outline flex items-center justify-between">
+            <div>
+              <h2 class="text-base font-extrabold text-on-surface">Paiements d’abonnements (Wave &amp; Orange Money)</h2>
+              <p class="text-xs text-on-surface-variant">Suivi des renouvellements mensuels et encaissements manuels.</p>
+            </div>
+          </div>
+          <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse">
+              <thead>
+                <tr class="bg-surface-container-low border-b border-outline text-xs font-bold text-on-surface-variant">
+                  <th class="py-3 px-4">Référence</th>
+                  <th class="py-3 px-4">Boutique</th>
+                  <th class="py-3 px-4">Offre</th>
+                  <th class="py-3 px-4">Canal</th>
+                  <th class="py-3 px-4 text-right">Montant</th>
+                  <th class="py-3 px-4">Statut</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-outline text-sm">
+                <tr>
+                  <td class="py-3.5 px-4 font-bold tabular-nums">#PAY-904</td>
+                  <td class="py-3.5 px-4 font-semibold">Awa Beauté • Diourbel</td>
+                  <td class="py-3.5 px-4">Boutique</td>
+                  <td class="py-3.5 px-4">Wave</td>
+                  <td class="py-3.5 px-4 text-right font-bold tabular-nums">5 000 F</td>
+                  <td class="py-3.5 px-4"><span class="px-2.5 py-1 rounded-sm bg-success-container text-on-success-container text-xs font-bold">Payé</span></td>
+                </tr>
+                <tr>
+                  <td class="py-3.5 px-4 font-bold tabular-nums">#PAY-903</td>
+                  <td class="py-3.5 px-4 font-semibold">Chez Mamadou • Dakar</td>
+                  <td class="py-3.5 px-4">Multi-boutiques</td>
+                  <td class="py-3.5 px-4">Orange Money</td>
+                  <td class="py-3.5 px-4 text-right font-bold tabular-nums">12 000 F</td>
+                  <td class="py-3.5 px-4"><span class="px-2.5 py-1 rounded-sm bg-success-container text-on-success-container text-xs font-bold">Payé</span></td>
+                </tr>
+                <tr>
+                  <td class="py-3.5 px-4 font-bold tabular-nums">#PAY-902</td>
+                  <td class="py-3.5 px-4 font-semibold">Keur Fatou Cosmétiques • Thiès</td>
+                  <td class="py-3.5 px-4">Boutique</td>
+                  <td class="py-3.5 px-4">Wave</td>
+                  <td class="py-3.5 px-4 text-right font-bold tabular-nums">5 000 F</td>
+                  <td class="py-3.5 px-4"><span class="px-2.5 py-1 rounded-sm bg-warning-container text-on-warning-container text-xs font-bold">À renouveler</span></td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- VUE 5 : PARAMÈTRES PLATEFORME -->
+      <section id="tab-parametres" class="hidden space-y-4">
+        <div class="bg-surface-container border border-outline rounded-xl p-6 max-w-2xl space-y-5">
+          <div>
+            <h2 class="text-base font-extrabold text-on-surface">Paramètres généraux SamaBoutik</h2>
+            <p class="text-xs text-on-surface-variant mt-1">Numéros de réception des abonnements et support WhatsApp affiché aux commerçants.</p>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <label class="block text-xs font-bold text-on-surface mb-1.5">Numéro Wave Marchand</label>
+              <input type="text" value="77 000 00 00" class="w-full px-3.5 py-2.5 rounded-md border border-outline bg-surface text-sm font-medium focus:outline-none focus-visible:ring-2 focus-visible:ring-primary focus:border-brand">
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-on-surface mb-1.5">Numéro Orange Money</label>
+              <input type="text" value="77 111 22 33" class="w-full px-3.5 py-2.5 rounded-md border border-outline bg-surface text-sm font-medium focus:outline-none focus-visible:ring-2 focus-visible:ring-primary focus:border-brand">
+            </div>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <label class="block text-xs font-bold text-on-surface mb-1.5">Tarif offre Boutique (FCFA/mois)</label>
+              <input type="number" value="5000" class="w-full px-3.5 py-2.5 rounded-md border border-outline bg-surface text-sm font-medium tabular-nums focus:outline-none focus-visible:ring-2 focus-visible:ring-primary focus:border-brand">
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-on-surface mb-1.5">Tarif Multi-boutiques (FCFA/mois)</label>
+              <input type="number" value="12000" class="w-full px-3.5 py-2.5 rounded-md border border-outline bg-surface text-sm font-medium tabular-nums focus:outline-none focus-visible:ring-2 focus-visible:ring-primary focus:border-brand">
+            </div>
+          </div>
+          <div class="pt-2 flex items-center gap-3">
+            <button type="button" onclick="showToast(&#39;Paramètres enregistrés&#39;)" class="btn-brand px-5 py-2.5 rounded-md text-xs font-bold cursor-pointer">Enregistrer</button>
+          </div>
+        </div>
+      </section>
+
+    </main>
+  </div>
+
+  <!-- Modal centré : Fiche Boutique -->
+  <div id="modalBoutiqueDetail" class="hidden fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4">
+    <div class="bg-surface-container border border-outline rounded-xl w-full max-w-lg p-6 space-y-5">
+      <div class="flex items-start justify-between gap-4">
+        <div>
+          <div class="text-xs font-extrabold text-brand uppercase tracking-wide">Fiche Boutique</div>
+          <h3 id="detailNom" class="text-xl font-extrabold text-on-surface mt-0.5">Awa Beauté</h3>
+          <p id="detailMeta" class="text-xs text-on-surface-variant mt-0.5">Diourbel • Gérant : Awa Fall (77 450 12 88)</p>
+        </div>
+        <button type="button" onclick="closeDetailModal()" class="w-8 h-8 rounded-md border border-outline flex items-center justify-center text-on-surface-variant hover:bg-surface-container-low cursor-pointer font-bold">✕</button>
+      </div>
+
+      <div class="grid grid-cols-3 gap-3">
+        <div class="bg-surface-container-low border border-outline rounded-lg p-3">
+          <div class="text-xs text-on-surface-variant font-semibold">Caisse du jour</div>
+          <div id="detailCaisse" class="text-base font-extrabold text-brand tabular-nums mt-0.5">68 500 F</div>
+        </div>
+        <div class="bg-surface-container-low border border-outline rounded-lg p-3">
+          <div class="text-xs text-on-surface-variant font-semibold">Produits</div>
+          <div id="detailProduits" class="text-base font-extrabold text-on-surface tabular-nums mt-0.5">42</div>
+        </div>
+        <div class="bg-surface-container-low border border-outline rounded-lg p-3">
+          <div class="text-xs text-on-surface-variant font-semibold">Synchro</div>
+          <div id="detailSynchro" class="text-xs font-bold text-on-success-container mt-1.5">Il y a 4 min</div>
+        </div>
+      </div>
+
+      <div class="space-y-3 border-t border-outline pt-4">
+        <div>
+          <label class="block text-xs font-bold text-on-surface mb-1.5">Changer l’offre de la boutique</label>
+          <select id="detailPlanSelect" class="w-full px-3.5 py-2.5 rounded-md border border-outline bg-surface text-sm font-semibold focus:outline-none focus-visible:ring-2 focus-visible:ring-primary">
+            <option value="Découverte">Découverte (Gratuit)</option>
+            <option value="Boutique">Boutique (5 000 F / mois)</option>
+            <option value="Multi-boutiques">Multi-boutiques (12 000 F / mois)</option>
+          </select>
+        </div>
+
+        <div class="flex flex-wrap items-center justify-between gap-3 pt-2">
+          <button id="btnToggleSuspend" type="button" onclick="toggleBoutiqueStatus()" class="px-4 py-2.5 rounded-md border border-outline bg-error-container text-on-error-container text-xs font-bold cursor-pointer">
+            Suspendre l’accès
+          </button>
+          <div class="flex items-center gap-2">
+            <button type="button" onclick="closeDetailModal()" class="px-4 py-2.5 rounded-md border border-outline text-xs font-bold text-on-surface cursor-pointer">Fermer</button>
+            <button type="button" onclick="saveDetailChanges()" class="btn-brand px-4 py-2.5 rounded-md text-xs font-bold cursor-pointer">Enregistrer</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal centré : Ajouter une boutique -->
+  <div id="modalAddBoutique" class="hidden fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4">
+    <div class="bg-surface-container border border-outline rounded-xl w-full max-w-md p-6 space-y-5">
+      <div class="flex items-start justify-between gap-4">
+        <div>
+          <h3 class="text-lg font-extrabold text-on-surface">Créer une nouvelle boutique</h3>
+          <p class="text-xs text-on-surface-variant mt-0.5">Activez immédiatement un nouvel espace commerçant.</p>
+        </div>
+        <button type="button" onclick="closeAddBoutiqueModal()" class="w-8 h-8 rounded-md border border-outline flex items-center justify-center text-on-surface-variant hover:bg-surface-container-low cursor-pointer font-bold">✕</button>
+      </div>
+
+      <form onsubmit="addBoutiqueSubmit(event)" class="space-y-4">
+        <div>
+          <label class="block text-xs font-bold text-on-surface mb-1.5">Nom de la boutique</label>
+          <input id="newNom" type="text" required placeholder="Ex : Boutique Ndiaye &amp; Frères" class="w-full px-3.5 py-2.5 rounded-md border border-outline bg-surface text-sm focus:outline-none focus-visible:ring-2 focus-visible:ring-primary focus:border-brand">
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-bold text-on-surface mb-1.5">Ville</label>
+            <input id="newVille" type="text" required placeholder="Ex : Touba" class="w-full px-3.5 py-2.5 rounded-md border border-outline bg-surface text-sm focus:outline-none focus-visible:ring-2 focus-visible:ring-primary focus:border-brand">
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-on-surface mb-1.5">Gérant</label>
+            <input id="newGerant" type="text" required placeholder="Ex : Modou Ndiaye" class="w-full px-3.5 py-2.5 rounded-md border border-outline bg-surface text-sm focus:outline-none focus-visible:ring-2 focus-visible:ring-primary focus:border-brand">
+          </div>
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-bold text-on-surface mb-1.5">Téléphone WhatsApp</label>
+            <input id="newTel" type="tel" required placeholder="77 500 00 00" class="w-full px-3.5 py-2.5 rounded-md border border-outline bg-surface text-sm focus:outline-none focus-visible:ring-2 focus-visible:ring-primary focus:border-brand">
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-on-surface mb-1.5">Offre</label>
+            <select id="newPlan" class="w-full px-3.5 py-2.5 rounded-md border border-outline bg-surface text-sm font-semibold focus:outline-none focus-visible:ring-2 focus-visible:ring-primary">
+              <option value="Boutique">Boutique (5 000 F)</option>
+              <option value="Multi-boutiques">Multi-boutiques (12 000 F)</option>
+              <option value="Découverte">Découverte (Gratuit)</option>
+            </select>
+          </div>
+        </div>
+        <button type="submit" class="btn-brand w-full py-3 rounded-md font-bold text-sm cursor-pointer">Créer et activer</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Toast notification -->
+  <div id="toast" class="hidden fixed bottom-5 right-5 z-50 bg-brand text-white px-4 py-3 rounded-lg text-xs font-bold border border-outline"></div>
+
+  <script>
+    const boutiques = [
+      { id: 1, nom: 'Awa Beauté', ville: 'Diourbel', gerant: 'Awa Fall', tel: '77 450 12 88', plan: 'Boutique', produits: 42, caisse: 68500, synchro: 'Il y a 4 min', statut: 'Actif' },
+      { id: 2, nom: 'Chez Mamadou', ville: 'Dakar • Médina', gerant: 'Mamadou Sarr', tel: '77 812 34 90', plan: 'Multi-boutiques', produits: 138, caisse: 214000, synchro: 'En ligne', statut: 'Actif' },
+      { id: 3, nom: 'Keur Fatou Cosmétiques', ville: 'Thiès', gerant: 'Fatou Ndiaye', tel: '78 205 14 33', plan: 'Boutique', produits: 65, caisse: 89000, synchro: 'Il y a 18 min', statut: 'Actif' },
+      { id: 4, nom: 'Alimentation Touba', ville: 'Touba', gerant: 'Serigne Mbaye', tel: '76 310 55 12', plan: 'Boutique', produits: 94, caisse: 47000, synchro: 'Hors-ligne (2h)', statut: 'Actif' },
+      { id: 5, nom: 'Boutique Mariama', ville: 'Saint-Louis', gerant: 'Mariama Ba', tel: '77 640 99 01', plan: 'Découverte', produits: 19, caisse: 0, synchro: 'Hier', statut: 'Essai' },
+      { id: 6, nom: 'Ets Diop & Fils', ville: 'Kaolack', gerant: 'Ibrahima Diop', tel: '77 198 44 20', plan: 'Boutique', produits: 53, caisse: 0, synchro: 'Il y a 6 j', statut: 'Suspendu' }
+    ];
+
+    const demandes = [
+      { id: 101, nom: 'Ndeye Senteurs', ville: 'Rufisque', gerant: 'Ndeye Gueye', tel: '77 321 44 10', plan: 'Boutique (5 000 F)' },
+      { id: 102, nom: 'Quincaillerie Ba', ville: 'Mbour', gerant: 'Ousmane Ba', tel: '78 490 12 77', plan: 'Multi-boutiques' },
+      { id: 103, nom: 'Salon Aminata', ville: 'Ziguinchor', gerant: 'Aminata Diallo', tel: '77 905 63 21', plan: 'Découverte' }
+    ];
+
+    let currentFilter = 'all';
+    let currentSearch = '';
+    let selectedBoutiqueId = null;
+
+    function formatCFA(n) {
+      return n.toString().replace(/\B(?=(\d{3})+(?!\d))/g, ' ') + ' F';
+    }
+
+    function statusBadge(statut) {
+      if (statut === 'Actif') return '<span class="px-2.5 py-1 rounded-sm bg-success-container text-on-success-container text-xs font-bold">Actif</span>';
+      if (statut === 'Essai') return '<span class="px-2.5 py-1 rounded-sm bg-warning-container text-on-warning-container text-xs font-bold">En essai</span>';
+      return '<span class="px-2.5 py-1 rounded-sm bg-error-container text-on-error-container text-xs font-bold">Suspendu</span>';
+    }
+
+    function renderAll() {
+      const filtered = boutiques.filter(b => {
+        const matchFilter = currentFilter === 'all' || b.statut === currentFilter;
+        const q = currentSearch.trim().toLowerCase();
+        const matchSearch = !q || b.nom.toLowerCase().includes(q) || b.ville.toLowerCase().includes(q) || b.gerant.toLowerCase().includes(q);
+        return matchFilter && matchSearch;
+      });
+
+      document.getElementById('badgeBoutiquesCount').textContent = boutiques.length;
+      document.getElementById('kpiActiveCount').textContent = boutiques.filter(b => b.statut === 'Actif').length;
+      document.getElementById('badgeDemandesCount').textContent = demandes.length;
+      document.getElementById('kpiDemandesCount').textContent = demandes.length;
+
+      // Overview table
+      document.getElementById('overviewBoutiquesBody').innerHTML = filtered.map(b => `
+        <tr class="hover:bg-surface-container-low/60">
+          <td class="py-3.5 px-4">
+            <div class="font-bold text-on-surface">${b.nom}</div>
+            <div class="text-xs text-on-surface-variant">${b.ville}</div>
+          </td>
+          <td class="py-3.5 px-4">
+            <div class="font-semibold text-on-surface">${b.gerant}</div>
+            <div class="text-xs text-on-surface-variant">${b.tel}</div>
+          </td>
+          <td class="py-3.5 px-4 text-xs font-bold text-brand">${b.plan}</td>
+          <td class="py-3.5 px-4 text-right font-bold tabular-nums whitespace-nowrap">${formatCFA(b.caisse)}</td>
+          <td class="py-3.5 px-4">${statusBadge(b.statut)}</td>
+          <td class="py-3.5 px-4 text-right">
+            <button type="button" onclick="openDetailModal(${b.id})" class="px-3 py-1.5 rounded-md border border-outline bg-surface-container-low text-xs font-bold text-on-surface hover:bg-outline/40 cursor-pointer">Gérer</button>
+          </td>
+        </tr>
+      `).join('');
+
+      // Full boutiques table
+      document.getElementById('fullBoutiquesBody').innerHTML = filtered.map(b => `
+        <tr class="hover:bg-surface-container-low/60">
+          <td class="py-3.5 px-4">
+            <div class="font-bold text-on-surface">${b.nom}</div>
+            <div class="text-xs text-on-surface-variant">${b.ville}</div>
+          </td>
+          <td class="py-3.5 px-4">
+            <div class="font-semibold text-on-surface">${b.gerant}</div>
+            <div class="text-xs text-on-surface-variant">${b.tel}</div>
+          </td>
+          <td class="py-3.5 px-4 text-xs font-bold text-brand">${b.plan}</td>
+          <td class="py-3.5 px-4 text-right tabular-nums font-semibold">${b.produits}</td>
+          <td class="py-3.5 px-4 text-right font-bold tabular-nums whitespace-nowrap">${formatCFA(b.caisse)}</td>
+          <td class="py-3.5 px-4 text-xs text-on-surface-variant">${b.synchro}</td>
+          <td class="py-3.5 px-4">${statusBadge(b.statut)}</td>
+          <td class="py-3.5 px-4 text-right">
+            <button type="button" onclick="openDetailModal(${b.id})" class="px-3 py-1.5 rounded-md border border-outline bg-surface-container-low text-xs font-bold text-on-surface cursor-pointer">Gérer</button>
+          </td>
+        </tr>
+      `).join('');
+
+      // Overview demandes
+      document.getElementById('overviewDemandesList').innerHTML = demandes.length
+        ? demandes.map(d => `
+          <div class="bg-surface-container-low border border-outline rounded-lg p-3 flex items-center justify-between gap-3">
+            <div class="min-w-0">
+              <div class="text-sm font-bold text-on-surface truncate">${d.nom}</div>
+              <div class="text-xs text-on-surface-variant truncate">${d.ville} • ${d.tel}</div>
+            </div>
+            <button type="button" onclick="approveDemande(${d.id})" class="btn-brand px-3 py-1.5 rounded-md text-xs font-bold shrink-0 cursor-pointer">Activer</button>
+          </div>
+        `).join('')
+        : '<div class="text-xs text-on-surface-variant py-2">Toutes les demandes ont été traitées.</div>';
+
+      // Full demandes
+      document.getElementById('fullDemandesList').innerHTML = demandes.length
+        ? demandes.map(d => `
+          <div class="bg-surface-container-low border border-outline rounded-xl p-4 flex flex-col justify-between gap-4">
+            <div class="space-y-1">
+              <div class="text-xs font-bold text-brand">${d.plan}</div>
+              <div class="text-base font-extrabold text-on-surface">${d.nom}</div>
+              <div class="text-xs text-on-surface-variant">${d.ville} • ${d.gerant}</div>
+              <div class="text-xs font-semibold text-on-surface">WhatsApp : ${d.tel}</div>
+            </div>
+            <button type="button" onclick="approveDemande(${d.id})" class="btn-brand w-full py-2.5 rounded-md text-xs font-bold cursor-pointer">Activer la boutique</button>
+          </div>
+        `).join('')
+        : '<div class="text-sm text-on-surface-variant">Aucune demande en attente.</div>';
+    }
+
+    function setTheme(theme) {
+      document.documentElement.setAttribute('data-theme', theme);
+      document.querySelectorAll('[data-theme-btn]').forEach(btn => {
+        const isActive = btn.getAttribute('data-theme-btn') === theme;
+        btn.setAttribute('data-active', isActive ? 'true' : 'false');
+        btn.classList.toggle('text-on-surface-variant', !isActive);
+      });
+    }
+
+    function switchTab(tab) {
+      const titles = {
+        overview: 'Vue d’ensemble de la plateforme',
+        boutiques: 'Gestion des boutiques',
+        demandes: 'Demandes & Essais en attente',
+        paiements: 'Abonnements & Paiements',
+        parametres: 'Paramètres plateforme'
+      };
+      document.getElementById('pageTitle').textContent = titles[tab] || 'Super Admin';
+      ['overview', 'boutiques', 'demandes', 'paiements', 'parametres'].forEach(t => {
+        document.getElementById('tab-' + t).classList.toggle('hidden', t !== tab);
+      });
+      document.querySelectorAll('[data-tab-btn]').forEach(btn => {
+        btn.setAttribute('data-active', btn.getAttribute('data-tab-btn') === tab ? 'true' : 'false');
+      });
+    }
+
+    function setStatusFilter(status) {
+      currentFilter = status;
+      document.querySelectorAll('[data-filter]').forEach(btn => {
+        const active = btn.getAttribute('data-filter') === status;
+        btn.className = active
+          ? 'filter-pill px-3 py-1 rounded-full text-xs font-bold bg-brand text-white cursor-pointer'
+          : 'filter-pill px-3 py-1 rounded-full text-xs font-bold bg-surface-container-low text-on-surface-variant border border-outline cursor-pointer';
+      });
+      renderAll();
+    }
+
+    function handleSearch(val) {
+      currentSearch = val;
+      renderAll();
+    }
+
+    function openDetailModal(id) {
+      const b = boutiques.find(x => x.id === id);
+      if (!b) return;
+      selectedBoutiqueId = id;
+      document.getElementById('detailNom').textContent = b.nom;
+      document.getElementById('detailMeta').textContent = `${b.ville} • Gérant : ${b.gerant} (${b.tel})`;
+      document.getElementById('detailCaisse').textContent = formatCFA(b.caisse);
+      document.getElementById('detailProduits').textContent = b.produits;
+      document.getElementById('detailSynchro').textContent = b.synchro;
+      document.getElementById('detailPlanSelect').value = b.plan;
+      document.getElementById('btnToggleSuspend').textContent = b.statut === 'Suspendu' ? 'Réactiver l’accès' : 'Suspendre l’accès';
+      document.getElementById('modalBoutiqueDetail').classList.remove('hidden');
+    }
+
+    function closeDetailModal() {
+      document.getElementById('modalBoutiqueDetail').classList.add('hidden');
+    }
+
+    function toggleBoutiqueStatus() {
+      const b = boutiques.find(x => x.id === selectedBoutiqueId);
+      if (!b) return;
+      b.statut = b.statut === 'Suspendu' ? 'Actif' : 'Suspendu';
+      closeDetailModal();
+      renderAll();
+      showToast(`${b.nom} : statut mis à jour (${b.statut})`);
+    }
+
+    function saveDetailChanges() {
+      const b = boutiques.find(x => x.id === selectedBoutiqueId);
+      if (!b) return;
+      b.plan = document.getElementById('detailPlanSelect').value;
+      closeDetailModal();
+      renderAll();
+      showToast(`Offre mise à jour pour ${b.nom}`);
+    }
+
+    function openAddBoutiqueModal() {
+      document.getElementById('modalAddBoutique').classList.remove('hidden');
+    }
+
+    function closeAddBoutiqueModal() {
+      document.getElementById('modalAddBoutique').classList.add('hidden');
+    }
+
+    function addBoutiqueSubmit(e) {
+      e.preventDefault();
+      const nom = document.getElementById('newNom').value.trim();
+      const ville = document.getElementById('newVille').value.trim();
+      const gerant = document.getElementById('newGerant').value.trim();
+      const tel = document.getElementById('newTel').value.trim();
+      const plan = document.getElementById('newPlan').value;
+      boutiques.unshift({
+        id: Date.now(),
+        nom,
+        ville,
+        gerant,
+        tel,
+        plan,
+        produits: 0,
+        caisse: 0,
+        synchro: 'À l’instant',
+        statut: 'Actif'
+      });
+      e.target.reset();
+      closeAddBoutiqueModal();
+      renderAll();
+      showToast(`Boutique « ${nom} » créée et activée`);
+    }
+
+    function approveDemande(id) {
+      const idx = demandes.findIndex(d => d.id === id);
+      if (idx === -1) return;
+      const d = demandes.splice(idx, 1)[0];
+      boutiques.unshift({
+        id: Date.now(),
+        nom: d.nom,
+        ville: d.ville,
+        gerant: d.gerant,
+        tel: d.tel,
+        plan: d.plan.includes('Multi') ? 'Multi-boutiques' : d.plan.includes('Boutique') ? 'Boutique' : 'Découverte',
+        produits: 0,
+        caisse: 0,
+        synchro: 'À l’instant',
+        statut: 'Essai'
+      });
+      renderAll();
+      showToast(`${d.nom} activée en essai`);
+    }
+
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.classList.remove('hidden');
+      setTimeout(() => el.classList.add('hidden'), 2600);
+    }
+
+    renderAll();
+  </script>
+
+
+</body></html>
