@@ -1,5 +1,5 @@
 import { DOCUMENT, isPlatformBrowser } from '@angular/common';
-import { Injectable, PLATFORM_ID, computed, effect, inject, signal } from '@angular/core';
+import { Injectable, PLATFORM_ID, computed, effect, inject, signal, untracked } from '@angular/core';
 import { AuthService } from './auth';
 import { ApiService } from './core/api';
 import {
@@ -60,6 +60,9 @@ export class BoutikStore {
   private readonly api = inject(ApiService);
   private readonly auth = inject(AuthService);
   private toastTimer: ReturnType<typeof setTimeout> | null = null;
+  /** Change à chaque connexion ou déconnexion : une réponse arrivée après coup est ignorée. */
+  private generation = 0;
+  private boutiqueCourante: number | null = this.auth.boutiqueId();
 
   // Données de la boutique (copie locale des réponses de l'API)
   readonly operations = signal<Operation[]>([]);
@@ -184,6 +187,18 @@ export class BoutikStore {
   });
 
   constructor() {
+    // Les données appartiennent à la session : tout est vidé dès que le compte ou la boutique change
+    // (déconnexion, jeton expiré, autre compte).
+    effect(() => {
+      const boutiqueId = this.auth.boutiqueId();
+      untracked(() => {
+        if (boutiqueId !== this.boutiqueCourante) {
+          this.boutiqueCourante = boutiqueId;
+          this.reinitialiser();
+        }
+      });
+    });
+
     if (this.isBrowser) {
       effect(() => {
         const currentTheme = this.theme();
@@ -207,12 +222,14 @@ export class BoutikStore {
   /** Charge toutes les données de la boutique depuis l'API. */
   async charger(): Promise<void> {
     if (this.auth.boutiqueId() === null) return;
+    const valide = this.garde();
     if (this.etat() !== 'pret') this.etat.set('chargement');
     this.erreurChargement.set(null);
     try {
       await this.rafraichir();
-      this.etat.set('pret');
+      if (valide()) this.etat.set('pret');
     } catch (erreur) {
+      if (!valide()) return;
       this.erreurChargement.set(messageErreur(erreur));
       this.etat.set('erreur');
     }
@@ -220,14 +237,32 @@ export class BoutikStore {
 
   /** Vide les données (déconnexion). */
   reinitialiser(): void {
+    this.generation++;
     this.operations.set([]);
     this.clients.set([]);
     this.products.set([]);
     this.shop.set({ ...BOUTIQUE_VIDE });
     this.caisseDuJour.set(0);
     this.clearCart();
+    this.prodSearchQuery.set('');
+    this.caisseMode.set('sale');
+    this.selectedSub.set(PAYMENT_METHODS[0]);
     this.activeView.set('accueil');
+    this.activeReceiptOp.set(null);
+    this.activeProductId.set(null);
+    this.addClientModalOpen.set(false);
+    this.addProductModalOpen.set(false);
+    this.failedImageIds.set(new Set());
+    this.showToast.set(false);
+    this.envoiEnCours.set(false);
+    this.erreurChargement.set(null);
     this.etat.set('vide');
+  }
+
+  /** Renvoie une fonction qui dit si la session est toujours celle du début de l'appel. */
+  private garde(): () => boolean {
+    const generation = this.generation;
+    return () => generation === this.generation;
   }
 
   private chemin(suite = ''): string {
@@ -235,6 +270,7 @@ export class BoutikStore {
   }
 
   private async rafraichir(): Promise<void> {
+    const valide = this.garde();
     const [boutique, produits, clients, operations, tableau] = await Promise.all([
       this.api.get<Donnees<ApiBoutique>>(this.chemin()),
       this.api.get<Donnees<ApiProduit[]>>(this.chemin('produits')),
@@ -243,6 +279,7 @@ export class BoutikStore {
       this.api.get<Donnees<ApiTableauDeBord>>(this.chemin('tableau-de-bord')),
     ]);
 
+    if (!valide()) return;
     this.appliquerBoutique(boutique.data);
     this.products.set(produits.data.map(versProduit));
     this.clients.set(clients.data.map(versClient));
@@ -266,8 +303,10 @@ export class BoutikStore {
     if (patch.city !== undefined) corps['ville'] = patch.city;
     if (patch.phone !== undefined) corps['telephone'] = patch.phone;
 
+    const valide = this.garde();
     try {
       const reponse = await this.api.patch<Donnees<ApiBoutique>>(this.chemin(), corps);
+      if (!valide()) return false;
       this.appliquerBoutique(reponse.data);
       return true;
     } catch (erreur) {
@@ -278,11 +317,13 @@ export class BoutikStore {
 
   /** Envoie le logo (image déjà recadrée en data URL). */
   async changerLogo(imageDataUrl: string): Promise<boolean> {
+    const valide = this.garde();
     try {
       const fichier = await (await fetch(imageDataUrl)).blob();
       const formulaire = new FormData();
       formulaire.append('image', fichier, 'logo.png');
       const reponse = await this.api.post<Donnees<ApiBoutique>>(this.chemin('logo'), formulaire);
+      if (!valide()) return false;
       this.appliquerBoutique(reponse.data);
       return true;
     } catch (erreur) {
@@ -292,9 +333,10 @@ export class BoutikStore {
   }
 
   async retirerLogo(): Promise<void> {
+    const valide = this.garde();
     try {
       const reponse = await this.api.delete<Donnees<ApiBoutique>>(this.chemin('logo'));
-      this.appliquerBoutique(reponse.data);
+      if (valide()) this.appliquerBoutique(reponse.data);
     } catch (erreur) {
       this.triggerToast(messageErreur(erreur));
     }
@@ -485,13 +527,16 @@ export class BoutikStore {
       corps['lignes'] = this.cartDetailedItems().map((item) => ({ produit_id: item.productId, quantite: item.qty }));
     }
 
+    const valide = this.garde();
     this.envoiEnCours.set(true);
     try {
       const reponse = await this.api.post<Donnees<ApiOperation>>(this.chemin('operations'), corps);
+      if (!valide()) return;
       this.digits.set('');
       this.cart.set([]);
       this.prodSearchQuery.set('');
       await this.rafraichir();
+      if (!valide()) return;
 
       if (this.activeView() === 'caisse') {
         this.switchView('fil');
@@ -501,9 +546,9 @@ export class BoutikStore {
         this.triggerToast('Opération enregistrée');
       }
     } catch (erreur) {
-      this.triggerToast(messageErreur(erreur));
+      if (valide()) this.triggerToast(messageErreur(erreur));
     } finally {
-      this.envoiEnCours.set(false);
+      if (valide()) this.envoiEnCours.set(false);
     }
   }
 
@@ -536,6 +581,7 @@ export class BoutikStore {
   }): Promise<void> {
     const nom = input.name.trim();
     if (!nom) return;
+    const valide = this.garde();
 
     try {
       const reponse = await this.api.post<Donnees<ApiClient>>(this.chemin('clients'), {
@@ -557,6 +603,7 @@ export class BoutikStore {
       }
 
       await this.rafraichir();
+      if (!valide()) return;
       if (this.caisseMode() !== 'sale') {
         this.selectedSub.set(reponse.data.id);
       }
@@ -581,6 +628,7 @@ export class BoutikStore {
   async addProduct(input: { name: string; price: number; qty: number; img: string }): Promise<void> {
     const nom = input.name.trim();
     if (!nom) return;
+    const valide = this.garde();
 
     try {
       const reponse = await this.api.post<Donnees<ApiProduit>>(this.chemin('produits'), {
@@ -595,6 +643,7 @@ export class BoutikStore {
       }
 
       await this.rafraichir();
+      if (!valide()) return;
       this.closeAddProductModal();
       this.triggerToast('Produit ajouté');
     } catch (erreur) {
@@ -624,24 +673,26 @@ export class BoutikStore {
 
   /** +1 = réassort, −1 = correction. */
   async adjustProductQty(productId: string, delta: number): Promise<void> {
+    const valide = this.garde();
     try {
       const reponse = await this.api.post<{ produit: ApiProduit }>(this.chemin(`produits/${productId}/mouvements`), {
         id: ulid(),
         quantite: delta,
         motif: delta > 0 ? 'reassort' : 'correction',
       });
-      this.remplacerProduit(versProduit(reponse.produit));
+      if (valide()) this.remplacerProduit(versProduit(reponse.produit));
     } catch (erreur) {
       this.triggerToast(messageErreur(erreur));
     }
   }
 
   async updateProductPrice(productId: string, price: number): Promise<void> {
+    const valide = this.garde();
     try {
       const reponse = await this.api.patch<Donnees<ApiProduit>>(this.chemin(`produits/${productId}`), {
         prix: Math.max(0, Math.round(price || 0)),
       });
-      this.remplacerProduit(versProduit(reponse.data));
+      if (valide()) this.remplacerProduit(versProduit(reponse.data));
     } catch (erreur) {
       this.triggerToast(messageErreur(erreur));
     }

@@ -6,8 +6,8 @@ import { ApiConnexion, ApiUtilisateur, RolePlateforme } from './core/api-types';
 import { messageErreur } from './core/erreurs';
 
 const CLE_SESSION = 'samaboutik_session_v2';
-/** Anciennes clés de la connexion locale (avant l'API), effacées au démarrage. */
-const ANCIENNES_CLES = ['samaboutik_session_v1', 'samaboutik_pin_v1', 'samaboutik_admin_session_v1'];
+/** Anciennes données locales (connexion et boutique d'avant l'API), effacées au démarrage. */
+const ANCIENNES_CLES = ['samaboutik_session_v1', 'samaboutik_pin_v1', 'samaboutik_admin_session_v1', 'samaboutik_awa_beaute_v1'];
 
 interface Session {
   jeton: string;
