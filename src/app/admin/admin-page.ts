@@ -1,5 +1,5 @@
 import { NgTemplateOutlet } from '@angular/common';
-import { ChangeDetectionStrategy, Component, effect, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, effect, inject, signal } from '@angular/core';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { AuthService } from '../auth';
@@ -233,7 +233,15 @@ const INPUT =
                   <span class="text-2xl font-extrabold tabular whitespace-nowrap">{{ fcfa(admin.volumeToday()) }}</span>
                   <span class="text-xs font-bold text-[var(--green-ink)] whitespace-nowrap tabular">{{ admin.salesToday() }} ventes</span>
                 </div>
-                <div class="text-xs text-[var(--ink-muted)] mt-1">Toutes boutiques confondues</div>
+                <div class="mt-1 flex items-end justify-between gap-2">
+                  <span class="text-xs text-[var(--ink-muted)]">Toutes boutiques confondues</span>
+                  @if (tendance(); as t) {
+                    <svg viewBox="0 0 96 28" class="w-24 h-7 shrink-0" aria-hidden="true">
+                      <path [attr.d]="t.ligne" fill="none" stroke="var(--ink-muted)" stroke-opacity="0.6" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" />
+                      <circle [attr.cx]="t.x" [attr.cy]="t.y" r="3" fill="var(--primary)" stroke="var(--surface)" stroke-width="1.5" />
+                    </svg>
+                  }
+                </div>
               </div>
               <div class="bg-[var(--surface)] border border-[var(--border)] rounded-[20px] p-5">
                 <div class="text-xs font-bold text-[var(--ink-muted)]">Demandes en attente</div>
@@ -278,7 +286,7 @@ const INPUT =
                   </div>
                   <ng-container *ngTemplateOutlet="filterPills" />
                 </div>
-                <div class="overflow-x-auto">
+                <div class="hidden md:block overflow-x-auto">
                   <table class="w-full min-w-[640px] text-left border-collapse">
                     <thead>
                       <tr class="bg-[var(--muted-bg)] border-b border-[var(--border)] text-xs font-bold text-[var(--ink-muted)]">
@@ -293,7 +301,7 @@ const INPUT =
                     <tbody class="text-sm">
                       @for (s of admin.filteredShops(); track s.id) {
                         <tr class="border-b border-[var(--border)] last:border-b-0 hover:bg-[var(--muted-bg)]/60">
-                          <td class="py-3.5 px-4"><div class="font-bold">{{ s.name }}</div><div class="text-xs text-[var(--ink-muted)]">{{ s.city }}</div></td>
+                          <td class="py-3.5 px-4"><div class="flex items-center gap-3"><span class="w-9 h-9 rounded-[10px] bg-[var(--secondary-soft)] text-[var(--primary)] text-xs font-extrabold flex items-center justify-center shrink-0">{{ initiales(s.name) }}</span><span class="min-w-0"><span class="block font-bold truncate">{{ s.name }}</span><span class="block text-xs text-[var(--ink-muted)]">{{ s.city }}</span></span></div></td>
                           <td class="py-3.5 px-4"><div class="font-semibold">{{ s.manager }}</div><div class="text-xs text-[var(--ink-muted)] tabular">{{ s.phone }}</div></td>
                           <td class="py-3.5 px-4 text-xs font-bold text-[var(--primary)]">{{ admin.planName(s.plan) }}</td>
                           <td class="py-3.5 px-4 text-right font-bold tabular whitespace-nowrap">{{ fcfa(s.cashToday) }}</td>
@@ -306,6 +314,7 @@ const INPUT =
                     </tbody>
                   </table>
                 </div>
+              <ng-container *ngTemplateOutlet="shopCards" />
               </section>
 
               <div class="xl:col-span-4 flex flex-col gap-6">
@@ -356,7 +365,7 @@ const INPUT =
                 </div>
                 <ng-container *ngTemplateOutlet="filterPills" />
               </div>
-              <div class="overflow-x-auto">
+              <div class="hidden md:block overflow-x-auto">
                 <table class="w-full min-w-[820px] text-left border-collapse">
                   <thead>
                     <tr class="bg-[var(--muted-bg)] border-b border-[var(--border)] text-xs font-bold text-[var(--ink-muted)]">
@@ -373,7 +382,7 @@ const INPUT =
                   <tbody class="text-sm">
                     @for (s of admin.filteredShops(); track s.id) {
                       <tr class="border-b border-[var(--border)] last:border-b-0 hover:bg-[var(--muted-bg)]/60">
-                        <td class="py-3.5 px-4"><div class="font-bold">{{ s.name }}</div><div class="text-xs text-[var(--ink-muted)]">{{ s.city }}</div></td>
+                        <td class="py-3.5 px-4"><div class="flex items-center gap-3"><span class="w-9 h-9 rounded-[10px] bg-[var(--secondary-soft)] text-[var(--primary)] text-xs font-extrabold flex items-center justify-center shrink-0">{{ initiales(s.name) }}</span><span class="min-w-0"><span class="block font-bold truncate">{{ s.name }}</span><span class="block text-xs text-[var(--ink-muted)]">{{ s.city }}</span></span></div></td>
                         <td class="py-3.5 px-4"><div class="font-semibold">{{ s.manager }}</div><div class="text-xs text-[var(--ink-muted)] tabular">{{ s.phone }}</div></td>
                         <td class="py-3.5 px-4 text-xs font-bold text-[var(--primary)]">{{ admin.planName(s.plan) }}</td>
                         <td class="py-3.5 px-4 text-right tabular font-semibold">{{ s.products }}</td>
@@ -388,6 +397,7 @@ const INPUT =
                   </tbody>
                 </table>
               </div>
+              <ng-container *ngTemplateOutlet="shopCards" />
             </section>
           }
 
@@ -572,6 +582,31 @@ const INPUT =
     </div>
 
     <!-- Filtres de statut (réutilisés par les deux tableaux) -->
+    <ng-template #shopCards>
+      <ul class="md:hidden list-none m-0 p-0 divide-y divide-[var(--border)]">
+        @for (s of admin.filteredShops(); track s.id) {
+          <li>
+            <button type="button" class="w-full text-left px-4 py-3.5 flex items-center gap-3 hover:bg-[var(--muted-bg)]" (click)="admin.openShop(s.id)">
+              <span class="w-10 h-10 rounded-[12px] bg-[var(--secondary-soft)] text-[var(--primary)] text-xs font-extrabold flex items-center justify-center shrink-0">{{ initiales(s.name) }}</span>
+              <span class="flex-1 min-w-0">
+                <span class="flex items-center justify-between gap-2">
+                  <span class="font-bold text-sm truncate">{{ s.name }}</span>
+                  <span class="px-2 py-0.5 rounded-[6px] text-[11px] font-bold whitespace-nowrap" [class]="statusClasses[s.status]">{{ statusLabels[s.status] }}</span>
+                </span>
+                <span class="flex items-center justify-between gap-2 mt-0.5 text-xs text-[var(--ink-muted)]">
+                  <span class="truncate">{{ s.city }} • {{ s.manager }}</span>
+                  <span class="font-bold text-[var(--ink)] tabular whitespace-nowrap">{{ fcfa(s.cashToday) }}</span>
+                </span>
+                <span class="block mt-0.5 text-xs font-bold text-[var(--primary)]">{{ admin.planName(s.plan) }}</span>
+              </span>
+            </button>
+          </li>
+        } @empty {
+          <li class="py-8 px-4 text-center text-sm text-[var(--ink-muted)]">Aucune boutique ne correspond à cette recherche.</li>
+        }
+      </ul>
+    </ng-template>
+
     <ng-template #filterPills>
       <div class="flex flex-wrap items-center gap-1.5" role="group" aria-label="Filtrer par statut">
         @for (f of filters; track f.id) {
@@ -762,6 +797,17 @@ export class AdminPage {
   private readonly router = inject(Router);
 
   readonly nav = NAV;
+  readonly initiales = shopInitials;
+
+  /** Petite courbe des 14 derniers jours dans la carte « Volume vendu aujourd'hui ». */
+  readonly tendance = computed(() => {
+    const valeurs = this.admin.ventesParJour().slice(-14).map((j) => j.valeur);
+    if (valeurs.length < 2) return null;
+    const max = Math.max(1, ...valeurs);
+    const pts = valeurs.map((v, i) => [2 + (i / (valeurs.length - 1)) * 92, 25 - (v / max) * 22] as const);
+    const [x, y] = pts[pts.length - 1];
+    return { ligne: pts.map(([px, py], i) => `${i ? 'L' : 'M'}${px.toFixed(1)} ${py.toFixed(1)}`).join(' '), x, y };
+  });
   readonly boutiques = (n: number): string => `${n} boutique${n > 1 ? 's' : ''}`;
   readonly filters = FILTERS;
   readonly statusLabels = STATUS_LABELS;
