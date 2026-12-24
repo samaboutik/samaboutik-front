@@ -866,10 +866,10 @@ export class BoutikStore {
     this.addProductModalOpen.set(false);
   }
 
-  /** Ajoute un produit avec son stock de départ, puis envoie la photo choisie. */
-  async addProduct(input: { name: string; price: number; qty: number; img: string }): Promise<void> {
+  /** Ajoute un produit avec son stock de départ, puis envoie la photo choisie. Renvoie true si le produit est créé. */
+  async addProduct(input: { name: string; price: number; qty: number; img: string; seuil?: number }): Promise<boolean> {
     const nom = input.name.trim();
-    if (!nom) return;
+    if (!nom) return false;
     const valide = this.garde();
 
     try {
@@ -878,6 +878,7 @@ export class BoutikStore {
         nom,
         prix: Math.max(0, Math.round(input.price || 0)),
         quantite_initiale: Math.max(0, Math.round(input.qty || 0)),
+        ...(input.seuil === undefined ? {} : { seuil_alerte: Math.max(0, Math.round(input.seuil)) }),
       });
 
       if (input.img) {
@@ -885,11 +886,13 @@ export class BoutikStore {
       }
 
       await this.rafraichir();
-      if (!valide()) return;
+      if (!valide()) return true;
       this.closeAddProductModal();
       this.triggerToast('Produit ajouté');
+      return true;
     } catch (erreur) {
       this.triggerToast(messageErreur(erreur));
+      return false;
     }
   }
 
@@ -913,8 +916,8 @@ export class BoutikStore {
     this.activeProductId.set(null);
   }
 
-  /** +1 = réassort, −1 = correction. */
-  async adjustProductQty(productId: string, delta: number): Promise<void> {
+  /** Positif = réassort, négatif = correction. Renvoie true si le serveur a enregistré le mouvement. */
+  async adjustProductQty(productId: string, delta: number): Promise<boolean> {
     const valide = this.garde();
     try {
       const reponse = await this.api.post<{ produit: ApiProduit }>(this.chemin(`produits/${productId}/mouvements`), {
@@ -923,20 +926,25 @@ export class BoutikStore {
         motif: delta > 0 ? 'reassort' : 'correction',
       });
       if (valide()) this.remplacerProduit(versProduit(reponse.produit));
+      return true;
     } catch (erreur) {
       this.triggerToast(messageErreur(erreur));
+      return false;
     }
   }
 
-  async updateProductPrice(productId: string, price: number): Promise<void> {
+  /** Renvoie true si le nouveau prix est enregistré. */
+  async updateProductPrice(productId: string, price: number): Promise<boolean> {
     const valide = this.garde();
     try {
       const reponse = await this.api.patch<Donnees<ApiProduit>>(this.chemin(`produits/${productId}`), {
         prix: Math.max(0, Math.round(price || 0)),
       });
       if (valide()) this.remplacerProduit(versProduit(reponse.data));
+      return true;
     } catch (erreur) {
       this.triggerToast(messageErreur(erreur));
+      return false;
     }
   }
 

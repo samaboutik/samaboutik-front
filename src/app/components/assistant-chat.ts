@@ -13,7 +13,7 @@ import {
   viewChild,
 } from '@angular/core';
 import { MatIconModule } from '@angular/material/icon';
-import { AssistantService, Echange, QUESTIONS, QuestionAssistant, libelleEcran } from '../assistant';
+import { AssistantService, Echange, QUESTIONS, QuestionAssistant, Raccourci, SEUIL_PAR_DEFAUT, libelleEcran } from '../assistant';
 import { ViewId } from '../models';
 import { BoutikStore } from '../store';
 
@@ -104,9 +104,11 @@ import { BoutikStore } from '../store';
           }
 
           @for (e of assistant.echanges(); track e.id) {
-            <div class="self-end max-w-[85%] bg-[var(--secondary)] text-white rounded-xl rounded-tr-sm px-3 py-2 text-[14px] font-bold">
-              {{ e.libelle }}
-            </div>
+            @if (e.libelle) {
+              <div class="self-end max-w-[85%] bg-[var(--secondary)] text-white rounded-xl rounded-tr-sm px-3 py-2 text-[14px] font-bold">
+                {{ e.libelle }}
+              </div>
+            }
 
             <div class="flex gap-2 items-start">
               <span class="w-8 h-8 rounded-full bg-[var(--primary)] text-white grid place-items-center shrink-0" aria-hidden="true">
@@ -149,6 +151,51 @@ import { BoutikStore } from '../store';
 
                   @if (r.note) {
                     <p class="m-0 text-[11.5px] text-[var(--ink-muted)]">{{ r.note }}</p>
+                  }
+                  @if (r.partage) {
+                    <a
+                      class="self-start h-9 px-3 rounded-lg bg-[#1F7A45] text-white font-display font-bold text-[13px] inline-flex items-center gap-1.5 hover:brightness-110 transition-all"
+                      [href]="lienWhatsApp(r.partage)"
+                      target="_blank"
+                      rel="noopener"
+                    >
+                      <mat-icon class="mat-icon-xs" aria-hidden="true">send</mat-icon>
+                      <span>Envoyer sur WhatsApp</span>
+                    </a>
+                  }
+                  @if (e.etat === 'a-confirmer' || e.etat === 'en-cours') {
+                    @if (e.resultat) {
+                      <p class="m-0 text-[13px] font-semibold text-[var(--red)]" role="alert">{{ e.resultat }}</p>
+                    }
+                    <div class="flex gap-2">
+                      <button
+                        type="button"
+                        class="h-10 px-4 rounded-lg bg-[var(--secondary)] text-white border-2 border-[var(--secondary-dark)] font-display font-extrabold text-[13px] inline-flex items-center gap-1 hover:brightness-110 disabled:opacity-60 transition-all"
+                        [disabled]="e.etat === 'en-cours' || !store.enLigne()"
+                        (click)="assistant.confirmer(e)"
+                      >
+                        <mat-icon class="mat-icon-xs" aria-hidden="true">check</mat-icon>
+                        <span>{{ e.etat === 'en-cours' ? 'Un instant…' : 'Confirmer' }}</span>
+                      </button>
+                      <button
+                        type="button"
+                        class="h-10 px-4 rounded-lg border-2 border-[var(--border)] bg-[var(--surface)] text-[var(--ink)] font-display font-bold text-[13px] hover:border-[var(--ink-muted)] disabled:opacity-60"
+                        [disabled]="e.etat === 'en-cours'"
+                        (click)="assistant.annuler(e)"
+                      >
+                        Annuler
+                      </button>
+                    </div>
+                  } @else if (e.resultat) {
+                    <p
+                      class="m-0 inline-flex items-start gap-1.5 text-[13px] font-bold"
+                      [class.text-[var(--green-ink)]]="e.etat === 'fait'"
+                      [class.text-[var(--ink-muted)]]="e.etat !== 'fait'"
+                      role="status"
+                    >
+                      <mat-icon class="mat-icon-xs shrink-0 mt-px" aria-hidden="true">{{ e.etat === 'fait' ? 'check_circle' : 'block' }}</mat-icon>
+                      {{ e.resultat }}
+                    </p>
                   }
                   @if (ecran(r.ecran); as libelle) {
                     <button
@@ -199,7 +246,30 @@ import { BoutikStore } from '../store';
               L’assistant a besoin d’internet. Vos ventes, elles, continuent sans réseau.
             </p>
           }
-          <div class="grid grid-cols-3 gap-1 p-1 rounded-[10px] bg-[var(--muted-bg)]" role="group" aria-label="Thème des questions">
+          @if (assistant.parcours(); as p) {
+            <div class="flex flex-wrap items-center gap-1.5" role="group" aria-label="Ajout d’un produit">
+              <span class="text-[12px] font-extrabold uppercase tracking-[0.05em] text-[var(--ink-muted)] mr-1">Ajout d’un produit</span>
+              @if (p.etape === 'seuil') {
+                <button type="button" class="min-h-9 px-3 py-1.5 rounded-full border-2 border-[var(--secondary)] text-[13px] font-bold text-[var(--secondary)] hover:bg-[var(--secondary-soft)]" (click)="assistant.garderLeSeuil()">
+                  Garder {{ seuilParDefaut }}
+                </button>
+              }
+              @if (p.etape === 'photo') {
+                <label for="assistantPhoto" class="min-h-9 px-3 py-1.5 rounded-full bg-[var(--secondary)] text-white text-[13px] font-bold inline-flex items-center gap-1 cursor-pointer hover:brightness-110">
+                  <mat-icon class="mat-icon-xs" aria-hidden="true">add_photo_alternate</mat-icon>
+                  Choisir une photo
+                </label>
+                <input id="assistantPhoto" type="file" accept="image/*" class="sr-only" (change)="photoChoisie($event)" />
+                <button type="button" class="min-h-9 px-3 py-1.5 rounded-full border-2 border-[var(--secondary)] text-[13px] font-bold text-[var(--secondary)] hover:bg-[var(--secondary-soft)]" (click)="assistant.choisirPhoto(null)">
+                  Sans photo
+                </button>
+              }
+              <button type="button" class="min-h-9 px-3 py-1.5 rounded-full border-2 border-[var(--border)] text-[13px] font-bold text-[var(--ink-muted)] hover:text-[var(--ink)]" (click)="assistant.annulerParcours()">
+                Annuler l’ajout
+              </button>
+            </div>
+          } @else {
+          <div class="grid grid-cols-4 gap-1 p-1 rounded-[10px] bg-[var(--muted-bg)]" role="group" aria-label="Thème des questions">
             @for (g of questions; track g.titre; let i = $index) {
               <button
                 type="button"
@@ -218,17 +288,18 @@ import { BoutikStore } from '../store';
             }
           </div>
           <div class="flex flex-wrap gap-1.5">
-            @for (q of questionsDuGroupe(); track q.id) {
+            @for (q of questionsDuGroupe(); track q.libelle) {
               <button
                 type="button"
                 class="min-h-9 px-3 py-1.5 rounded-full border-2 border-[var(--border)] bg-[var(--bg)] text-[13px] font-bold text-[var(--ink)] hover:border-[var(--secondary)] hover:bg-[var(--secondary-soft)] disabled:opacity-50 disabled:pointer-events-none transition-colors"
                 [disabled]="!store.enLigne()"
-                (click)="demander(q.id)"
+                (click)="lancer(q)"
               >
                 {{ q.libelle }}
               </button>
             }
           </div>
+          }
 
           <form class="flex items-center gap-2 pt-1" (submit)="envoyer($event)">
             <label for="assistantTexte" class="sr-only">Votre question</label>
@@ -239,10 +310,11 @@ import { BoutikStore } from '../store';
               autocomplete="off"
               maxlength="200"
               enterkeyhint="send"
-              placeholder="Écrivez votre question…"
+              [attr.inputmode]="saisieNumerique() ? 'numeric' : null"
+              [placeholder]="indication()"
               class="flex-1 min-w-0 h-11 px-3.5 rounded-full border-2 border-[var(--border)] bg-[var(--bg)] text-[15px] text-[var(--ink)] focus:border-[var(--secondary)] focus:outline-none disabled:opacity-60"
               [value]="texte()"
-              [disabled]="!store.enLigne()"
+              [disabled]="!store.enLigne() || assistant.parcours()?.etape === 'photo'"
               (input)="texte.set(champ.value)"
             />
             <button
@@ -284,11 +356,53 @@ export class AssistantChat {
   readonly groupe = signal(0);
   readonly texte = signal('');
   readonly questionsDuGroupe = computed(() => QUESTIONS[this.groupe()].questions);
+  readonly seuilParDefaut = SEUIL_PAR_DEFAUT;
+  private readonly champ = viewChild<ElementRef<HTMLInputElement>>('champ');
+
+  /** Ce que le champ attend : une question, ou la réponse à l'étape de l'ajout d'un produit. */
+  readonly indication = computed(() => {
+    switch (this.assistant.parcours()?.etape) {
+      case 'nom':
+        return 'Nom du produit…';
+      case 'prix':
+        return 'Prix en francs, par exemple 2500';
+      case 'quantite':
+        return 'Quantité en stock, par exemple 12';
+      case 'seuil':
+        return `Seuil d’alerte, par exemple ${SEUIL_PAR_DEFAUT}`;
+      case 'photo':
+        return 'Choisissez une photo en bas';
+      default:
+        return 'Écrivez votre question…';
+    }
+  });
+  readonly saisieNumerique = computed(() => ['prix', 'quantite', 'seuil'].includes(this.assistant.parcours()?.etape ?? ''));
 
   /** Sur la caisse du téléphone, le bouton cacherait « Encaisser » : on le retire. */
   readonly boutonVisible = computed(() => this.store.activeView() !== 'caisse');
 
   constructor() {
+    // Chaque nouveau message (question, étape de l'ajout d'un produit) est amené à l'écran
+    effect(() => {
+      if (this.assistant.echanges().length === 0) return;
+      untracked(() => this.apresAffichage(() => this.descendre()));
+    });
+
+    // Un raccourci « J'ai reçu … » commence la phrase dans le champ : le gérant la complète
+    effect(() => {
+      const modele = this.assistant.modele();
+      if (modele === null) return;
+      untracked(() => {
+        this.texte.set(modele);
+        this.assistant.modele.set(null);
+        this.apresAffichage(() => {
+          const champ = this.champ()?.nativeElement;
+          champ?.focus();
+          champ?.setSelectionRange(modele.length, modele.length);
+        });
+      });
+    });
+
     // Écouté avant l'écran principal, qui ferme ses propres fenêtres avec Échap
     const surEchap = (e: KeyboardEvent): void => {
       if (e.key === 'Escape') this.echap();
@@ -330,6 +444,21 @@ export class AssistantChat {
     if (!texte) return Promise.resolve();
     this.texte.set('');
     return this.suivre(this.assistant.ecrire(texte));
+  }
+
+  lancer(raccourci: Raccourci): Promise<void> {
+    return this.suivre(this.assistant.lancer(raccourci));
+  }
+
+  photoChoisie(evenement: Event): void {
+    const fichier = (evenement.target as HTMLInputElement).files?.[0];
+    if (!fichier) return;
+    this.assistant.choisirPhoto(URL.createObjectURL(fichier));
+    this.apresAffichage(() => this.descendre());
+  }
+
+  lienWhatsApp(texte: string): string {
+    return `https://wa.me/?text=${encodeURIComponent(texte)}`;
   }
 
   reposer(echange: Echange): Promise<void> {
