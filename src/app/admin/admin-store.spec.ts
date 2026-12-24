@@ -27,6 +27,7 @@ describe('AdminStore', () => {
 
   function repondre(boutiques: unknown[]): void {
     serveur.expectOne(`${API}/admin/tableau-de-bord`).flush({ data: { boutiques_actives: 4, revenus_mensuels: 27000, taux_encaissement: 77, volume_du_jour: 68500, ventes_du_jour: 3, demandes_en_attente: 1, repartition_offres: [] } });
+    serveur.expectOne(`${API}/admin/statistiques`).flush({ data: { ventes_par_jour: [{ date: '2026-12-24', montant: 68500, ventes: 4 }], inscriptions_par_mois: [{ mois: '2026-12', boutiques: 6 }] } });
     serveur.expectOne(`${API}/admin/boutiques`).flush({ data: boutiques });
     serveur.expectOne(`${API}/admin/demandes`).flush({ data: [] });
     serveur.expectOne(`${API}/admin/paiements`).flush({ data: [] });
@@ -54,6 +55,8 @@ describe('AdminStore', () => {
     expect(boutique.cashToday).toBe(68500);
     expect(boutique.plan).toBe('2');
     expect(admin.mrr()).toBe(27000);
+    expect(admin.ventesParJour()[0].valeur).toBe(68500);
+    expect(admin.inscriptionsParMois()[0].valeur).toBe(6);
   });
 
   it('ignore les réponses arrivées après une déconnexion', async () => {

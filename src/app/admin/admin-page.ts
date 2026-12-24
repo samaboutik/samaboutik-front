@@ -4,6 +4,8 @@ import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angula
 import { Router, RouterLink } from '@angular/router';
 import { AuthService } from '../auth';
 import { BrandLogo } from '../components/brand-logo';
+import { Colonnes } from './graphiques/colonnes';
+import { Courbe } from './graphiques/courbe';
 import { formatFcfa, shopInitials } from '../models';
 import { Offer, OfferInput, offerPriceLabel } from '../offers';
 import {
@@ -16,13 +18,23 @@ import {
   TAB_TITLES,
 } from './admin-store';
 
-const NAV: readonly { id: AdminTab; label: string; badge?: 'shops' | 'requests' | 'offers' }[] = [
-  { id: 'overview', label: 'Vue d’ensemble' },
-  { id: 'boutiques', label: 'Boutiques', badge: 'shops' },
-  { id: 'demandes', label: 'Demandes & Essais', badge: 'requests' },
-  { id: 'offres', label: 'Offres & Packs', badge: 'offers' },
-  { id: 'abonnements', label: 'Abonnements' },
-  { id: 'parametres', label: 'Paramètres' },
+/** Icônes du menu (tracés 24 × 24, trait de 1,8). */
+const ICONES = {
+  overview: 'M4 13h6V4H4v9Zm0 7h6v-4H4v4Zm10 0h6v-9h-6v9Zm0-16v4h6V4h-6Z',
+  boutiques: 'M4 9.5 5.5 4h13L20 9.5M4 9.5V20h16V9.5M4 9.5c0 1.4 1.1 2.5 2.7 2.5S9.3 10.9 9.3 9.5c0 1.4 1.2 2.5 2.7 2.5s2.7-1.1 2.7-2.5c0 1.4 1.1 2.5 2.6 2.5S20 10.9 20 9.5M10 20v-5h4v5',
+  demandes: 'M4 6h16v12H4V6Zm0 0 8 7 8-7',
+  offres: 'M3.5 12.5 11.5 4.5H19.5V12.5L11.5 20.5 3.5 12.5ZM15.5 8.5h.01',
+  abonnements: 'M3 7h18v10H3V7Zm0 4h18M7 15h3',
+  parametres: 'M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6Zm7.4-3a7.4 7.4 0 0 0-.1-1.2l2-1.6-2-3.4-2.4 1a7.3 7.3 0 0 0-2-1.2L14.5 3h-5l-.4 2.6a7.3 7.3 0 0 0-2 1.2l-2.4-1-2 3.4 2 1.6a7.4 7.4 0 0 0 0 2.4l-2 1.6 2 3.4 2.4-1a7.3 7.3 0 0 0 2 1.2l.4 2.6h5l.4-2.6a7.3 7.3 0 0 0 2-1.2l2.4 1 2-3.4-2-1.6c.1-.4.1-.8.1-1.2Z',
+} satisfies Record<AdminTab, string>;
+
+const NAV: readonly { id: AdminTab; label: string; icone: string; badge?: 'shops' | 'requests' | 'offers' }[] = [
+  { id: 'overview', label: 'Vue d’ensemble', icone: ICONES.overview },
+  { id: 'boutiques', label: 'Boutiques', icone: ICONES.boutiques, badge: 'shops' },
+  { id: 'demandes', label: 'Demandes & Essais', icone: ICONES.demandes, badge: 'requests' },
+  { id: 'offres', label: 'Offres & Packs', icone: ICONES.offres, badge: 'offers' },
+  { id: 'abonnements', label: 'Abonnements', icone: ICONES.abonnements },
+  { id: 'parametres', label: 'Paramètres', icone: ICONES.parametres },
 ];
 
 const FILTERS: readonly { id: StatusFilter; label: string }[] = [
@@ -43,7 +55,7 @@ const INPUT =
 
 @Component({
   selector: 'app-admin-page',
-  imports: [NgTemplateOutlet, ReactiveFormsModule, RouterLink, BrandLogo],
+  imports: [NgTemplateOutlet, ReactiveFormsModule, RouterLink, BrandLogo, Courbe, Colonnes],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: {
     class: 'min-h-screen flex font-display bg-[var(--bg)] text-[var(--ink)]',
@@ -71,7 +83,10 @@ const INPUT =
               [attr.aria-current]="admin.tab() === item.id ? 'page' : null"
               (click)="admin.showTab(item.id)"
             >
-              <span>{{ item.label }}</span>
+              <span class="flex items-center gap-3 min-w-0">
+                <svg viewBox="0 0 24 24" class="w-[18px] h-[18px] shrink-0" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path [attr.d]="item.icone" /></svg>
+                <span class="truncate">{{ item.label }}</span>
+              </span>
               @if (item.badge === 'shops') {
                 <span class="px-2 py-0.5 rounded-full bg-[#F3EFE6] border border-[var(--border)] text-xs font-bold tabular">{{ admin.shops().length }}</span>
               } @else if (item.badge === 'requests' && admin.requests().length) {
@@ -199,6 +214,30 @@ const INPUT =
                 </div>
                 <div class="text-xs text-[var(--ink-muted)] mt-1">Demandes reçues depuis le site</div>
               </div>
+            </div>
+
+            <div class="grid grid-cols-1 xl:grid-cols-12 gap-6 items-start">
+              <section class="xl:col-span-8 bg-[var(--surface)] border border-[var(--border)] rounded-[20px] p-5 min-w-0">
+                <div class="flex flex-wrap items-baseline justify-between gap-2 mb-3">
+                  <div>
+                    <h2 class="text-base font-extrabold m-0">Argent encaissé par les boutiques</h2>
+                    <p class="text-xs text-[var(--ink-muted)] m-0">30 derniers jours, toutes boutiques, annulations déduites</p>
+                  </div>
+                  <span class="text-xl font-extrabold whitespace-nowrap">{{ fcfa(admin.volume30Jours()) }}</span>
+                </div>
+                @if (admin.ventesParJour().length) {
+                  <app-courbe [points]="admin.ventesParJour()" titre="Encaissé" [formater]="fcfa" />
+                } @else {
+                  <div class="h-40 flex items-center justify-center text-xs text-[var(--ink-muted)]">Pas encore de ventes.</div>
+                }
+              </section>
+              <section class="xl:col-span-4 bg-[var(--surface)] border border-[var(--border)] rounded-[20px] p-5 min-w-0">
+                <h2 class="text-base font-extrabold m-0">Nouvelles boutiques</h2>
+                <p class="text-xs text-[var(--ink-muted)] m-0 mb-3">Inscriptions par mois, 6 derniers mois</p>
+                @if (admin.inscriptionsParMois().length) {
+                  <app-colonnes [points]="admin.inscriptionsParMois()" titre="Nouvelles boutiques" [formater]="boutiques" />
+                }
+              </section>
             </div>
 
             <div class="grid grid-cols-1 xl:grid-cols-12 gap-6 items-start">
@@ -694,6 +733,7 @@ export class AdminPage {
   private readonly router = inject(Router);
 
   readonly nav = NAV;
+  readonly boutiques = (n: number): string => `${n} boutique${n > 1 ? 's' : ''}`;
   readonly filters = FILTERS;
   readonly statusLabels = STATUS_LABELS;
   readonly statusClasses = STATUS_CLASSES;

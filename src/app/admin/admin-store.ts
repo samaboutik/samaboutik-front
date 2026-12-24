@@ -3,6 +3,7 @@ import { AuthService } from '../auth';
 import { ApiService } from '../core/api';
 import { messageErreur } from '../core/erreurs';
 import { OffersStore } from '../offers';
+import { PointGraphique } from './graphiques/echelle';
 
 /** Identifiant d'une offre du catalogue (voir OffersStore) */
 export type PlanId = string;
@@ -158,6 +159,11 @@ function versBoutique(b: ApiAdminBoutique): AdminShop {
 }
 
 /** Données du backoffice Super Admin, lues et modifiées par l'API. */
+interface ApiStatistiques {
+  ventes_par_jour: { date: string; montant: number; ventes: number }[];
+  inscriptions_par_mois: { mois: string; boutiques: number }[];
+}
+
 @Injectable({ providedIn: 'root' })
 export class AdminStore {
   private readonly api = inject(ApiService);
@@ -173,6 +179,7 @@ export class AdminStore {
   readonly payments = signal<SubscriptionPayment[]>([]);
   readonly settings = signal<PlatformSettings>({ adminName: '', waveNumber: '', orangeMoneyNumber: '' });
   private readonly chiffres = signal<ApiChiffres | null>(null);
+  private readonly statistiques = signal<ApiStatistiques | null>(null);
 
   readonly etat = signal<EtatAdmin>('vide');
   readonly erreurChargement = signal<string | null>(null);
@@ -201,6 +208,31 @@ export class AdminStore {
   readonly paidRatio = computed(() => this.chiffres()?.taux_encaissement ?? 0);
   readonly volumeToday = computed(() => this.chiffres()?.volume_du_jour ?? 0);
   readonly salesToday = computed(() => this.chiffres()?.ventes_du_jour ?? 0);
+
+  /** Argent encaissé par toutes les boutiques, jour par jour sur 30 jours. */
+  readonly ventesParJour = computed<PointGraphique[]>(() =>
+    (this.statistiques()?.ventes_par_jour ?? []).map((j) => {
+      const date = new Date(`${j.date}T12:00:00`);
+      return {
+        libelle: date.toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' }),
+        detail: `${date.toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' })} • ${j.ventes} vente${j.ventes > 1 ? 's' : ''}`,
+        valeur: j.montant,
+      };
+    }),
+  );
+  readonly volume30Jours = computed(() => this.ventesParJour().reduce((total, j) => total + j.valeur, 0));
+
+  /** Nouvelles boutiques inscrites, mois par mois sur 6 mois. */
+  readonly inscriptionsParMois = computed<PointGraphique[]>(() =>
+    (this.statistiques()?.inscriptions_par_mois ?? []).map((m) => {
+      const date = new Date(`${m.mois}-15T12:00:00`);
+      return {
+        libelle: date.toLocaleDateString('fr-FR', { month: 'short' }),
+        detail: date.toLocaleDateString('fr-FR', { month: 'long', year: 'numeric' }),
+        valeur: m.boutiques,
+      };
+    }),
+  );
 
   readonly planShare = computed(() =>
     (this.chiffres()?.repartition_offres ?? []).map((r, i) => ({
@@ -271,6 +303,7 @@ export class AdminStore {
     this.requests.set([]);
     this.payments.set([]);
     this.chiffres.set(null);
+    this.statistiques.set(null);
     this.settings.set({ adminName: '', waveNumber: '', orangeMoneyNumber: '' });
     this.codeAAnnoncer.set(null);
     this.detailShopId.set(null);
@@ -281,8 +314,13 @@ export class AdminStore {
   }
 
   private async chargerChiffres(valide = this.garde()): Promise<void> {
-    const chiffres = (await this.api.get<{ data: ApiChiffres }>('admin/tableau-de-bord')).data;
-    if (valide()) this.chiffres.set(chiffres);
+    const [chiffres, statistiques] = await Promise.all([
+      this.api.get<{ data: ApiChiffres }>('admin/tableau-de-bord'),
+      this.api.get<{ data: ApiStatistiques }>('admin/statistiques'),
+    ]);
+    if (!valide()) return;
+    this.chiffres.set(chiffres.data);
+    this.statistiques.set(statistiques.data);
   }
 
   private async chargerBoutiques(valide = this.garde()): Promise<void> {
