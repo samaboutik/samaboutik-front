@@ -25,6 +25,9 @@ export class AuthService {
   private readonly api = inject(ApiService);
   private readonly isBrowser = isPlatformBrowser(inject(PLATFORM_ID));
 
+  /** Où la session est gardée : sur l'appareil (« Rester connecté ») ou le temps de l'onglet. */
+  private stockage: 'local' | 'onglet' | null = null;
+
   readonly session = signal<Session | null>(this.lireSession());
   readonly utilisateur = computed(() => this.session()?.utilisateur ?? null);
   readonly loggedIn = computed(() => this.utilisateur()?.role_plateforme === 'commercant');
@@ -82,8 +85,9 @@ export class AuthService {
     const misAJour = { ...session, utilisateur: { ...session.utilisateur, doit_changer_code: false } };
     this.session.set(misAJour);
     try {
-      const stockage = localStorage.getItem(CLE_SESSION) !== null ? localStorage : sessionStorage;
-      stockage.setItem(CLE_SESSION, JSON.stringify(misAJour));
+      if (this.stockage !== null) {
+        (this.stockage === 'local' ? localStorage : sessionStorage).setItem(CLE_SESSION, JSON.stringify(misAJour));
+      }
     } catch {
       // La session à jour reste en mémoire pour cet onglet.
     }
@@ -98,6 +102,7 @@ export class AuthService {
         // Stockage indisponible : rien à effacer.
       }
     }
+    this.stockage = null;
     this.session.set(null);
   }
 
@@ -105,6 +110,7 @@ export class AuthService {
     this.oublierSession();
     try {
       (resterConnecte ? localStorage : sessionStorage).setItem(CLE_SESSION, JSON.stringify(session));
+      this.stockage = resterConnecte ? 'local' : 'onglet';
     } catch {
       // La session reste valable tant que l'onglet est ouvert.
     }
@@ -118,9 +124,12 @@ export class AuthService {
         localStorage.removeItem(cle);
         sessionStorage.removeItem(cle);
       });
-      const brut = localStorage.getItem(CLE_SESSION) ?? sessionStorage.getItem(CLE_SESSION);
+      const surAppareil = localStorage.getItem(CLE_SESSION);
+      const brut = surAppareil ?? sessionStorage.getItem(CLE_SESSION);
       const session = brut ? (JSON.parse(brut) as Session) : null;
-      return session && typeof session.jeton === 'string' ? session : null;
+      if (!session || typeof session.jeton !== 'string') return null;
+      this.stockage = surAppareil !== null ? 'local' : 'onglet';
+      return session;
     } catch {
       return null;
     }

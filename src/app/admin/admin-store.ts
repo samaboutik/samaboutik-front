@@ -1,4 +1,5 @@
-import { Injectable, computed, inject, signal } from '@angular/core';
+import { Injectable, computed, effect, inject, signal, untracked } from '@angular/core';
+import { AuthService } from '../auth';
 import { ApiService } from '../core/api';
 import { messageErreur } from '../core/erreurs';
 import { OffersStore } from '../offers';
@@ -160,8 +161,12 @@ function versBoutique(b: ApiAdminBoutique): AdminShop {
 @Injectable({ providedIn: 'root' })
 export class AdminStore {
   private readonly api = inject(ApiService);
+  private readonly auth = inject(AuthService);
   readonly offers = inject(OffersStore);
   private toastTimer: ReturnType<typeof setTimeout> | null = null;
+  /** Change à chaque connexion ou déconnexion : une réponse arrivée après coup est ignorée. */
+  private generation = 0;
+  private compteCourant: number | null = this.auth.adminLoggedIn() ? (this.auth.utilisateur()?.id ?? null) : null;
 
   readonly shops = signal<AdminShop[]>([]);
   readonly requests = signal<ShopRequest[]>([]);
@@ -218,14 +223,42 @@ export class AdminStore {
     return id === null ? null : (this.shops().find((s) => s.id === id) ?? null);
   });
 
+  constructor() {
+    // Les données appartiennent à la session : tout est vidé dès que le compte change ou n'est plus Super Admin.
+    effect(() => {
+      const compte = this.auth.adminLoggedIn() ? (this.auth.utilisateur()?.id ?? null) : null;
+      untracked(() => {
+        if (compte !== this.compteCourant) {
+          this.compteCourant = compte;
+          this.reinitialiser();
+        }
+      });
+    });
+  }
+
+  /** Renvoie une fonction qui dit si la session est toujours celle du début de l'appel. */
+  private garde(): () => boolean {
+    const generation = this.generation;
+    return () => generation === this.generation;
+  }
+
   /** Charge toutes les données du backoffice. */
   async charger(): Promise<void> {
+    const valide = this.garde();
     if (this.etat() !== 'pret') this.etat.set('chargement');
     this.erreurChargement.set(null);
     try {
-      await Promise.all([this.chargerChiffres(), this.chargerBoutiques(), this.chargerDemandes(), this.chargerPaiements(), this.chargerParametres(), this.offers.chargerAdmin()]);
-      this.etat.set('pret');
+      await Promise.all([
+        this.chargerChiffres(valide),
+        this.chargerBoutiques(valide),
+        this.chargerDemandes(valide),
+        this.chargerPaiements(valide),
+        this.chargerParametres(valide),
+        this.offers.chargerAdmin(),
+      ]);
+      if (valide()) this.etat.set('pret');
     } catch (erreur) {
+      if (!valide()) return;
       this.erreurChargement.set(messageErreur(erreur));
       this.etat.set('erreur');
     }
@@ -233,6 +266,7 @@ export class AdminStore {
 
   /** Vide les données (déconnexion). */
   reinitialiser(): void {
+    this.generation++;
     this.shops.set([]);
     this.requests.set([]);
     this.payments.set([]);
@@ -241,19 +275,24 @@ export class AdminStore {
     this.codeAAnnoncer.set(null);
     this.detailShopId.set(null);
     this.addShopOpen.set(false);
+    this.toast.set(null);
+    this.erreurChargement.set(null);
     this.etat.set('vide');
   }
 
-  private async chargerChiffres(): Promise<void> {
-    this.chiffres.set((await this.api.get<{ data: ApiChiffres }>('admin/tableau-de-bord')).data);
+  private async chargerChiffres(valide = this.garde()): Promise<void> {
+    const chiffres = (await this.api.get<{ data: ApiChiffres }>('admin/tableau-de-bord')).data;
+    if (valide()) this.chiffres.set(chiffres);
   }
 
-  private async chargerBoutiques(): Promise<void> {
-    this.shops.set((await this.api.get<{ data: ApiAdminBoutique[] }>('admin/boutiques')).data.map(versBoutique));
+  private async chargerBoutiques(valide = this.garde()): Promise<void> {
+    const boutiques = (await this.api.get<{ data: ApiAdminBoutique[] }>('admin/boutiques')).data;
+    if (valide()) this.shops.set(boutiques.map(versBoutique));
   }
 
-  private async chargerDemandes(): Promise<void> {
+  private async chargerDemandes(valide = this.garde()): Promise<void> {
     const demandes = (await this.api.get<{ data: ApiDemande[] }>('admin/demandes')).data;
+    if (!valide()) return;
     this.requests.set(demandes.map((d) => ({
       id: d.id,
       name: d.nom_boutique,
@@ -264,8 +303,9 @@ export class AdminStore {
     })));
   }
 
-  private async chargerPaiements(): Promise<void> {
+  private async chargerPaiements(valide = this.garde()): Promise<void> {
     const paiements = (await this.api.get<{ data: ApiPaiement[] }>('admin/paiements')).data;
+    if (!valide()) return;
     this.payments.set(paiements.map((p) => ({
       id: p.id,
       ref: p.reference,
@@ -277,8 +317,9 @@ export class AdminStore {
     })));
   }
 
-  private async chargerParametres(): Promise<void> {
+  private async chargerParametres(valide = this.garde()): Promise<void> {
     const p = (await this.api.get<{ data: ApiParametres }>('admin/parametres')).data;
+    if (!valide()) return;
     this.settings.set({ adminName: p.nom_admin, waveNumber: p.numero_wave ?? '', orangeMoneyNumber: p.numero_orange_money ?? '' });
   }
 
@@ -320,19 +361,22 @@ export class AdminStore {
   }
 
   private async modifierBoutique(id: number, corps: object, message: (nom: string) => string): Promise<void> {
+    const valide = this.garde();
     try {
       const reponse = await this.api.patch<{ data: ApiAdminBoutique }>(`admin/boutiques/${id}`, corps);
+      if (!valide()) return;
       const boutique = versBoutique(reponse.data);
       this.shops.update((liste) => liste.map((s) => (s.id === id ? { ...boutique, cashToday: s.cashToday } : s)));
       this.closeShop();
       this.notify(message(boutique.name));
       await this.chargerChiffres();
     } catch (erreur) {
-      this.notify(messageErreur(erreur));
+      if (valide()) this.notify(messageErreur(erreur));
     }
   }
 
   async addShop(input: { name: string; city: string; manager: string; phone: string; plan: PlanId }): Promise<void> {
+    const valide = this.garde();
     try {
       const reponse = await this.api.post<ApiCreation>('admin/boutiques', {
         nom: input.name,
@@ -341,53 +385,62 @@ export class AdminStore {
         telephone: input.phone,
         offre_id: Number(input.plan),
       });
+      if (!valide()) return;
       this.addShopOpen.set(false);
       this.annoncerLeCode(reponse);
       this.notify(`Boutique « ${reponse.data.nom} » créée et activée`);
       await Promise.all([this.chargerBoutiques(), this.chargerChiffres()]);
     } catch (erreur) {
-      this.notify(messageErreur(erreur));
+      if (valide()) this.notify(messageErreur(erreur));
     }
   }
 
   async approveRequest(id: number): Promise<void> {
+    const valide = this.garde();
     try {
       const reponse = await this.api.post<ApiCreation>(`admin/demandes/${id}/activation`);
+      if (!valide()) return;
       this.annoncerLeCode(reponse);
       this.notify(`${reponse.data.nom} activée en essai`);
       await Promise.all([this.chargerBoutiques(), this.chargerDemandes(), this.chargerChiffres()]);
     } catch (erreur) {
-      this.notify(messageErreur(erreur));
+      if (valide()) this.notify(messageErreur(erreur));
     }
   }
 
   async declineRequest(id: number): Promise<void> {
+    const valide = this.garde();
     try {
       await this.api.post(`admin/demandes/${id}/refus`);
+      if (!valide()) return;
       this.notify('Demande refusée');
       await Promise.all([this.chargerDemandes(), this.chargerChiffres()]);
     } catch (erreur) {
-      this.notify(messageErreur(erreur));
+      if (valide()) this.notify(messageErreur(erreur));
     }
   }
 
   async markPaid(id: number): Promise<void> {
+    const valide = this.garde();
     try {
       const reponse = await this.api.post<{ data: ApiPaiement }>(`admin/paiements/${id}/recu`);
+      if (!valide()) return;
       this.notify(`Paiement ${reponse.data.reference} marqué comme reçu`);
       await Promise.all([this.chargerPaiements(), this.chargerChiffres()]);
     } catch (erreur) {
-      this.notify(messageErreur(erreur));
+      if (valide()) this.notify(messageErreur(erreur));
     }
   }
 
   async saveSettings(settings: PlatformSettings): Promise<void> {
+    const valide = this.garde();
     try {
       const reponse = await this.api.put<{ data: ApiParametres }>('admin/parametres', {
         nom_admin: settings.adminName,
         numero_wave: settings.waveNumber,
         numero_orange_money: settings.orangeMoneyNumber,
       });
+      if (!valide()) return;
       this.settings.set({
         adminName: reponse.data.nom_admin,
         waveNumber: reponse.data.numero_wave ?? '',
@@ -395,7 +448,7 @@ export class AdminStore {
       });
       this.notify('Paramètres enregistrés');
     } catch (erreur) {
-      this.notify(messageErreur(erreur));
+      if (valide()) this.notify(messageErreur(erreur));
     }
   }
 
