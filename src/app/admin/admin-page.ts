@@ -45,10 +45,22 @@ const FILTERS: readonly { id: StatusFilter; label: string }[] = [
 ];
 
 const STATUS_CLASSES: Record<ShopStatus, string> = {
-  actif: 'bg-[var(--green-bg)] text-[#14532D]',
-  essai: 'bg-[var(--amber-bg)] text-[#92400E]',
-  suspendu: 'bg-[var(--red-bg)] text-[#991B1B]',
+  actif: 'bg-[var(--green-bg)] text-[var(--green-ink)]',
+  essai: 'bg-[var(--amber-bg)] text-[var(--amber-ink)]',
+  suspendu: 'bg-[var(--red-bg)] text-[var(--red-ink)]',
 };
+
+const CLE_MODE_NUIT = 'samaboutik_admin_mode';
+
+function lireModeNuit(): boolean {
+  try {
+    const choix = localStorage.getItem(CLE_MODE_NUIT);
+    if (choix) return choix === 'nuit';
+    return window.matchMedia('(prefers-color-scheme: dark)').matches;
+  } catch {
+    return false;
+  }
+}
 
 const INPUT =
   'w-full px-3.5 py-2.5 rounded-[12px] border border-[var(--border)] bg-[var(--bg)] text-sm font-medium focus:outline-none focus:border-[var(--primary)]';
@@ -59,6 +71,7 @@ const INPUT =
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: {
     class: 'min-h-screen flex font-display bg-[var(--bg)] text-[var(--ink)]',
+    '[attr.data-mode]': "nuit() ? 'nuit' : null",
     '(document:keydown.escape)': 'closeModals()',
   },
   template: `
@@ -79,7 +92,7 @@ const INPUT =
               class="w-full flex items-center justify-between px-3.5 py-2.5 rounded-[12px] text-sm text-left transition-colors"
               [class]="admin.tab() === item.id
                 ? 'bg-[var(--secondary-soft)] text-[var(--primary)] font-bold'
-                : 'font-semibold text-[var(--ink-muted)] hover:bg-[#F3EFE6]'"
+                : 'font-semibold text-[var(--ink-muted)] hover:bg-[var(--muted-bg)]'"
               [attr.aria-current]="admin.tab() === item.id ? 'page' : null"
               (click)="admin.showTab(item.id)"
             >
@@ -88,19 +101,19 @@ const INPUT =
                 <span class="truncate">{{ item.label }}</span>
               </span>
               @if (item.badge === 'shops') {
-                <span class="px-2 py-0.5 rounded-full bg-[#F3EFE6] border border-[var(--border)] text-xs font-bold tabular">{{ admin.shops().length }}</span>
+                <span class="px-2 py-0.5 rounded-full bg-[var(--muted-bg)] border border-[var(--border)] text-xs font-bold tabular">{{ admin.shops().length }}</span>
               } @else if (item.badge === 'requests' && admin.requests().length) {
-                <span class="px-2 py-0.5 rounded-full bg-[var(--amber-bg)] text-[#92400E] text-xs font-bold tabular">{{ admin.requests().length }}</span>
+                <span class="px-2 py-0.5 rounded-full bg-[var(--amber-bg)] text-[var(--amber-ink)] text-xs font-bold tabular">{{ admin.requests().length }}</span>
               } @else if (item.badge === 'offers') {
-                <span class="px-2 py-0.5 rounded-full bg-[#F3EFE6] border border-[var(--border)] text-xs font-bold tabular">{{ admin.offers.offers().length }}</span>
+                <span class="px-2 py-0.5 rounded-full bg-[var(--muted-bg)] border border-[var(--border)] text-xs font-bold tabular">{{ admin.offers.offers().length }}</span>
               }
             </button>
           }
         </nav>
       </div>
       <div class="p-4 border-t border-[var(--border)] flex flex-col gap-2">
-        <div class="bg-[#F3EFE6] border border-[var(--border)] rounded-[16px] p-3 flex items-center gap-3">
-          <span class="w-9 h-9 rounded-full bg-[var(--primary)] text-white font-bold text-xs flex items-center justify-center shrink-0">{{ adminInitials() }}</span>
+        <div class="bg-[var(--muted-bg)] border border-[var(--border)] rounded-[16px] p-3 flex items-center gap-3">
+          <span class="w-9 h-9 rounded-full bg-[var(--primary)] text-[var(--on-primary)] font-bold text-xs flex items-center justify-center shrink-0">{{ adminInitials() }}</span>
           <span class="min-w-0">
             <span class="block text-xs font-bold truncate">{{ admin.settings().adminName }}</span>
             <span class="block text-xs text-[var(--ink-muted)] truncate">Administrateur plateforme</span>
@@ -119,6 +132,22 @@ const INPUT =
             <h1 class="text-base sm:text-lg font-extrabold truncate m-0">{{ title() }}</h1>
           </div>
           <div class="flex items-center gap-2 sm:gap-3 ml-auto">
+            <button
+              type="button"
+              class="w-9 h-9 shrink-0 rounded-[12px] border border-[var(--border)] bg-[var(--muted-bg)] text-[var(--ink)] flex items-center justify-center hover:border-[var(--primary)] transition-colors"
+              [attr.aria-label]="nuit() ? 'Passer en mode jour' : 'Passer en mode nuit'"
+              [attr.aria-pressed]="nuit()"
+              [title]="nuit() ? 'Mode jour' : 'Mode nuit'"
+              (click)="basculerNuit()"
+            >
+              <svg viewBox="0 0 24 24" class="w-[18px] h-[18px]" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                @if (nuit()) {
+                  <path d="M12 16a4 4 0 1 0 0-8 4 4 0 0 0 0 8ZM12 2v2m0 16v2M4.9 4.9l1.4 1.4m11.4 11.4 1.4 1.4M2 12h2m16 0h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4" />
+                } @else {
+                  <path d="M20 14.5A8 8 0 0 1 9.5 4 8 8 0 1 0 20 14.5Z" />
+                }
+              </svg>
+            </button>
             <input
               type="search"
               aria-label="Chercher une boutique ou une ville"
@@ -127,7 +156,7 @@ const INPUT =
               [value]="admin.search()"
               (input)="onSearch($event)"
             />
-            <button type="button" class="px-4 py-2 rounded-[12px] bg-[var(--primary)] hover:bg-[var(--primary-dark)] text-white text-xs font-bold whitespace-nowrap transition-colors" (click)="openAddShop()">
+            <button type="button" class="px-4 py-2 rounded-[12px] bg-[var(--primary)] hover:bg-[var(--primary-dark)] text-[var(--on-primary)] text-xs font-bold whitespace-nowrap transition-colors" (click)="openAddShop()">
               + Nouvelle boutique
             </button>
             <button type="button" class="lg:hidden px-3 py-2 rounded-[12px] border border-[var(--border)] text-xs font-bold text-[var(--red)]" (click)="logout()">
@@ -142,8 +171,8 @@ const INPUT =
               type="button"
               class="shrink-0 px-3 py-1.5 rounded-full text-xs font-bold whitespace-nowrap border transition-colors"
               [class]="admin.tab() === item.id
-                ? 'bg-[var(--primary)] border-[var(--primary)] text-white'
-                : 'bg-[#F3EFE6] border-[var(--border)] text-[var(--ink-muted)]'"
+                ? 'bg-[var(--primary)] border-[var(--primary)] text-[var(--on-primary)]'
+                : 'bg-[var(--muted-bg)] border-[var(--border)] text-[var(--ink-muted)]'"
               (click)="admin.showTab(item.id)"
             >
               {{ item.label }}
@@ -171,9 +200,9 @@ const INPUT =
             Chargement des données de la plateforme…
           </div>
         } @else if (admin.etat() === 'erreur') {
-          <div class="rounded-[16px] border border-[#FECACA] bg-[var(--red-bg)] px-4 py-3 flex flex-wrap items-center justify-between gap-3" role="alert">
-            <span class="text-sm font-semibold text-[#991B1B]">{{ admin.erreurChargement() }}</span>
-            <button type="button" class="px-3.5 py-1.5 rounded-[12px] border border-[#FECACA] bg-[var(--surface)] text-xs font-bold text-[#991B1B]" (click)="admin.charger()">Réessayer</button>
+          <div class="rounded-[16px] border border-[var(--red-border)] bg-[var(--red-bg)] px-4 py-3 flex flex-wrap items-center justify-between gap-3" role="alert">
+            <span class="text-sm font-semibold text-[var(--red-ink)]">{{ admin.erreurChargement() }}</span>
+            <button type="button" class="px-3.5 py-1.5 rounded-[12px] border border-[var(--red-border)] bg-[var(--surface)] text-xs font-bold text-[var(--red-ink)]" (click)="admin.charger()">Réessayer</button>
           </div>
         }
         @switch (admin.tab()) {
@@ -185,7 +214,7 @@ const INPUT =
                 <div class="mt-2 flex items-baseline justify-between gap-2">
                   <span class="text-3xl font-extrabold text-[var(--primary)] tabular">{{ admin.activeCount() }}</span>
                   @if (admin.requests().length) {
-                    <span class="px-2 py-0.5 rounded-[6px] bg-[var(--amber-bg)] text-[#92400E] text-xs font-bold">+{{ admin.requests().length }} à activer</span>
+                    <span class="px-2 py-0.5 rounded-[6px] bg-[var(--amber-bg)] text-[var(--amber-ink)] text-xs font-bold">+{{ admin.requests().length }} à activer</span>
                   }
                 </div>
                 <div class="text-xs text-[var(--ink-muted)] mt-1">Sur {{ admin.shops().length }} boutiques inscrites</div>
@@ -202,14 +231,14 @@ const INPUT =
                 <div class="text-xs font-bold text-[var(--ink-muted)]">Volume vendu aujourd’hui</div>
                 <div class="mt-2 flex items-baseline justify-between gap-2">
                   <span class="text-2xl font-extrabold tabular whitespace-nowrap">{{ fcfa(admin.volumeToday()) }}</span>
-                  <span class="text-xs font-bold text-[#14532D] whitespace-nowrap tabular">{{ admin.salesToday() }} ventes</span>
+                  <span class="text-xs font-bold text-[var(--green-ink)] whitespace-nowrap tabular">{{ admin.salesToday() }} ventes</span>
                 </div>
                 <div class="text-xs text-[var(--ink-muted)] mt-1">Toutes boutiques confondues</div>
               </div>
               <div class="bg-[var(--surface)] border border-[var(--border)] rounded-[20px] p-5">
                 <div class="text-xs font-bold text-[var(--ink-muted)]">Demandes en attente</div>
                 <div class="mt-2 flex items-baseline justify-between gap-2">
-                  <span class="text-3xl font-extrabold text-[#92400E] tabular">{{ admin.requests().length }}</span>
+                  <span class="text-3xl font-extrabold text-[var(--amber-ink)] tabular">{{ admin.requests().length }}</span>
                   <button type="button" class="text-xs font-bold text-[var(--primary)] underline" (click)="admin.showTab('demandes')">Traiter</button>
                 </div>
                 <div class="text-xs text-[var(--ink-muted)] mt-1">Demandes reçues depuis le site</div>
@@ -252,7 +281,7 @@ const INPUT =
                 <div class="overflow-x-auto">
                   <table class="w-full min-w-[640px] text-left border-collapse">
                     <thead>
-                      <tr class="bg-[#F3EFE6] border-b border-[var(--border)] text-xs font-bold text-[var(--ink-muted)]">
+                      <tr class="bg-[var(--muted-bg)] border-b border-[var(--border)] text-xs font-bold text-[var(--ink-muted)]">
                         <th class="py-3 px-4">Boutique &amp; Ville</th>
                         <th class="py-3 px-4">Gérant</th>
                         <th class="py-3 px-4">Offre</th>
@@ -263,13 +292,13 @@ const INPUT =
                     </thead>
                     <tbody class="text-sm">
                       @for (s of admin.filteredShops(); track s.id) {
-                        <tr class="border-b border-[var(--border)] last:border-b-0 hover:bg-[#F3EFE6]/60">
+                        <tr class="border-b border-[var(--border)] last:border-b-0 hover:bg-[var(--muted-bg)]/60">
                           <td class="py-3.5 px-4"><div class="font-bold">{{ s.name }}</div><div class="text-xs text-[var(--ink-muted)]">{{ s.city }}</div></td>
                           <td class="py-3.5 px-4"><div class="font-semibold">{{ s.manager }}</div><div class="text-xs text-[var(--ink-muted)] tabular">{{ s.phone }}</div></td>
                           <td class="py-3.5 px-4 text-xs font-bold text-[var(--primary)]">{{ admin.planName(s.plan) }}</td>
                           <td class="py-3.5 px-4 text-right font-bold tabular whitespace-nowrap">{{ fcfa(s.cashToday) }}</td>
                           <td class="py-3.5 px-4"><span class="px-2.5 py-1 rounded-[6px] text-xs font-bold whitespace-nowrap" [class]="statusClasses[s.status]">{{ statusLabels[s.status] }}</span></td>
-                          <td class="py-3.5 px-4 text-right"><button type="button" class="px-3 py-1.5 rounded-[12px] border border-[var(--border)] bg-[#F3EFE6] text-xs font-bold hover:bg-[var(--border)]" (click)="admin.openShop(s.id)">Gérer</button></td>
+                          <td class="py-3.5 px-4 text-right"><button type="button" class="px-3 py-1.5 rounded-[12px] border border-[var(--border)] bg-[var(--muted-bg)] text-xs font-bold hover:bg-[var(--border)]" (click)="admin.openShop(s.id)">Gérer</button></td>
                         </tr>
                       } @empty {
                         <tr><td colspan="6" class="py-8 px-4 text-center text-sm text-[var(--ink-muted)]">Aucune boutique ne correspond à cette recherche.</td></tr>
@@ -287,12 +316,12 @@ const INPUT =
                   </div>
                   <div class="flex flex-col gap-3">
                     @for (r of admin.requests(); track r.id) {
-                      <div class="bg-[#F3EFE6] border border-[var(--border)] rounded-[16px] p-3 flex items-center justify-between gap-3">
+                      <div class="bg-[var(--muted-bg)] border border-[var(--border)] rounded-[16px] p-3 flex items-center justify-between gap-3">
                         <div class="min-w-0">
                           <div class="text-sm font-bold truncate">{{ r.name }}</div>
                           <div class="text-xs text-[var(--ink-muted)] truncate tabular">{{ r.city }} • {{ r.phone }}</div>
                         </div>
-                        <button type="button" class="px-3 py-1.5 rounded-[12px] bg-[var(--primary)] hover:bg-[var(--primary-dark)] text-white text-xs font-bold shrink-0" (click)="admin.approveRequest(r.id)">Activer</button>
+                        <button type="button" class="px-3 py-1.5 rounded-[12px] bg-[var(--primary)] hover:bg-[var(--primary-dark)] text-[var(--on-primary)] text-xs font-bold shrink-0" (click)="admin.approveRequest(r.id)">Activer</button>
                       </div>
                     } @empty {
                       <div class="text-xs text-[var(--ink-muted)] py-2">Toutes les demandes ont été traitées.</div>
@@ -306,7 +335,7 @@ const INPUT =
                     @for (row of admin.planShare(); track row.plan) {
                       <div>
                         <div class="flex justify-between gap-2 font-bold mb-1"><span>{{ row.label }}</span><span class="tabular">{{ row.pct }} %</span></div>
-                        <div class="h-2 rounded-full bg-[#F3EFE6] overflow-hidden" role="presentation">
+                        <div class="h-2 rounded-full bg-[var(--muted-bg)] overflow-hidden" role="presentation">
                           <div class="h-full rounded-full" [style.width.%]="row.pct" [style.background]="row.color"></div>
                         </div>
                       </div>
@@ -330,7 +359,7 @@ const INPUT =
               <div class="overflow-x-auto">
                 <table class="w-full min-w-[820px] text-left border-collapse">
                   <thead>
-                    <tr class="bg-[#F3EFE6] border-b border-[var(--border)] text-xs font-bold text-[var(--ink-muted)]">
+                    <tr class="bg-[var(--muted-bg)] border-b border-[var(--border)] text-xs font-bold text-[var(--ink-muted)]">
                       <th class="py-3 px-4">Boutique</th>
                       <th class="py-3 px-4">Gérant &amp; WhatsApp</th>
                       <th class="py-3 px-4">Offre</th>
@@ -343,7 +372,7 @@ const INPUT =
                   </thead>
                   <tbody class="text-sm">
                     @for (s of admin.filteredShops(); track s.id) {
-                      <tr class="border-b border-[var(--border)] last:border-b-0 hover:bg-[#F3EFE6]/60">
+                      <tr class="border-b border-[var(--border)] last:border-b-0 hover:bg-[var(--muted-bg)]/60">
                         <td class="py-3.5 px-4"><div class="font-bold">{{ s.name }}</div><div class="text-xs text-[var(--ink-muted)]">{{ s.city }}</div></td>
                         <td class="py-3.5 px-4"><div class="font-semibold">{{ s.manager }}</div><div class="text-xs text-[var(--ink-muted)] tabular">{{ s.phone }}</div></td>
                         <td class="py-3.5 px-4 text-xs font-bold text-[var(--primary)]">{{ admin.planName(s.plan) }}</td>
@@ -351,7 +380,7 @@ const INPUT =
                         <td class="py-3.5 px-4 text-right font-bold tabular whitespace-nowrap">{{ fcfa(s.cashToday) }}</td>
                         <td class="py-3.5 px-4 text-xs text-[var(--ink-muted)] whitespace-nowrap">{{ s.lastSync }}</td>
                         <td class="py-3.5 px-4"><span class="px-2.5 py-1 rounded-[6px] text-xs font-bold whitespace-nowrap" [class]="statusClasses[s.status]">{{ statusLabels[s.status] }}</span></td>
-                        <td class="py-3.5 px-4 text-right"><button type="button" class="px-3 py-1.5 rounded-[12px] border border-[var(--border)] bg-[#F3EFE6] text-xs font-bold hover:bg-[var(--border)]" (click)="admin.openShop(s.id)">Gérer</button></td>
+                        <td class="py-3.5 px-4 text-right"><button type="button" class="px-3 py-1.5 rounded-[12px] border border-[var(--border)] bg-[var(--muted-bg)] text-xs font-bold hover:bg-[var(--border)]" (click)="admin.openShop(s.id)">Gérer</button></td>
                       </tr>
                     } @empty {
                       <tr><td colspan="8" class="py-8 px-4 text-center text-sm text-[var(--ink-muted)]">Aucune boutique ne correspond à cette recherche.</td></tr>
@@ -371,7 +400,7 @@ const INPUT =
               </div>
               <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
                 @for (r of admin.requests(); track r.id) {
-                  <div class="bg-[#F3EFE6] border border-[var(--border)] rounded-[20px] p-4 flex flex-col justify-between gap-4">
+                  <div class="bg-[var(--muted-bg)] border border-[var(--border)] rounded-[20px] p-4 flex flex-col justify-between gap-4">
                     <div class="flex flex-col gap-1">
                       <div class="text-xs font-bold text-[var(--primary)]">{{ admin.planName(r.plan) }} ({{ admin.priceLabel(r.plan) }})</div>
                       <div class="text-base font-extrabold">{{ r.name }}</div>
@@ -379,8 +408,8 @@ const INPUT =
                       <div class="text-xs font-semibold tabular">WhatsApp : {{ r.phone }}</div>
                     </div>
                     <div class="flex gap-2">
-                      <button type="button" class="flex-1 py-2.5 rounded-[12px] bg-[var(--primary)] hover:bg-[var(--primary-dark)] text-white text-xs font-bold" (click)="admin.approveRequest(r.id)">Activer la boutique</button>
-                      <button type="button" class="px-3 py-2.5 rounded-[12px] border border-[var(--border)] bg-[var(--surface)] text-[#991B1B] text-xs font-bold" (click)="admin.declineRequest(r.id)">Refuser</button>
+                      <button type="button" class="flex-1 py-2.5 rounded-[12px] bg-[var(--primary)] hover:bg-[var(--primary-dark)] text-[var(--on-primary)] text-xs font-bold" (click)="admin.approveRequest(r.id)">Activer la boutique</button>
+                      <button type="button" class="px-3 py-2.5 rounded-[12px] border border-[var(--border)] bg-[var(--surface)] text-[var(--red-ink)] text-xs font-bold" (click)="admin.declineRequest(r.id)">Refuser</button>
                     </div>
                   </div>
                 } @empty {
@@ -398,7 +427,7 @@ const INPUT =
                   <h2 class="text-base font-extrabold m-0">Offres proposées aux boutiques</h2>
                   <p class="text-xs text-[var(--ink-muted)] m-0">Elles s’affichent telles quelles dans la section Tarifs du site.</p>
                 </div>
-                <button type="button" class="px-4 py-2 rounded-[12px] bg-[var(--primary)] hover:bg-[var(--primary-dark)] text-white text-xs font-bold" (click)="openOfferForm(null)">
+                <button type="button" class="px-4 py-2 rounded-[12px] bg-[var(--primary)] hover:bg-[var(--primary-dark)] text-[var(--on-primary)] text-xs font-bold" (click)="openOfferForm(null)">
                   + Nouvelle offre
                 </button>
               </div>
@@ -433,19 +462,19 @@ const INPUT =
                         {{ admin.shopsPerOffer()[o.id] ?? 0 }} boutique(s) sur cette offre
                       </div>
                       <div class="flex items-center gap-2">
-                        <button type="button" class="flex-1 px-3 py-2 rounded-[12px] border border-[var(--border)] bg-[#F3EFE6] text-xs font-bold hover:bg-[var(--border)]" (click)="openOfferForm(o)">Modifier</button>
-                        <button type="button" class="px-3 py-2 rounded-[12px] border border-[var(--border)] bg-[var(--red-bg)] text-[#991B1B] text-xs font-bold" (click)="askDeleteOffer(o)">Supprimer</button>
+                        <button type="button" class="flex-1 px-3 py-2 rounded-[12px] border border-[var(--border)] bg-[var(--muted-bg)] text-xs font-bold hover:bg-[var(--border)]" (click)="openOfferForm(o)">Modifier</button>
+                        <button type="button" class="px-3 py-2 rounded-[12px] border border-[var(--border)] bg-[var(--red-bg)] text-[var(--red-ink)] text-xs font-bold" (click)="askDeleteOffer(o)">Supprimer</button>
                       </div>
                       @if (deleteCandidate()?.id === o.id) {
-                        <div class="bg-[var(--red-bg)] border border-[#FECACA] rounded-[12px] p-3 flex flex-col gap-2 text-xs text-[#991B1B]" role="alert">
+                        <div class="bg-[var(--red-bg)] border border-[var(--red-border)] rounded-[12px] p-3 flex flex-col gap-2 text-xs text-[var(--red-ink)]" role="alert">
                           @if (admin.shopsPerOffer()[o.id]) {
                             <span class="font-semibold">Impossible : {{ admin.shopsPerOffer()[o.id] }} boutique(s) utilisent encore cette offre. Changez d’abord leur offre.</span>
                             <button type="button" class="self-start font-bold underline" (click)="deleteCandidate.set(null)">Compris</button>
                           } @else {
                             <span class="font-semibold">Supprimer « {{ o.name }} » ? Elle disparaîtra aussi de la page Tarifs.</span>
                             <span class="flex gap-2">
-                              <button type="button" class="px-3 py-1.5 rounded-[10px] bg-[var(--red)] text-white font-bold" (click)="confirmDeleteOffer(o)">Supprimer</button>
-                              <button type="button" class="px-3 py-1.5 rounded-[10px] border border-[#FECACA] font-bold" (click)="deleteCandidate.set(null)">Annuler</button>
+                              <button type="button" class="px-3 py-1.5 rounded-[10px] bg-[var(--red)] text-[var(--on-primary)] font-bold" (click)="confirmDeleteOffer(o)">Supprimer</button>
+                              <button type="button" class="px-3 py-1.5 rounded-[10px] border border-[var(--red-border)] font-bold" (click)="deleteCandidate.set(null)">Annuler</button>
                             </span>
                           }
                         </div>
@@ -471,7 +500,7 @@ const INPUT =
               <div class="overflow-x-auto">
                 <table class="w-full min-w-[680px] text-left border-collapse">
                   <thead>
-                    <tr class="bg-[#F3EFE6] border-b border-[var(--border)] text-xs font-bold text-[var(--ink-muted)]">
+                    <tr class="bg-[var(--muted-bg)] border-b border-[var(--border)] text-xs font-bold text-[var(--ink-muted)]">
                       <th class="py-3 px-4">Référence</th>
                       <th class="py-3 px-4">Boutique</th>
                       <th class="py-3 px-4">Offre</th>
@@ -490,10 +519,10 @@ const INPUT =
                         <td class="py-3.5 px-4 text-right font-bold tabular whitespace-nowrap">{{ fcfa(p.amount) }}</td>
                         <td class="py-3.5 px-4">
                           @if (p.paid) {
-                            <span class="px-2.5 py-1 rounded-[6px] bg-[var(--green-bg)] text-[#14532D] text-xs font-bold">Payé</span>
+                            <span class="px-2.5 py-1 rounded-[6px] bg-[var(--green-bg)] text-[var(--green-ink)] text-xs font-bold">Payé</span>
                           } @else {
                             <span class="inline-flex flex-wrap items-center gap-2">
-                              <span class="px-2.5 py-1 rounded-[6px] bg-[var(--amber-bg)] text-[#92400E] text-xs font-bold whitespace-nowrap">À renouveler</span>
+                              <span class="px-2.5 py-1 rounded-[6px] bg-[var(--amber-bg)] text-[var(--amber-ink)] text-xs font-bold whitespace-nowrap">À renouveler</span>
                               <button type="button" class="text-xs font-bold text-[var(--primary)] hover:underline whitespace-nowrap" (click)="admin.markPaid(p.id)">Marquer payé</button>
                             </span>
                           }
@@ -532,7 +561,7 @@ const INPUT =
                 <button type="button" class="font-bold text-[var(--primary)] underline" (click)="admin.showTab('offres')">Offres &amp; Packs</button>.
               </p>
               <div class="pt-2">
-                <button type="submit" class="px-5 py-2.5 rounded-[12px] bg-[var(--primary)] hover:bg-[var(--primary-dark)] text-white text-xs font-bold disabled:opacity-50" [disabled]="settingsForm.invalid">
+                <button type="submit" class="px-5 py-2.5 rounded-[12px] bg-[var(--primary)] hover:bg-[var(--primary-dark)] text-[var(--on-primary)] text-xs font-bold disabled:opacity-50" [disabled]="settingsForm.invalid">
                   Enregistrer
                 </button>
               </div>
@@ -550,8 +579,8 @@ const INPUT =
             type="button"
             class="px-3 py-1 rounded-full text-xs font-bold border transition-colors"
             [class]="admin.statusFilter() === f.id
-              ? 'bg-[var(--primary)] border-[var(--primary)] text-white'
-              : 'bg-[#F3EFE6] border-[var(--border)] text-[var(--ink-muted)]'"
+              ? 'bg-[var(--primary)] border-[var(--primary)] text-[var(--on-primary)]'
+              : 'bg-[var(--muted-bg)] border-[var(--border)] text-[var(--ink-muted)]'"
             [attr.aria-pressed]="admin.statusFilter() === f.id"
             (click)="admin.statusFilter.set(f.id)"
           >
@@ -571,20 +600,20 @@ const INPUT =
               <h3 id="shopDetailTitle" class="text-xl font-extrabold mt-0.5 mb-0">{{ shop.name }}</h3>
               <p class="text-xs text-[var(--ink-muted)] mt-0.5 mb-0">{{ shop.city }} • Gérant : {{ shop.manager }} ({{ shop.phone }})</p>
             </div>
-            <button type="button" class="w-8 h-8 rounded-[6px] border border-[var(--border)] flex items-center justify-center text-[var(--ink-muted)] hover:bg-[#F3EFE6] font-bold shrink-0" aria-label="Fermer" (click)="closeModals()">✕</button>
+            <button type="button" class="w-8 h-8 rounded-[6px] border border-[var(--border)] flex items-center justify-center text-[var(--ink-muted)] hover:bg-[var(--muted-bg)] font-bold shrink-0" aria-label="Fermer" (click)="closeModals()">✕</button>
           </div>
           <div class="grid grid-cols-3 gap-3">
-            <div class="bg-[#F3EFE6] border border-[var(--border)] rounded-[16px] p-3 min-w-0">
+            <div class="bg-[var(--muted-bg)] border border-[var(--border)] rounded-[16px] p-3 min-w-0">
               <div class="text-xs text-[var(--ink-muted)] font-semibold">Caisse du jour</div>
               <div class="text-base font-extrabold text-[var(--primary)] tabular mt-0.5 truncate">{{ fcfa(shop.cashToday) }}</div>
             </div>
-            <div class="bg-[#F3EFE6] border border-[var(--border)] rounded-[16px] p-3">
+            <div class="bg-[var(--muted-bg)] border border-[var(--border)] rounded-[16px] p-3">
               <div class="text-xs text-[var(--ink-muted)] font-semibold">Produits</div>
               <div class="text-base font-extrabold tabular mt-0.5">{{ shop.products }}</div>
             </div>
-            <div class="bg-[#F3EFE6] border border-[var(--border)] rounded-[16px] p-3">
+            <div class="bg-[var(--muted-bg)] border border-[var(--border)] rounded-[16px] p-3">
               <div class="text-xs text-[var(--ink-muted)] font-semibold">Synchro</div>
-              <div class="text-xs font-bold text-[#14532D] mt-1.5">{{ shop.lastSync }}</div>
+              <div class="text-xs font-bold text-[var(--green-ink)] mt-1.5">{{ shop.lastSync }}</div>
             </div>
           </div>
           <div class="flex flex-col gap-3 border-t border-[var(--border)] pt-4">
@@ -600,14 +629,14 @@ const INPUT =
               <button
                 type="button"
                 class="px-4 py-2.5 rounded-[12px] border border-[var(--border)] text-xs font-bold"
-                [class]="shop.status === 'suspendu' ? 'bg-[var(--green-bg)] text-[#14532D]' : 'bg-[var(--red-bg)] text-[#991B1B]'"
+                [class]="shop.status === 'suspendu' ? 'bg-[var(--green-bg)] text-[var(--green-ink)]' : 'bg-[var(--red-bg)] text-[var(--red-ink)]'"
                 (click)="admin.toggleSuspended(shop.id)"
               >
                 {{ shop.status === 'suspendu' ? 'Réactiver l’accès' : 'Suspendre l’accès' }}
               </button>
               <div class="flex items-center gap-2">
                 <button type="button" class="px-4 py-2.5 rounded-[12px] border border-[var(--border)] text-xs font-bold" (click)="closeModals()">Fermer</button>
-                <button type="button" class="px-4 py-2.5 rounded-[12px] bg-[var(--primary)] hover:bg-[var(--primary-dark)] text-white text-xs font-bold" (click)="admin.setPlan(shop.id, planSelect.value)">Enregistrer</button>
+                <button type="button" class="px-4 py-2.5 rounded-[12px] bg-[var(--primary)] hover:bg-[var(--primary-dark)] text-[var(--on-primary)] text-xs font-bold" (click)="admin.setPlan(shop.id, planSelect.value)">Enregistrer</button>
               </div>
             </div>
           </div>
@@ -624,7 +653,7 @@ const INPUT =
               <h3 id="addShopTitle" class="text-lg font-extrabold m-0">Créer une nouvelle boutique</h3>
               <p class="text-xs text-[var(--ink-muted)] mt-0.5 mb-0">Activez immédiatement un nouvel espace commerçant.</p>
             </div>
-            <button type="button" class="w-8 h-8 rounded-[6px] border border-[var(--border)] flex items-center justify-center text-[var(--ink-muted)] hover:bg-[#F3EFE6] font-bold shrink-0" aria-label="Fermer" (click)="closeModals()">✕</button>
+            <button type="button" class="w-8 h-8 rounded-[6px] border border-[var(--border)] flex items-center justify-center text-[var(--ink-muted)] hover:bg-[var(--muted-bg)] font-bold shrink-0" aria-label="Fermer" (click)="closeModals()">✕</button>
           </div>
           <form [formGroup]="addForm" (ngSubmit)="submitAddShop()" class="flex flex-col gap-4">
             <div>
@@ -655,7 +684,7 @@ const INPUT =
                 </select>
               </div>
             </div>
-            <button type="submit" class="w-full py-3 rounded-[12px] bg-[var(--primary)] hover:bg-[var(--primary-dark)] text-white font-bold text-sm disabled:opacity-50" [disabled]="addForm.invalid">
+            <button type="submit" class="w-full py-3 rounded-[12px] bg-[var(--primary)] hover:bg-[var(--primary-dark)] text-[var(--on-primary)] font-bold text-sm disabled:opacity-50" [disabled]="addForm.invalid">
               Créer et activer
             </button>
           </form>
@@ -671,7 +700,7 @@ const INPUT =
               <h3 id="offerFormTitle" class="text-lg font-extrabold m-0">{{ editingOfferId() ? 'Modifier l’offre' : 'Nouvelle offre' }}</h3>
               <p class="text-xs text-[var(--ink-muted)] mt-0.5 mb-0">Visible tout de suite sur la page Tarifs du site.</p>
             </div>
-            <button type="button" class="w-8 h-8 rounded-[6px] border border-[var(--border)] flex items-center justify-center text-[var(--ink-muted)] hover:bg-[#F3EFE6] font-bold shrink-0" aria-label="Fermer" (click)="closeModals()">✕</button>
+            <button type="button" class="w-8 h-8 rounded-[6px] border border-[var(--border)] flex items-center justify-center text-[var(--ink-muted)] hover:bg-[var(--muted-bg)] font-bold shrink-0" aria-label="Fermer" (click)="closeModals()">✕</button>
           </div>
           <form [formGroup]="offerForm" (ngSubmit)="saveOffer()" class="flex flex-col gap-4">
             <div class="grid grid-cols-1 sm:grid-cols-[minmax(0,1fr)_140px] gap-3">
@@ -697,7 +726,7 @@ const INPUT =
               <input type="checkbox" formControlName="featured" class="w-4 h-4 accent-[var(--primary)]" />
               Mettre en avant « Le plus choisi »
             </label>
-            <button type="submit" class="w-full py-3 rounded-[12px] bg-[var(--primary)] hover:bg-[var(--primary-dark)] text-white font-bold text-sm disabled:opacity-50" [disabled]="offerForm.invalid">
+            <button type="submit" class="w-full py-3 rounded-[12px] bg-[var(--primary)] hover:bg-[var(--primary-dark)] text-[var(--on-primary)] font-bold text-sm disabled:opacity-50" [disabled]="offerForm.invalid">
               {{ editingOfferId() ? 'Enregistrer l’offre' : 'Créer l’offre' }}
             </button>
           </form>
@@ -713,15 +742,15 @@ const INPUT =
             Transmettez ce code au gérant de <b class="text-[var(--ink)]">{{ annonce.boutique }}</b> sur WhatsApp
             (<span class="tabular">{{ annonce.telephone }}</span>). Il est valable 7 jours et devra être changé à la première connexion.
           </p>
-          <div class="text-center text-3xl font-extrabold tracking-[0.3em] tabular bg-[#F3EFE6] border border-[var(--border)] rounded-[16px] py-4 select-all">{{ annonce.code }}</div>
-          <p class="text-xs font-semibold text-[#92400E] m-0">Ce code ne sera plus affiché après fermeture.</p>
-          <button type="button" class="w-full py-3 rounded-[12px] bg-[var(--primary)] hover:bg-[var(--primary-dark)] text-white font-bold text-sm" (click)="admin.codeAAnnoncer.set(null)">J’ai transmis le code</button>
+          <div class="text-center text-3xl font-extrabold tracking-[0.3em] tabular bg-[var(--muted-bg)] border border-[var(--border)] rounded-[16px] py-4 select-all">{{ annonce.code }}</div>
+          <p class="text-xs font-semibold text-[var(--amber-ink)] m-0">Ce code ne sera plus affiché après fermeture.</p>
+          <button type="button" class="w-full py-3 rounded-[12px] bg-[var(--primary)] hover:bg-[var(--primary-dark)] text-[var(--on-primary)] font-bold text-sm" (click)="admin.codeAAnnoncer.set(null)">J’ai transmis le code</button>
         </div>
       </div>
     }
 
     @if (admin.toast(); as message) {
-      <div class="sb-enter fixed bottom-5 right-5 left-5 sm:left-auto z-50 bg-[var(--primary)] text-white px-4 py-3 rounded-[16px] text-xs font-bold border border-white/20" role="status">
+      <div class="sb-enter fixed bottom-5 right-5 left-5 sm:left-auto z-50 bg-[var(--primary)] text-[var(--on-primary)] px-4 py-3 rounded-[16px] text-xs font-bold border border-white/20" role="status">
         {{ message }}
       </div>
     }
@@ -764,6 +793,18 @@ export class AdminPage {
     perks: new FormControl('', { nonNullable: true }),
     featured: new FormControl(false, { nonNullable: true }),
   });
+
+  /** Mode nuit : choix gardé sur cet appareil, sinon celui du téléphone ou de l'ordinateur. */
+  readonly nuit = signal(lireModeNuit());
+
+  basculerNuit(): void {
+    this.nuit.update((v) => !v);
+    try {
+      localStorage.setItem(CLE_MODE_NUIT, this.nuit() ? 'nuit' : 'jour');
+    } catch {
+      // Stockage bloqué : le choix vaut pour cette visite.
+    }
+  }
 
   constructor() {
     void this.admin.charger();

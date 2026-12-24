@@ -61,7 +61,7 @@ const MARGE = { gauche: 44, droite: 64, haut: 16, bas: 28 };
       <summary class="cursor-pointer font-bold text-[var(--ink-muted)] hover:text-[var(--ink)]">Voir les données</summary>
       <div class="mt-2 max-h-56 overflow-auto rounded-[10px] border border-[var(--border)]">
         <table class="w-full text-left border-collapse">
-          <thead><tr class="bg-[#F3EFE6] text-[var(--ink-muted)]"><th class="py-1.5 px-3">Jour</th><th class="py-1.5 px-3 text-right">{{ titre() }}</th></tr></thead>
+          <thead><tr class="bg-[var(--muted-bg)] text-[var(--ink-muted)]"><th class="py-1.5 px-3">Jour</th><th class="py-1.5 px-3 text-right">{{ titre() }}</th></tr></thead>
           <tbody>
             @for (p of points(); track $index) {
               <tr class="border-t border-[var(--border)]"><td class="py-1.5 px-3">{{ p.detail }}</td><td class="py-1.5 px-3 text-right tabular">{{ formater()(p.valeur) }}</td></tr>

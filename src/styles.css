@@ -24,6 +24,12 @@
   --amber-bg: #FFFBEB;
   --amber-border: #E3A75A;
   --stock-low-bg: #FFFDF8;
+  --muted-bg: #F3EFE6;
+  --on-primary: #FFFFFF;
+  --green-ink: #14532D;
+  --amber-ink: #92400E;
+  --red-ink: #991B1B;
+  --red-border: #FECACA;
   --font-display: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
   --font-body: 'DM Sans', -apple-system, BlinkMacSystemFont, sans-serif;
 }
@@ -96,6 +102,35 @@
   --secondary-dark: #134E4A;
   --secondary-soft: #CCFBF1;
   --accent: #F2B705;
+}
+
+/* Mode nuit (Super Admin) : posé sur la page, il passe avant la couleur de la boutique. */
+[data-mode="nuit"] {
+  color-scheme: dark;
+  --primary: #E0A872;
+  --primary-dark: #E8B98A;
+  --secondary: #E0A872;
+  --secondary-dark: #E8B98A;
+  --secondary-soft: #3A2A1E;
+  --on-primary: #1C1917;
+  --bg: #171310;
+  --surface: #211B17;
+  --muted-bg: #2A231E;
+  --ink: #F3EEE8;
+  --ink-muted: #ABA197;
+  --border: #3A322B;
+  --green: #4ADE80;
+  --green-bg: #12301F;
+  --green-border: #166534;
+  --green-ink: #86EFAC;
+  --red: #F87171;
+  --red-bg: #3B1414;
+  --red-border: #7F1D1D;
+  --red-ink: #FCA5A5;
+  --amber: #F59E0B;
+  --amber-bg: #3A2A0E;
+  --amber-border: #92400E;
+  --amber-ink: #FCD34D;
 }
 
 @layer base {
