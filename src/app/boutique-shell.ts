@@ -61,6 +61,10 @@ export class BoutiqueShell {
 
   readonly topCashText = computed(() => `Caisse : ${formatFcfa(this.store.cashTotal())}`);
 
+  constructor() {
+    void this.store.charger();
+  }
+
   getBadgeValue(type: 'debt' | 'stock' | undefined): number | null {
     if (type === 'debt') return this.store.owedClientsCount();
     if (type === 'stock') return this.store.lowStockCount();

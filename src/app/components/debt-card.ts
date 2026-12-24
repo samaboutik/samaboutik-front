@@ -29,7 +29,7 @@ import { Client, formatFcfa } from '../models';
           <button
             type="button"
             class="h-11 sm:h-[38px] px-4 sm:px-3.5 rounded-lg border-2 border-[var(--secondary)] bg-[var(--secondary-soft)] text-[var(--secondary-dark)] font-bold text-[13px] whitespace-nowrap hover:brightness-95 active:scale-[0.98] transition-all"
-            (click)="action.emit({ clientName: client().name, mode: 'pay' })"
+            (click)="action.emit({ clientId: client().id, mode: 'pay' })"
           >
             Encaisser
           </button>
@@ -40,7 +40,7 @@ import { Client, formatFcfa } from '../models';
           <button
             type="button"
             class="h-11 sm:h-[38px] px-3.5 sm:px-3 rounded-lg border-2 border-[var(--green)] bg-[var(--green-bg)] text-[var(--green)] font-bold text-[13px] whitespace-nowrap hover:brightness-95 active:scale-[0.98] transition-all"
-            (click)="action.emit({ clientName: client().name, mode: 'credit' })"
+            (click)="action.emit({ clientId: client().id, mode: 'credit' })"
           >
             Utiliser
           </button>
@@ -51,7 +51,7 @@ import { Client, formatFcfa } from '../models';
           <button
             type="button"
             class="h-11 sm:h-[38px] px-4 sm:px-3.5 rounded-lg border-2 border-[var(--secondary)] bg-[var(--secondary-soft)] text-[var(--secondary-dark)] font-bold text-[13px] whitespace-nowrap hover:brightness-95 active:scale-[0.98] transition-all"
-            (click)="action.emit({ clientName: client().name, mode: 'avoir' })"
+            (click)="action.emit({ clientId: client().id, mode: 'avoir' })"
           >
             + Avoir
           </button>
@@ -62,7 +62,7 @@ import { Client, formatFcfa } from '../models';
 })
 export class DebtCard {
   readonly client = input.required<Client>();
-  readonly action = output<{ clientName: string; mode: 'pay' | 'credit' | 'avoir' }>();
+  readonly action = output<{ clientId: string; mode: 'pay' | 'credit' | 'avoir' }>();
 
   readonly debtText = computed(() => formatFcfa(this.client().debt));
   readonly avoirText = computed(() => formatFcfa(this.client().avoir));

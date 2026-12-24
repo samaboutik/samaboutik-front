@@ -91,6 +91,22 @@
       [class.pb-0]="store.activeView() === 'caisse'"
       [class.pb-24]="store.activeView() !== 'caisse'"
     >
+      @if (store.etat() === 'chargement') {
+        <div class="m-4 lg:m-0 lg:mb-4 rounded-[10px] border-2 border-[var(--border)] bg-[var(--surface)] px-4 py-3 text-sm font-semibold text-[var(--ink-muted)]" role="status">
+          Chargement des données de la boutique…
+        </div>
+      } @else if (store.etat() === 'erreur') {
+        <div class="m-4 lg:m-0 lg:mb-4 rounded-[10px] border-2 border-[var(--red)] bg-[var(--red-bg)] px-4 py-3 flex flex-wrap items-center justify-between gap-3" role="alert">
+          <span class="text-sm font-semibold text-[var(--red)]">{{ store.erreurChargement() }}</span>
+          <button
+            type="button"
+            class="h-9 px-3.5 rounded-lg border-2 border-[var(--red)] bg-[var(--surface)] text-[var(--red)] font-display font-bold text-[13px]"
+            (click)="store.charger()"
+          >
+            Réessayer
+          </button>
+        </div>
+      }
       @switch (store.activeView()) {
         @case ('accueil') {
           <app-accueil-view />

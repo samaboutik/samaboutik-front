@@ -219,7 +219,7 @@ import { OpRow } from './op-row';
                 @for (client of store.topDebtClients(); track client.id) {
                   <app-debt-card
                     [client]="client"
-                    (action)="store.prepareClientAction($event.clientName, $event.mode)"
+                    (action)="store.prepareClientAction($event.clientId, $event.mode)"
                   />
                 } @empty {
                   <div class="text-center py-6 text-sm text-[var(--ink-muted)]">

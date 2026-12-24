@@ -1,6 +1,6 @@
 import { HttpClient } from '@angular/common/http';
 import { Injectable, InjectionToken, inject } from '@angular/core';
-import { Observable } from 'rxjs';
+import { Observable, firstValueFrom } from 'rxjs';
 import { environment } from '../../environments/environment';
 
 /** Adresse de base de l'API Laravel (ex. http://127.0.0.1:8001/api/v1). */
@@ -14,7 +14,10 @@ export interface PingReponse {
   ok: boolean;
 }
 
-/** Point d'entrée unique vers l'API SamaBoutik. */
+/**
+ * Point d'entrée unique vers l'API SamaBoutik.
+ * Le jeton de connexion est ajouté par authInterceptor.
+ */
 @Injectable({ providedIn: 'root' })
 export class ApiService {
   private readonly http = inject(HttpClient);
@@ -28,5 +31,25 @@ export class ApiService {
   /** Vérifie que l'API répond. */
   ping(): Observable<PingReponse> {
     return this.http.get<PingReponse>(this.url('ping'));
+  }
+
+  get<T>(chemin: string): Promise<T> {
+    return firstValueFrom(this.http.get<T>(this.url(chemin)));
+  }
+
+  post<T>(chemin: string, corps: object | FormData = {}): Promise<T> {
+    return firstValueFrom(this.http.post<T>(this.url(chemin), corps));
+  }
+
+  patch<T>(chemin: string, corps: object): Promise<T> {
+    return firstValueFrom(this.http.patch<T>(this.url(chemin), corps));
+  }
+
+  put<T>(chemin: string, corps: object): Promise<T> {
+    return firstValueFrom(this.http.put<T>(this.url(chemin), corps));
+  }
+
+  delete<T>(chemin: string): Promise<T> {
+    return firstValueFrom(this.http.delete<T>(this.url(chemin)));
   }
 }

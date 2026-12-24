@@ -793,7 +793,6 @@ export class AdminPage {
   }
 
   logout(): void {
-    this.auth.logoutAdmin();
-    this.router.navigateByUrl('/connexion');
+    void this.auth.deconnecter().then(() => this.router.navigateByUrl('/connexion'));
   }
 }

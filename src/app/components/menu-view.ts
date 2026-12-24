@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, effect, inject, signal, untracked } from '@angular/core';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { MatIconModule } from '@angular/material/icon';
 import { Router } from '@angular/router';
@@ -243,8 +243,8 @@ function resizeLogo(file: File): Promise<string> {
               <mat-icon class="mat-icon-md" aria-hidden="true">cloud_done</mat-icon>
             </span>
             <div class="flex-1 min-w-0">
-              <div class="font-display font-bold text-[15px] text-[var(--ink)]">Sauvegarde hors-ligne</div>
-              <div class="text-xs text-[var(--ink-muted)] mt-0.5">Enregistré sur le téléphone</div>
+              <div class="font-display font-bold text-[15px] text-[var(--ink)]">Sauvegarde</div>
+              <div class="text-xs text-[var(--ink-muted)] mt-0.5">Vos données sont enregistrées sur le serveur SamaBoutik</div>
             </div>
             <span class="px-2.5 py-1 rounded-md text-xs font-extrabold bg-[var(--green-bg)] text-[var(--green)] whitespace-nowrap">
               À jour
@@ -252,20 +252,6 @@ function resizeLogo(file: File): Promise<string> {
           </div>
         </div>
 
-        <div class="bg-[var(--surface)] border-2 border-[var(--border)] rounded-[10px] lg:rounded-xl px-3.5 py-3 lg:p-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-          <div>
-            <div class="font-display font-bold text-[15px] text-[var(--ink)]">Réinitialiser les données</div>
-            <div class="text-xs text-[var(--ink-muted)] mt-0.5">Restaurer les opérations, clients et produits de démonstration d’Awa Beauté.</div>
-          </div>
-          <button
-            type="button"
-            class="h-11 sm:h-10 px-4 rounded-[10px] border-2 border-[var(--border)] bg-[var(--bg)] text-[var(--ink)] font-display font-bold text-[13px] inline-flex items-center justify-center gap-1.5 hover:border-[var(--secondary)] transition-colors whitespace-nowrap"
-            (click)="store.resetDemoData()"
-          >
-            <mat-icon class="mat-icon-sm" aria-hidden="true">restart_alt</mat-icon>
-            <span>Restaurer la démo</span>
-          </button>
-        </div>
 
         <div class="text-xs font-extrabold uppercase tracking-[0.05em] text-[var(--ink-muted)] mt-1">
           Sécurité
@@ -348,14 +334,24 @@ export class MenuView {
 
   constructor() {
     this.shopForm.valueChanges.pipe(takeUntilDestroyed()).subscribe(() => this.shopSaved.set(false));
+
+    // Le formulaire reprend les informations reçues du serveur tant qu'il n'est pas en cours de modification.
+    effect(() => {
+      const { name, owner, city, phone } = this.store.shop();
+      if (untracked(() => this.shopForm.pristine)) {
+        this.shopForm.reset({ name, owner, city, phone }, { emitEvent: false });
+      }
+    });
   }
 
-  saveShop(): void {
+  async saveShop(): Promise<void> {
     if (this.shopForm.invalid) return;
     const { name, owner, city, phone } = this.shopForm.getRawValue();
-    this.store.updateShop({ name: name.trim(), owner: owner.trim(), city: city.trim(), phone: phone.trim() });
-    this.shopForm.markAsPristine();
-    this.shopSaved.set(true);
+    const ok = await this.store.updateShop({ name: name.trim(), owner: owner.trim(), city: city.trim(), phone: phone.trim() });
+    if (ok) {
+      this.shopForm.markAsPristine();
+      this.shopSaved.set(true);
+    }
   }
 
   async onLogoSelected(event: Event): Promise<void> {
@@ -368,15 +364,16 @@ export class MenuView {
       return;
     }
     try {
-      this.store.updateShop({ logo: await resizeLogo(file) });
+      const logo = await resizeLogo(file);
       this.logoError.set(null);
+      await this.store.changerLogo(logo);
     } catch {
       this.logoError.set('Cette image n’a pas pu être lue. Essayez-en une autre.');
     }
   }
 
   removeLogo(): void {
-    this.store.updateShop({ logo: null });
+    void this.store.retirerLogo();
   }
 
   async savePin(): Promise<void> {
@@ -385,15 +382,14 @@ export class MenuView {
       this.pinMessage.set({ ok: false, text: 'Les deux nouveaux codes ne sont pas identiques.' });
       return;
     }
-    const ok = await this.auth.changePin(current, next);
-    this.pinMessage.set(
-      ok ? { ok: true, text: 'Code secret changé' } : { ok: false, text: 'Le code actuel est incorrect.' },
-    );
-    if (ok) this.pinForm.reset();
+    const erreur = await this.auth.changerCode(current, next);
+    this.pinMessage.set(erreur === null ? { ok: true, text: 'Code secret changé' } : { ok: false, text: erreur });
+    if (erreur === null) this.pinForm.reset();
   }
 
-  logout(): void {
-    this.auth.logout();
-    this.router.navigateByUrl('/connexion');
+  async logout(): Promise<void> {
+    await this.auth.deconnecter();
+    this.store.reinitialiser();
+    void this.router.navigateByUrl('/connexion');
   }
 }

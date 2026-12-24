@@ -1,110 +1,118 @@
 import { isPlatformBrowser } from '@angular/common';
-import { Injectable, PLATFORM_ID, inject, signal } from '@angular/core';
+import { Injectable, PLATFORM_ID, computed, inject, signal } from '@angular/core';
 import { CanActivateFn, Router } from '@angular/router';
-import { phoneDigits } from './models';
-import { BoutikStore } from './store';
+import { ApiService } from './core/api';
+import { ApiConnexion, ApiUtilisateur, RolePlateforme } from './core/api-types';
+import { messageErreur } from './core/erreurs';
 
-const SESSION_KEY = 'samaboutik_session_v1';
-const PIN_KEY = 'samaboutik_pin_v1';
-const ADMIN_SESSION_KEY = 'samaboutik_admin_session_v1';
-/** Compte Super Admin de démonstration */
-export const DEFAULT_ADMIN_EMAIL = 'admin@samaboutik.sn';
-export const DEFAULT_ADMIN_PASSWORD = 'admin1234';
-/** Code secret de départ, à changer dans Menu & Réglages */
-export const DEFAULT_PIN = '1234';
+const CLE_SESSION = 'samaboutik_session_v2';
+/** Anciennes clés de la connexion locale (avant l'API), effacées au démarrage. */
+const ANCIENNES_CLES = ['samaboutik_session_v1', 'samaboutik_pin_v1', 'samaboutik_admin_session_v1'];
 
-export type LoginResult = 'ok' | 'bad-phone' | 'bad-pin';
-
-async function sha256(text: string): Promise<string> {
-  const bytes = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text));
-  return Array.from(new Uint8Array(bytes), (b) => b.toString(16).padStart(2, '0')).join('');
+interface Session {
+  jeton: string;
+  utilisateur: ApiUtilisateur;
 }
 
+export type ResultatConnexion = { ok: true; role: RolePlateforme } | { ok: false; message: string };
+
 /**
- * Connexion locale à l'appareil : le numéro de la boutique et un code secret
- * (stocké haché) sont vérifiés dans ce navigateur. Il n'y a pas encore de serveur.
+ * Connexion à l'API : téléphone et code secret pour les boutiques, e-mail et mot de passe pour le Super Admin.
+ * Le jeton est gardé sur l'appareil (« Rester connecté ») ou seulement pour la durée de l'onglet.
  */
 @Injectable({ providedIn: 'root' })
 export class AuthService {
-  private readonly store = inject(BoutikStore);
+  private readonly api = inject(ApiService);
   private readonly isBrowser = isPlatformBrowser(inject(PLATFORM_ID));
 
-  readonly loggedIn = signal(this.readSession(SESSION_KEY));
-  readonly adminLoggedIn = signal(this.readSession(ADMIN_SESSION_KEY));
+  readonly session = signal<Session | null>(this.lireSession());
+  readonly utilisateur = computed(() => this.session()?.utilisateur ?? null);
+  readonly loggedIn = computed(() => this.utilisateur()?.role_plateforme === 'commercant');
+  readonly adminLoggedIn = computed(() => this.utilisateur()?.role_plateforme === 'super_admin');
+  /** Boutique ouverte dans l'app (la première du compte). */
+  readonly boutique = computed(() => this.utilisateur()?.boutiques?.[0] ?? null);
+  readonly boutiqueId = computed(() => this.boutique()?.id ?? null);
+  readonly estGerant = computed(() => this.boutique()?.role === 'gerant');
 
-  private readSession(key: string): boolean {
-    if (!this.isBrowser) return false;
+  jeton(): string | null {
+    return this.session()?.jeton ?? null;
+  }
+
+  async connecter(identifiant: string, code: string, resterConnecte: boolean): Promise<ResultatConnexion> {
     try {
-      return localStorage.getItem(key) === '1' || sessionStorage.getItem(key) === '1';
-    } catch {
-      return false;
+      const reponse = await this.api.post<ApiConnexion>('connexion', {
+        identifiant,
+        code,
+        nom_appareil: 'Navigateur',
+      });
+      this.enregistrerSession({ jeton: reponse.jeton, utilisateur: reponse.utilisateur }, resterConnecte);
+      return { ok: true, role: reponse.utilisateur.role_plateforme };
+    } catch (erreur) {
+      return { ok: false, message: messageErreur(erreur) };
     }
   }
 
-  private openSession(key: string, remember: boolean): void {
+  async deconnecter(): Promise<void> {
     try {
-      (remember ? localStorage : sessionStorage).setItem(key, '1');
+      if (this.jeton() !== null) {
+        await this.api.post('deconnexion');
+      }
     } catch {
-      // La session reste valable jusqu'à la fermeture de l'onglet
+      // La session locale est fermée même si le serveur ne répond pas.
+    } finally {
+      this.oublierSession();
     }
   }
 
-  private closeSession(key: string): void {
+  /** Change le code secret. Renvoie null si c'est fait, sinon le message d'erreur. */
+  async changerCode(codeActuel: string, nouveauCode: string): Promise<string | null> {
     try {
-      localStorage.removeItem(key);
-      sessionStorage.removeItem(key);
-    } catch {
-      // Rien à nettoyer
+      await this.api.put('moi/code', { code_actuel: codeActuel, nouveau_code: nouveauCode });
+      return null;
+    } catch (erreur) {
+      return messageErreur(erreur);
     }
   }
 
-  private async pinHash(): Promise<string> {
-    try {
-      const saved = localStorage.getItem(PIN_KEY);
-      if (saved) return saved;
-    } catch {
-      // Stockage indisponible : on retombe sur le code de départ
+  oublierSession(): void {
+    if (this.isBrowser) {
+      try {
+        localStorage.removeItem(CLE_SESSION);
+        sessionStorage.removeItem(CLE_SESSION);
+      } catch {
+        // Stockage indisponible : rien à effacer.
+      }
     }
-    return sha256(DEFAULT_PIN);
+    this.session.set(null);
   }
 
-  async login(phone: string, pin: string, remember: boolean): Promise<LoginResult> {
-    if (phoneDigits(phone) !== phoneDigits(this.store.shop().phone)) return 'bad-phone';
-    if ((await sha256(pin.trim())) !== (await this.pinHash())) return 'bad-pin';
-    this.openSession(SESSION_KEY, remember);
-    this.loggedIn.set(true);
-    return 'ok';
-  }
-
-  logout(): void {
-    this.closeSession(SESSION_KEY);
-    this.loggedIn.set(false);
-  }
-
-  loginAdmin(email: string, password: string, remember: boolean): boolean {
-    if (email.trim().toLowerCase() !== DEFAULT_ADMIN_EMAIL || password !== DEFAULT_ADMIN_PASSWORD) return false;
-    this.openSession(ADMIN_SESSION_KEY, remember);
-    this.adminLoggedIn.set(true);
-    return true;
-  }
-
-  logoutAdmin(): void {
-    this.closeSession(ADMIN_SESSION_KEY);
-    this.adminLoggedIn.set(false);
-  }
-
-  async changePin(currentPin: string, newPin: string): Promise<boolean> {
-    if ((await sha256(currentPin.trim())) !== (await this.pinHash())) return false;
+  private enregistrerSession(session: Session, resterConnecte: boolean): void {
+    this.oublierSession();
     try {
-      localStorage.setItem(PIN_KEY, await sha256(newPin.trim()));
+      (resterConnecte ? localStorage : sessionStorage).setItem(CLE_SESSION, JSON.stringify(session));
     } catch {
-      return false;
+      // La session reste valable tant que l'onglet est ouvert.
     }
-    return true;
+    this.session.set(session);
+  }
+
+  private lireSession(): Session | null {
+    if (!this.isBrowser) return null;
+    try {
+      ANCIENNES_CLES.forEach((cle) => {
+        localStorage.removeItem(cle);
+        sessionStorage.removeItem(cle);
+      });
+      const brut = localStorage.getItem(CLE_SESSION) ?? sessionStorage.getItem(CLE_SESSION);
+      const session = brut ? (JSON.parse(brut) as Session) : null;
+      return session && typeof session.jeton === 'string' ? session : null;
+    } catch {
+      return null;
+    }
   }
 }
 
-/** Réserve l'application aux personnes connectées. */
+/** Réserve l'application aux comptes de boutique connectés. */
 export const requireLogin: CanActivateFn = () => {
   const auth = inject(AuthService);
   return auth.loggedIn() || inject(Router).createUrlTree(['/connexion']);

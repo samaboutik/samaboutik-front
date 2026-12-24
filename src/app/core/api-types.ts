@@ -1,0 +1,96 @@
+/** Formes des réponses de l'API Laravel (samaboutik-api, /api/v1). */
+
+export type RolePlateforme = 'super_admin' | 'commercant';
+export type RoleBoutique = 'gerant' | 'caissier';
+export type TypeOperationApi = 'vente_comptant' | 'vente_credit' | 'paiement_dette' | 'depot_avoir' | 'annulation';
+export type MoyenPaiementApi = 'especes' | 'wave' | 'orange_money';
+
+export interface ApiBoutique {
+  id: number;
+  nom: string;
+  nom_patron: string;
+  ville: string;
+  telephone: string;
+  logo_url: string | null;
+  theme: string;
+  statut: 'active' | 'essai' | 'suspendue';
+  fin_essai_le: string | null;
+  offre?: { slug: string; nom: string; max_produits: number | null };
+  role?: RoleBoutique;
+}
+
+export interface ApiUtilisateur {
+  id: number;
+  nom: string;
+  telephone: string | null;
+  email: string | null;
+  role_plateforme: RolePlateforme;
+  boutiques?: ApiBoutique[];
+}
+
+export interface ApiConnexion {
+  jeton: string;
+  utilisateur: ApiUtilisateur;
+}
+
+export interface ApiProduit {
+  id: string;
+  nom: string;
+  prix: number;
+  photo_url: string | null;
+  quantite_stock: number;
+  nombre_vendus: number;
+  seuil_alerte: number;
+  presque_fini: boolean;
+  actif: boolean;
+}
+
+export interface ApiClient {
+  id: string;
+  nom: string;
+  telephone: string | null;
+  note: string | null;
+  dette: number;
+  avoir: number;
+}
+
+export interface ApiLigneOperation {
+  id: string;
+  produit_id: string | null;
+  nom_produit: string;
+  prix_unitaire: number;
+  quantite: number;
+  total_ligne: number;
+}
+
+export interface ApiOperation {
+  id: string;
+  numero_recu: string;
+  type: TypeOperationApi;
+  montant: number;
+  moyen_paiement: MoyenPaiementApi | null;
+  variation_dette: number;
+  variation_avoir: number;
+  client?: { id: string; nom: string } | null;
+  lignes?: ApiLigneOperation[];
+  annule_operation_id: string | null;
+  annulee?: boolean;
+  effectuee_le: string;
+  synchronisee_le: string;
+}
+
+export interface ApiTableauDeBord {
+  date: string;
+  caisse_du_jour: number;
+  ventes_du_jour: number;
+  total_dettes: number;
+  clients_qui_doivent: number;
+  total_avoirs: number;
+  clients_avec_avoir: number;
+  produits_presque_finis: number;
+}
+
+/** Réponse standard d'une ressource Laravel. */
+export interface Donnees<T> {
+  data: T;
+}

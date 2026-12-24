@@ -1,5 +1,19 @@
 import { DOCUMENT, isPlatformBrowser } from '@angular/common';
 import { Injectable, PLATFORM_ID, computed, effect, inject, signal } from '@angular/core';
+import { AuthService } from './auth';
+import { ApiService } from './core/api';
+import {
+  ApiBoutique,
+  ApiClient,
+  ApiOperation,
+  ApiProduit,
+  ApiTableauDeBord,
+  Donnees,
+  TypeOperationApi,
+} from './core/api-types';
+import { messageErreur } from './core/erreurs';
+import { MOYENS_API, versBoutique, versClient, versOperation, versProduit } from './core/mappers';
+import { ulid } from './core/ulid';
 import {
   CaisseMode,
   CartItem,
@@ -7,196 +21,58 @@ import {
   FilFilter,
   Operation,
   PAYMENT_METHODS,
-  PRESET_PRODUCT_PHOTOS,
-  SEED_SHOP,
+  Product,
   ShopProfile,
   THEME_OPTIONS,
-  Product,
   ThemeId,
   VIEW_META,
   ViewId,
-  todayKey,
 } from './models';
 
-interface PersistedState {
-  operations: Operation[];
-  clients: Client[];
-  products: Product[];
-  theme: ThemeId;
-  shop: ShopProfile;
+/** Couleur choisie, gardée sur l'appareil pour l'afficher dès l'ouverture (avant la réponse de l'API). */
+const CLE_THEME = 'samaboutik_theme';
+
+const BOUTIQUE_VIDE: ShopProfile = { name: '', owner: '', city: '', phone: '', logo: null };
+
+const TYPES_API: Record<CaisseMode, TypeOperationApi> = {
+  sale: 'vente_comptant',
+  credit: 'vente_credit',
+  pay: 'paiement_dette',
+  avoir: 'depot_avoir',
+};
+
+export type EtatChargement = 'vide' | 'chargement' | 'pret' | 'erreur';
+
+export interface ChoixCaisse {
+  value: string;
+  label: string;
 }
 
-const STORAGE_KEY = 'samaboutik_awa_beaute_v1';
-
-const IMG_SAVON = PRESET_PRODUCT_PHOTOS[2].url;
-const IMG_KARITE = PRESET_PRODUCT_PHOTOS[0].url;
-const IMG_LAIT = PRESET_PRODUCT_PHOTOS[3].url;
-const IMG_OUD = PRESET_PRODUCT_PHOTOS[1].url;
-
-const SEED_OPERATIONS: Operation[] = [
-  {
-    id: 'op-1',
-    time: '16:40',
-    type: 'pay',
-    title: 'Paiement • Moussa Ndiaye',
-    sub: 'Reçu par Wave',
-    amount: 10000,
-  },
-  {
-    id: 'op-2',
-    time: '15:12',
-    type: 'sale',
-    title: 'Vente comptant',
-    sub: 'Espèces • 2× Savon noir',
-    amount: 4500,
-  },
-  {
-    id: 'op-3',
-    time: '13:55',
-    type: 'credit',
-    title: 'Crédit • Aminata Diop',
-    sub: '3× Pommade coco',
-    amount: 18500,
-  },
-  {
-    id: 'op-4',
-    time: '11:30',
-    type: 'sale',
-    title: 'Vente comptant',
-    sub: 'Wave • Parfum Oud',
-    amount: 14000,
-  },
-  {
-    id: 'op-5',
-    time: '10:05',
-    type: 'sale',
-    title: 'Vente comptant',
-    sub: 'Orange Money • Lait corps',
-    amount: 40000,
-  },
-];
-
-// Les opérations de démo sont datées du jour du chargement
-function seedOperations(): Operation[] {
-  const date = todayKey();
-  return SEED_OPERATIONS.map((o) => ({ ...o, date }));
-}
-
-const SEED_CLIENTS: Client[] = [
-  {
-    id: 'cl-1',
-    name: 'Moussa Ndiaye',
-    phone: '77 412 30 10',
-    note: 'Aujourd’hui • Wave',
-    debt: 30000,
-    avoir: 0,
-  },
-  {
-    id: 'cl-2',
-    name: 'Aminata Diop',
-    phone: '77 845 19 02',
-    note: 'Aujourd’hui • Pommade coco',
-    debt: 18500,
-    avoir: 0,
-  },
-  {
-    id: 'cl-3',
-    name: 'Fatou Sarr',
-    phone: '78 210 44 15',
-    note: 'Hier • Lot maquillage',
-    debt: 14000,
-    avoir: 0,
-  },
-  {
-    id: 'cl-4',
-    name: 'Ibrahima Fall',
-    phone: '76 503 88 21',
-    note: '11 Mars • Gel douche',
-    debt: 10000,
-    avoir: 0,
-  },
-  {
-    id: 'cl-5',
-    name: 'Khady Ndiaye',
-    phone: '77 624 11 90',
-    note: 'Monnaie laissée en caisse',
-    debt: 0,
-    avoir: 5000,
-  },
-];
-
-const SEED_PRODUCTS: Product[] = [
-  {
-    id: 'pr-1',
-    name: 'Savon Noir Pur',
-    price: 2250,
-    qty: 18,
-    soldCount: 34,
-    img: IMG_SAVON,
-  },
-  {
-    id: 'pr-2',
-    name: 'Crème Karité 250g',
-    price: 7500,
-    qty: 2,
-    soldCount: 28,
-    img: IMG_KARITE,
-  },
-  {
-    id: 'pr-3',
-    name: 'Lait Corps Doux',
-    price: 5000,
-    qty: 12,
-    soldCount: 21,
-    img: IMG_LAIT,
-  },
-  {
-    id: 'pr-4',
-    name: 'Parfum Oud Royal',
-    price: 14000,
-    qty: 1,
-    soldCount: 16,
-    img: IMG_OUD,
-  },
-  {
-    id: 'pr-5',
-    name: 'Huile de Coco 200ml',
-    price: 4500,
-    qty: 9,
-    soldCount: 12,
-    img: IMG_KARITE,
-  },
-  {
-    id: 'pr-6',
-    name: 'Encens Thiouraye',
-    price: 3000,
-    qty: 15,
-    soldCount: 6,
-    img: IMG_OUD,
-  },
-  {
-    id: 'pr-7',
-    name: 'Gel Douche Argan',
-    price: 6500,
-    qty: 7,
-    soldCount: 3,
-    img: IMG_LAIT,
-  },
-];
-
+/**
+ * État de l'app de caisse. Les données viennent de l'API (samaboutik-api) et chaque action y est envoyée :
+ * le serveur calcule le stock, les dettes, les avoirs et la caisse du jour.
+ */
 @Injectable({ providedIn: 'root' })
 export class BoutikStore {
   private readonly platformId = inject(PLATFORM_ID);
   private readonly document = inject(DOCUMENT);
   private readonly isBrowser = isPlatformBrowser(this.platformId);
+  private readonly api = inject(ApiService);
+  private readonly auth = inject(AuthService);
   private toastTimer: ReturnType<typeof setTimeout> | null = null;
 
-  // Core persisted data
-  readonly operations = signal<Operation[]>(seedOperations());
-  readonly clients = signal<Client[]>([...SEED_CLIENTS]);
-  readonly products = signal<Product[]>([...SEED_PRODUCTS]);
-  readonly theme = signal<ThemeId>('kola');
-  readonly shop = signal<ShopProfile>({ ...SEED_SHOP });
+  // Données de la boutique (copie locale des réponses de l'API)
+  readonly operations = signal<Operation[]>([]);
+  readonly clients = signal<Client[]>([]);
+  readonly products = signal<Product[]>([]);
+  readonly theme = signal<ThemeId>(this.lireTheme());
+  readonly shop = signal<ShopProfile>({ ...BOUTIQUE_VIDE });
+  readonly caisseDuJour = signal(0);
+
+  // Échanges avec l'API
+  readonly etat = signal<EtatChargement>('vide');
+  readonly erreurChargement = signal<string | null>(null);
+  readonly envoiEnCours = signal(false);
 
   // Navigation & UI state
   readonly activeView = signal<ViewId>('accueil');
@@ -228,32 +104,18 @@ export class BoutikStore {
     return VIEW_META[view];
   });
 
-  readonly cashTotal = computed(() =>
-    this.operations()
-      .filter((o) => o.date === todayKey())
-      .filter((o) => o.type === 'sale' || o.type === 'pay')
-      .reduce((sum, o) => sum + o.amount, 0),
-  );
+  /** Caisse du jour calculée par le serveur (annulations comprises). */
+  readonly cashTotal = computed(() => this.caisseDuJour());
 
-  readonly totalDebt = computed(() =>
-    this.clients().reduce((sum, c) => sum + c.debt, 0),
-  );
+  readonly totalDebt = computed(() => this.clients().reduce((sum, c) => sum + c.debt, 0));
 
-  readonly totalAvoir = computed(() =>
-    this.clients().reduce((sum, c) => sum + (c.avoir || 0), 0),
-  );
+  readonly totalAvoir = computed(() => this.clients().reduce((sum, c) => sum + (c.avoir || 0), 0));
 
-  readonly owedClientsCount = computed(
-    () => this.clients().filter((c) => c.debt > 0).length,
-  );
+  readonly owedClientsCount = computed(() => this.clients().filter((c) => c.debt > 0).length);
 
-  readonly avoirClientsCount = computed(
-    () => this.clients().filter((c) => (c.avoir || 0) > 0).length,
-  );
+  readonly avoirClientsCount = computed(() => this.clients().filter((c) => (c.avoir || 0) > 0).length);
 
-  readonly lowStockCount = computed(
-    () => this.products().filter((p) => p.qty <= 3).length,
-  );
+  readonly lowStockCount = computed(() => this.products().filter((p) => p.qty <= 3).length);
 
   readonly recentOperations = computed(() => this.operations().slice(0, 4));
   readonly mobileRecentOperations = computed(() => this.operations().slice(0, 3));
@@ -265,17 +127,18 @@ export class BoutikStore {
       .slice(0, 2),
   );
 
+  /** Les opérations chargées sont celles du jour. */
   readonly filteredOperations = computed(() => {
     const filter = this.filFilter();
-    const today = todayKey();
-    const ops = this.operations().filter((o) => o.date === today);
+    const ops = this.operations();
     return filter === 'all' ? ops : ops.filter((o) => o.type === filter);
   });
 
-  readonly subChoices = computed<readonly string[]>(() =>
+  /** Moyens de paiement (vente comptant) ou clients (crédit, paiement, avoir). */
+  readonly subChoices = computed<readonly ChoixCaisse[]>(() =>
     this.caisseMode() === 'sale'
-      ? PAYMENT_METHODS
-      : this.clients().map((c) => c.name),
+      ? PAYMENT_METHODS.map((m) => ({ value: m, label: m }))
+      : this.clients().map((c) => ({ value: c.id, label: c.name })),
   );
 
   readonly lcdLabel = computed(() => {
@@ -302,9 +165,7 @@ export class BoutikStore {
     if (q) {
       return prods.filter((p) => p.name.toLowerCase().includes(q)).slice(0, 6);
     }
-    return [...prods]
-      .sort((a, b) => (b.soldCount || 0) - (a.soldCount || 0))
-      .slice(0, 5);
+    return [...prods].sort((a, b) => (b.soldCount || 0) - (a.soldCount || 0)).slice(0, 5);
   });
 
   readonly cartDetailedItems = computed(() => {
@@ -324,8 +185,6 @@ export class BoutikStore {
 
   constructor() {
     if (this.isBrowser) {
-      this.hydrateFromStorage();
-
       effect(() => {
         const currentTheme = this.theme();
         const root = this.document.documentElement;
@@ -334,71 +193,117 @@ export class BoutikStore {
         } else {
           root.setAttribute('data-theme', currentTheme);
         }
-      });
-
-      effect(() => {
-        const payload: PersistedState = {
-          operations: this.operations(),
-          clients: this.clients(),
-          products: this.products(),
-          theme: this.theme(),
-          shop: this.shop(),
-        };
         try {
-          localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
+          localStorage.setItem(CLE_THEME, currentTheme);
         } catch {
-          // Ignore storage quota errors in restricted environments
+          // Stockage indisponible : la couleur revient à Kola au prochain démarrage.
         }
       });
     }
   }
 
-  private hydrateFromStorage(): void {
+  // ------------------------------------------------------------------ Chargement
+
+  /** Charge toutes les données de la boutique depuis l'API. */
+  async charger(): Promise<void> {
+    if (this.auth.boutiqueId() === null) return;
+    if (this.etat() !== 'pret') this.etat.set('chargement');
+    this.erreurChargement.set(null);
     try {
-      const raw = localStorage.getItem(STORAGE_KEY);
-      if (!raw) return;
-      const parsed = JSON.parse(raw) as Partial<PersistedState>;
-      if (Array.isArray(parsed.operations) && parsed.operations.length > 0) {
-        this.operations.set(parsed.operations);
-      }
-      if (Array.isArray(parsed.clients) && parsed.clients.length > 0) {
-        this.clients.set(parsed.clients);
-      }
-      if (Array.isArray(parsed.products) && parsed.products.length > 0) {
-        this.products.set(parsed.products);
-      }
-      const savedTheme = THEME_OPTIONS.find((t) => t.id === parsed.theme);
-      if (savedTheme) {
-        this.theme.set(savedTheme.id);
-      }
-      if (parsed.shop && typeof parsed.shop.name === 'string') {
-        this.shop.set({ ...SEED_SHOP, ...parsed.shop });
-      }
-    } catch {
-      // Corrupt data falls back cleanly to seed state
+      await this.rafraichir();
+      this.etat.set('pret');
+    } catch (erreur) {
+      this.erreurChargement.set(messageErreur(erreur));
+      this.etat.set('erreur');
     }
   }
 
-  resetDemoData(): void {
-    if (
-      this.isBrowser &&
-      !confirm('Effacer toutes vos opérations, clients et produits et restaurer la démo ?')
-    ) {
-      return;
-    }
-    this.operations.set(seedOperations());
-    this.clients.set([...SEED_CLIENTS]);
-    this.products.set([...SEED_PRODUCTS]);
-    this.theme.set('kola');
+  /** Vide les données (déconnexion). */
+  reinitialiser(): void {
+    this.operations.set([]);
+    this.clients.set([]);
+    this.products.set([]);
+    this.shop.set({ ...BOUTIQUE_VIDE });
+    this.caisseDuJour.set(0);
     this.clearCart();
-    this.digits.set('');
-    this.selectedSub.set(PAYMENT_METHODS[0]);
-    this.caisseMode.set('sale');
-    this.triggerToast('Données de démonstration restaurées');
+    this.activeView.set('accueil');
+    this.etat.set('vide');
   }
 
-  updateShop(patch: Partial<ShopProfile>): void {
-    this.shop.update((s) => ({ ...s, ...patch }));
+  private chemin(suite = ''): string {
+    return `boutiques/${this.auth.boutiqueId()}${suite ? '/' + suite : ''}`;
+  }
+
+  private async rafraichir(): Promise<void> {
+    const [boutique, produits, clients, operations, tableau] = await Promise.all([
+      this.api.get<Donnees<ApiBoutique>>(this.chemin()),
+      this.api.get<Donnees<ApiProduit[]>>(this.chemin('produits')),
+      this.api.get<Donnees<ApiClient[]>>(this.chemin('clients')),
+      this.api.get<Donnees<ApiOperation[]>>(this.chemin('operations')),
+      this.api.get<Donnees<ApiTableauDeBord>>(this.chemin('tableau-de-bord')),
+    ]);
+
+    this.appliquerBoutique(boutique.data);
+    this.products.set(produits.data.map(versProduit));
+    this.clients.set(clients.data.map(versClient));
+    this.operations.set(operations.data.map(versOperation));
+    this.caisseDuJour.set(tableau.data.caisse_du_jour);
+  }
+
+  private appliquerBoutique(boutique: ApiBoutique): void {
+    this.shop.set(versBoutique(boutique));
+    const theme = THEME_OPTIONS.find((t) => t.id === boutique.theme);
+    if (theme) this.theme.set(theme.id);
+  }
+
+  // ------------------------------------------------------------------ Boutique
+
+  /** Enregistre les informations de la boutique. Renvoie true si c'est fait. */
+  async updateShop(patch: Partial<Pick<ShopProfile, 'name' | 'owner' | 'city' | 'phone'>>): Promise<boolean> {
+    const corps: Record<string, string> = {};
+    if (patch.name !== undefined) corps['nom'] = patch.name;
+    if (patch.owner !== undefined) corps['nom_patron'] = patch.owner;
+    if (patch.city !== undefined) corps['ville'] = patch.city;
+    if (patch.phone !== undefined) corps['telephone'] = patch.phone;
+
+    try {
+      const reponse = await this.api.patch<Donnees<ApiBoutique>>(this.chemin(), corps);
+      this.appliquerBoutique(reponse.data);
+      return true;
+    } catch (erreur) {
+      this.triggerToast(messageErreur(erreur));
+      return false;
+    }
+  }
+
+  /** Envoie le logo (image déjà recadrée en data URL). */
+  async changerLogo(imageDataUrl: string): Promise<boolean> {
+    try {
+      const fichier = await (await fetch(imageDataUrl)).blob();
+      const formulaire = new FormData();
+      formulaire.append('image', fichier, 'logo.png');
+      const reponse = await this.api.post<Donnees<ApiBoutique>>(this.chemin('logo'), formulaire);
+      this.appliquerBoutique(reponse.data);
+      return true;
+    } catch (erreur) {
+      this.triggerToast(messageErreur(erreur));
+      return false;
+    }
+  }
+
+  async retirerLogo(): Promise<void> {
+    try {
+      const reponse = await this.api.delete<Donnees<ApiBoutique>>(this.chemin('logo'));
+      this.appliquerBoutique(reponse.data);
+    } catch (erreur) {
+      this.triggerToast(messageErreur(erreur));
+    }
+  }
+
+  setTheme(theme: ThemeId): void {
+    this.theme.set(theme);
+    if (this.auth.boutiqueId() === null) return;
+    this.api.patch(this.chemin(), { theme }).catch((erreur: unknown) => this.triggerToast(messageErreur(erreur)));
   }
 
   markImageFailed(key: string): void {
@@ -413,9 +318,7 @@ export class BoutikStore {
     return this.failedImageIds().has(key);
   }
 
-  setTheme(theme: ThemeId): void {
-    this.theme.set(theme);
-  }
+  // ------------------------------------------------------------------ Navigation
 
   switchView(view: ViewId): void {
     this.activeView.set(view);
@@ -434,9 +337,13 @@ export class BoutikStore {
     this.filFilter.set(filter);
   }
 
+  private choixPour(mode: CaisseMode): readonly string[] {
+    return mode === 'sale' ? PAYMENT_METHODS : this.clients().map((c) => c.id);
+  }
+
   setCaisseMode(mode: CaisseMode): void {
     this.caisseMode.set(mode);
-    const choices = mode === 'sale' ? PAYMENT_METHODS : this.clients().map((c) => c.name);
+    const choices = this.choixPour(mode);
     if (!choices.includes(this.selectedSub())) {
       this.selectedSub.set(choices[0] ?? '');
     }
@@ -456,11 +363,7 @@ export class BoutikStore {
   }
 
   openMobileCaisse(mode: CaisseMode = 'sale'): void {
-    this.caisseMode.set(mode);
-    const choices = mode === 'sale' ? PAYMENT_METHODS : this.clients().map((c) => c.name);
-    if (!choices.includes(this.selectedSub())) {
-      this.selectedSub.set(choices[0] ?? '');
-    }
+    this.setCaisseMode(mode);
     this.digits.set('');
     this.cart.set([]);
     this.prodSearchQuery.set('');
@@ -474,27 +377,21 @@ export class BoutikStore {
     this.digits.set('');
     this.cart.set([]);
     this.prodSearchQuery.set('');
-    if (this.isCompactViewport()) {
-      this.switchView('caisse');
-    } else {
-      this.switchView('accueil');
-    }
+    this.switchView(this.isCompactViewport() ? 'caisse' : 'accueil');
     this.scrollTop();
   }
 
-  prepareClientAction(clientName: string, mode: 'pay' | 'credit' | 'avoir'): void {
+  prepareClientAction(clientId: string, mode: 'pay' | 'credit' | 'avoir'): void {
     this.caisseMode.set(mode);
-    this.selectedSub.set(clientName);
+    this.selectedSub.set(clientId);
     this.digits.set('');
     this.cart.set([]);
     this.prodSearchQuery.set('');
-    if (this.isCompactViewport()) {
-      this.switchView('caisse');
-    } else {
-      this.switchView('accueil');
-    }
+    this.switchView(this.isCompactViewport() ? 'caisse' : 'accueil');
     this.scrollTop();
   }
+
+  // ------------------------------------------------------------------ Caisse
 
   pressKey(key: string): void {
     const current = this.digits();
@@ -527,9 +424,7 @@ export class BoutikStore {
       const existing = items.find((i) => i.productId === productId);
       if (existing) {
         if (existing.qty >= product.qty) return items;
-        return items.map((i) =>
-          i.productId === productId ? { ...i, qty: i.qty + 1 } : i,
-        );
+        return items.map((i) => (i.productId === productId ? { ...i, qty: i.qty + 1 } : i));
       }
       return [...items, { productId, qty: 1 }];
     });
@@ -543,9 +438,7 @@ export class BoutikStore {
       if (existing.qty <= 1) {
         return items.filter((i) => i.productId !== productId);
       }
-      return items.map((i) =>
-        i.productId === productId ? { ...i, qty: i.qty - 1 } : i,
-      );
+      return items.map((i) => (i.productId === productId ? { ...i, qty: i.qty - 1 } : i));
     });
     this.syncCartTotal();
   }
@@ -554,11 +447,7 @@ export class BoutikStore {
     const product = this.products().find((p) => p.id === productId);
     if (!product) return;
     this.cart.update((items) =>
-      items.map((i) =>
-        i.productId === productId && i.qty < product.qty
-          ? { ...i, qty: i.qty + 1 }
-          : i,
-      ),
+      items.map((i) => (i.productId === productId && i.qty < product.qty ? { ...i, qty: i.qty + 1 } : i)),
     );
     this.syncCartTotal();
   }
@@ -577,113 +466,44 @@ export class BoutikStore {
     return this.cart().some((i) => i.productId === productId);
   }
 
-  validateOperation(): void {
+  /** Envoie l'opération à l'API, puis recharge le stock, les clients, le Fil du jour et la caisse. */
+  async validateOperation(): Promise<void> {
     const amount = this.lcdAmount();
-    if (amount <= 0) return;
+    if (amount <= 0 || this.envoiEnCours()) return;
 
     const mode = this.caisseMode();
-    const subChoice = this.selectedSub() || (mode === 'sale' ? PAYMENT_METHODS[0] : (this.clients()[0]?.name ?? 'Client'));
-    const now = new Date();
-    const time = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
-    const opType: Operation['type'] = mode === 'avoir' ? 'pay' : mode;
-    const cartItems = mode === 'sale' || mode === 'credit' ? this.cartDetailedItems() : [];
-    const hasCart = cartItems.length > 0;
-    const prodSummary = hasCart
-      ? cartItems.map((item) => `${item.qty}× ${item.product.name}`).join(', ')
-      : '';
-    const totalItems = hasCart
-      ? cartItems.reduce((sum, item) => sum + item.qty, 0)
-      : 0;
+    const corps: Record<string, unknown> = { id: ulid(), type: TYPES_API[mode], montant: amount };
 
-    if (hasCart) {
-      this.products.update((prods) =>
-        prods.map((p) => {
-          const sold = cartItems.find((ci) => ci.productId === p.id);
-          if (!sold) return p;
-          return {
-            ...p,
-            qty: Math.max(0, p.qty - sold.qty),
-            soldCount: (p.soldCount || 0) + sold.qty,
-          };
-        }),
-      );
-    }
-
-    const title =
-      mode === 'sale'
-        ? hasCart
-          ? cartItems.length === 1
-            ? `Vente • ${cartItems[0].product.name}`
-            : `Vente • ${totalItems} articles`
-          : 'Vente comptant'
-        : mode === 'credit'
-          ? `Crédit • ${subChoice}`
-          : mode === 'avoir'
-            ? `Argent laissé • ${subChoice}`
-            : `Paiement • ${subChoice}`;
-
-    const sub =
-      mode === 'sale'
-        ? hasCart
-          ? `${subChoice} • ${prodSummary}`
-          : subChoice
-        : mode === 'credit'
-          ? hasCart
-            ? prodSummary
-            : 'Ajouté au fil'
-          : mode === 'avoir'
-            ? 'Avoir gardé en caisse'
-            : 'Reçu en caisse';
-
-    const newOp: Operation = {
-      id: `op-${Date.now()}`,
-      date: todayKey(now),
-      time,
-      type: opType,
-      title,
-      sub,
-      amount,
-    };
-
-    this.operations.update((ops) => [newOp, ...ops]);
-
-    if (mode !== 'sale') {
-      this.clients.update((cls) =>
-        cls.map((cl) => {
-          if (cl.name !== subChoice) return cl;
-          if (mode === 'credit') {
-            const usedAvoir = Math.min(cl.avoir || 0, amount);
-            return {
-              ...cl,
-              avoir: Math.max(0, (cl.avoir || 0) - usedAvoir),
-              debt: cl.debt + (amount - usedAvoir),
-            };
-          }
-          if (mode === 'pay') {
-            if (amount > cl.debt) {
-              return {
-                ...cl,
-                avoir: (cl.avoir || 0) + (amount - cl.debt),
-                debt: 0,
-              };
-            }
-            return { ...cl, debt: cl.debt - amount };
-          }
-          return { ...cl, avoir: (cl.avoir || 0) + amount };
-        }),
-      );
-    }
-
-    this.digits.set('');
-    this.cart.set([]);
-    this.prodSearchQuery.set('');
-
-    if (this.activeView() === 'caisse') {
-      this.switchView('fil');
-      this.openReceipt(newOp);
-      this.scrollTop();
+    if (mode === 'sale') {
+      corps['moyen_paiement'] = MOYENS_API[this.selectedSub()] ?? 'especes';
     } else {
-      this.triggerToast('Opération enregistrée');
+      corps['client_id'] = this.selectedSub();
+      if (mode !== 'credit') corps['moyen_paiement'] = 'especes';
+    }
+
+    if (mode === 'sale' || mode === 'credit') {
+      corps['lignes'] = this.cartDetailedItems().map((item) => ({ produit_id: item.productId, quantite: item.qty }));
+    }
+
+    this.envoiEnCours.set(true);
+    try {
+      const reponse = await this.api.post<Donnees<ApiOperation>>(this.chemin('operations'), corps);
+      this.digits.set('');
+      this.cart.set([]);
+      this.prodSearchQuery.set('');
+      await this.rafraichir();
+
+      if (this.activeView() === 'caisse') {
+        this.switchView('fil');
+        this.openReceipt(versOperation(reponse.data));
+        this.scrollTop();
+      } else {
+        this.triggerToast('Opération enregistrée');
+      }
+    } catch (erreur) {
+      this.triggerToast(messageErreur(erreur));
+    } finally {
+      this.envoiEnCours.set(false);
     }
   }
 
@@ -696,7 +516,8 @@ export class BoutikStore {
     }, 3200);
   }
 
-  // Client CRUD
+  // ------------------------------------------------------------------ Clients
+
   openAddClientModal(): void {
     this.addClientModalOpen.set(true);
   }
@@ -705,32 +526,49 @@ export class BoutikStore {
     this.addClientModalOpen.set(false);
   }
 
-  addClient(input: {
+  /** Ajoute un client. Une dette ou un avoir de départ est enregistré comme une opération. */
+  async addClient(input: {
     name: string;
     phone: string;
     note: string;
     balanceType: 'debt' | 'avoir';
     amount: number;
-  }): void {
-    const cleanName = input.name.trim();
-    if (!cleanName) return;
-    const safeAmount = Math.max(0, Math.round(input.amount || 0));
-    const newClient: Client = {
-      id: `cl-${Date.now()}`,
-      name: cleanName,
-      phone: input.phone.trim() || '77 000 00 00',
-      note: input.note.trim() || 'Ajouté aujourd’hui',
-      debt: input.balanceType === 'debt' ? safeAmount : 0,
-      avoir: input.balanceType === 'avoir' ? safeAmount : 0,
-    };
-    this.clients.update((cls) => [newClient, ...cls]);
-    if (this.caisseMode() !== 'sale') {
-      this.selectedSub.set(newClient.name);
+  }): Promise<void> {
+    const nom = input.name.trim();
+    if (!nom) return;
+
+    try {
+      const reponse = await this.api.post<Donnees<ApiClient>>(this.chemin('clients'), {
+        id: ulid(),
+        nom,
+        telephone: input.phone.trim() || null,
+        note: input.note.trim() || null,
+      });
+
+      const montant = Math.max(0, Math.round(input.amount || 0));
+      if (montant > 0) {
+        await this.api.post(this.chemin('operations'), {
+          id: ulid(),
+          type: input.balanceType === 'debt' ? 'vente_credit' : 'depot_avoir',
+          montant,
+          client_id: reponse.data.id,
+          ...(input.balanceType === 'avoir' ? { moyen_paiement: 'especes' } : {}),
+        });
+      }
+
+      await this.rafraichir();
+      if (this.caisseMode() !== 'sale') {
+        this.selectedSub.set(reponse.data.id);
+      }
+      this.closeAddClientModal();
+      this.triggerToast('Client ajouté');
+    } catch (erreur) {
+      this.triggerToast(messageErreur(erreur));
     }
-    this.closeAddClientModal();
   }
 
-  // Product CRUD
+  // ------------------------------------------------------------------ Produits
+
   openAddProductModal(): void {
     this.addProductModalOpen.set(true);
   }
@@ -739,19 +577,41 @@ export class BoutikStore {
     this.addProductModalOpen.set(false);
   }
 
-  addProduct(input: { name: string; price: number; qty: number; img: string }): void {
-    const cleanName = input.name.trim();
-    if (!cleanName) return;
-    const newProd: Product = {
-      id: `pr-${Date.now()}`,
-      name: cleanName,
-      price: Math.max(0, Math.round(input.price || 0)),
-      qty: Math.max(0, Math.round(input.qty || 0)),
-      soldCount: 0,
-      img: input.img || IMG_KARITE,
-    };
-    this.products.update((prods) => [newProd, ...prods]);
-    this.closeAddProductModal();
+  /** Ajoute un produit avec son stock de départ, puis envoie la photo choisie. */
+  async addProduct(input: { name: string; price: number; qty: number; img: string }): Promise<void> {
+    const nom = input.name.trim();
+    if (!nom) return;
+
+    try {
+      const reponse = await this.api.post<Donnees<ApiProduit>>(this.chemin('produits'), {
+        id: ulid(),
+        nom,
+        prix: Math.max(0, Math.round(input.price || 0)),
+        quantite_initiale: Math.max(0, Math.round(input.qty || 0)),
+      });
+
+      if (input.img) {
+        await this.envoyerPhoto(reponse.data.id, input.img);
+      }
+
+      await this.rafraichir();
+      this.closeAddProductModal();
+      this.triggerToast('Produit ajouté');
+    } catch (erreur) {
+      this.triggerToast(messageErreur(erreur));
+    }
+  }
+
+  /** La photo est facultative : un échec n'empêche pas l'ajout du produit. */
+  private async envoyerPhoto(produitId: string, adresseImage: string): Promise<void> {
+    try {
+      const image = await (await fetch(adresseImage)).blob();
+      const formulaire = new FormData();
+      formulaire.append('image', image, 'photo.jpg');
+      await this.api.post(this.chemin(`produits/${produitId}/photo`), formulaire);
+    } catch {
+      this.triggerToast('Produit ajouté sans photo : l’image n’a pas pu être envoyée.');
+    }
   }
 
   openProductDetail(productId: string): void {
@@ -762,19 +622,33 @@ export class BoutikStore {
     this.activeProductId.set(null);
   }
 
-  adjustProductQty(productId: string, delta: number): void {
-    this.products.update((prods) =>
-      prods.map((p) =>
-        p.id === productId ? { ...p, qty: Math.max(0, p.qty + delta) } : p,
-      ),
-    );
+  /** +1 = réassort, −1 = correction. */
+  async adjustProductQty(productId: string, delta: number): Promise<void> {
+    try {
+      const reponse = await this.api.post<{ produit: ApiProduit }>(this.chemin(`produits/${productId}/mouvements`), {
+        id: ulid(),
+        quantite: delta,
+        motif: delta > 0 ? 'reassort' : 'correction',
+      });
+      this.remplacerProduit(versProduit(reponse.produit));
+    } catch (erreur) {
+      this.triggerToast(messageErreur(erreur));
+    }
   }
 
-  updateProductPrice(productId: string, price: number): void {
-    const safePrice = Math.max(0, Math.round(price || 0));
-    this.products.update((prods) =>
-      prods.map((p) => (p.id === productId ? { ...p, price: safePrice } : p)),
-    );
+  async updateProductPrice(productId: string, price: number): Promise<void> {
+    try {
+      const reponse = await this.api.patch<Donnees<ApiProduit>>(this.chemin(`produits/${productId}`), {
+        prix: Math.max(0, Math.round(price || 0)),
+      });
+      this.remplacerProduit(versProduit(reponse.data));
+    } catch (erreur) {
+      this.triggerToast(messageErreur(erreur));
+    }
+  }
+
+  private remplacerProduit(produit: Product): void {
+    this.products.update((prods) => prods.map((p) => (p.id === produit.id ? produit : p)));
   }
 
   sellProductFromDetail(productId: string): void {
@@ -782,15 +656,12 @@ export class BoutikStore {
     this.cart.set([]);
     this.addToCart(productId);
     this.closeProductDetail();
-    if (this.isCompactViewport()) {
-      this.switchView('caisse');
-    } else {
-      this.switchView('accueil');
-    }
+    this.switchView(this.isCompactViewport() ? 'caisse' : 'accueil');
     this.scrollTop();
   }
 
-  // Receipt modal
+  // ------------------------------------------------------------------ Reçus
+
   openReceipt(op: Operation): void {
     this.activeReceiptOp.set(op);
   }
@@ -802,5 +673,15 @@ export class BoutikStore {
 
   closeReceipt(): void {
     this.activeReceiptOp.set(null);
+  }
+
+  private lireTheme(): ThemeId {
+    if (!this.isBrowser) return 'kola';
+    try {
+      const enregistre = localStorage.getItem(CLE_THEME);
+      return THEME_OPTIONS.find((t) => t.id === enregistre)?.id ?? 'kola';
+    } catch {
+      return 'kola';
+    }
   }
 }

@@ -73,19 +73,19 @@ const KEYPAD_KEYS: readonly string[] = [
 
       <!-- Sub-choices (payment method or client) -->
       <div class="flex flex-nowrap sm:flex-wrap overflow-x-auto sm:overflow-visible no-scrollbar gap-2 lg:gap-1.5 -mx-1 px-1 pb-0.5 sm:pb-0">
-        @for (ch of store.subChoices(); track ch) {
+        @for (ch of store.subChoices(); track ch.value) {
           <button
             type="button"
             class="h-10 sm:h-9 px-3 sm:px-2.5 rounded-lg border-2 lg:border-[1.5px] font-bold text-[13px] lg:text-xs transition-colors whitespace-nowrap shrink-0"
-            [class.bg-[var(--secondary-soft)]]="store.selectedSub() === ch"
-            [class.border-[var(--secondary)]]="store.selectedSub() === ch"
-            [class.text-[var(--secondary-dark)]]="store.selectedSub() === ch"
-            [class.bg-[var(--surface)]]="store.selectedSub() !== ch"
-            [class.border-[var(--border)]]="store.selectedSub() !== ch"
-            [class.text-[var(--ink)]]="store.selectedSub() !== ch"
-            (click)="store.setSelectedSub(ch)"
+            [class.bg-[var(--secondary-soft)]]="store.selectedSub() === ch.value"
+            [class.border-[var(--secondary)]]="store.selectedSub() === ch.value"
+            [class.text-[var(--secondary-dark)]]="store.selectedSub() === ch.value"
+            [class.bg-[var(--surface)]]="store.selectedSub() !== ch.value"
+            [class.border-[var(--border)]]="store.selectedSub() !== ch.value"
+            [class.text-[var(--ink)]]="store.selectedSub() !== ch.value"
+            (click)="store.setSelectedSub(ch.value)"
           >
-            {{ ch }}
+            {{ ch.label }}
           </button>
         }
       </div>

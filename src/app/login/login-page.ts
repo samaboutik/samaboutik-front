@@ -232,25 +232,18 @@ export class LoginPage {
       this.error.set('Remplissez les deux champs pour vous connecter.');
       return;
     }
-    if (this.role() === 'admin') {
-      if (this.auth.loginAdmin(id, pwd, remember)) {
-        this.router.navigateByUrl('/admin');
-      } else {
-        this.error.set('Identifiant ou mot de passe administrateur incorrect.');
-      }
-      return;
-    }
     this.busy.set(true);
     this.error.set(null);
-    const result = await this.auth.login(id, pwd, remember);
+    const resultat = await this.auth.connecter(id, pwd, remember);
     this.busy.set(false);
-    if (result === 'ok') {
-      this.router.navigateByUrl('/app');
-    } else if (result === 'bad-phone') {
-      this.error.set('Ce numéro ne correspond à aucune boutique sur cet appareil.');
-    } else {
-      this.error.set('Code secret incorrect. Vérifiez-le ou utilisez « Mot de passe oublié ? ».');
+
+    if (!resultat.ok) {
+      this.error.set(resultat.message);
+      return;
     }
+
+    // Chaque compte va vers son espace, quel que soit l'onglet choisi.
+    void this.router.navigateByUrl(resultat.role === 'super_admin' ? '/admin' : '/app');
   }
 
   openHelp(mode: HelpMode): void {

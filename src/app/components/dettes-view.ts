@@ -51,7 +51,7 @@ import { DebtCard } from './debt-card';
           @for (client of store.clients(); track client.id) {
             <app-debt-card
               [client]="client"
-              (action)="store.prepareClientAction($event.clientName, $event.mode)"
+              (action)="store.prepareClientAction($event.clientId, $event.mode)"
             />
           } @empty {
             <div class="lg:col-span-2 bg-[var(--surface)] border-2 border-[var(--border)] rounded-xl py-10 text-center text-sm text-[var(--ink-muted)]">

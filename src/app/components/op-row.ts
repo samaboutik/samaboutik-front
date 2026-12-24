@@ -23,6 +23,8 @@ import { Operation, formatFcfa } from '../models';
         [class.text-[var(--red)]]="op().type === 'credit'"
         [class.bg-[var(--secondary-soft)]]="op().type === 'pay'"
         [class.text-[var(--secondary-dark)]]="op().type === 'pay'"
+        [class.bg-[var(--bg)]]="op().type === 'cancel'"
+        [class.text-[var(--ink-muted)]]="op().type === 'cancel'"
         aria-hidden="true"
       >
         @switch (op().type) {
@@ -65,7 +67,7 @@ export class OpRow {
 
   readonly formattedAmount = computed(() => {
     const o = this.op();
-    const sign = o.type === 'credit' ? '− ' : '+ ';
+    const sign = o.type === 'credit' ? '− ' : o.type === 'cancel' ? '↺ ' : '+ ';
     return `${sign}${formatFcfa(o.amount)}`;
   });
 }

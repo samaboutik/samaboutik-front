@@ -1,4 +1,4 @@
-export type OperationType = 'sale' | 'credit' | 'pay';
+export type OperationType = 'sale' | 'credit' | 'pay' | 'cancel';
 
 export interface Operation {
   id: string;
@@ -9,6 +9,10 @@ export interface Operation {
   title: string;
   sub: string;
   amount: number;
+  /** Numéro du reçu donné par le serveur (ex. SB-204) */
+  numeroRecu?: string;
+  /** Vrai si l'opération a été annulée depuis */
+  annulee?: boolean;
 }
 
 export interface Client {
