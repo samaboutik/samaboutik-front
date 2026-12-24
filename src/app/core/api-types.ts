@@ -25,6 +25,8 @@ export interface ApiUtilisateur {
   telephone: string | null;
   email: string | null;
   role_plateforme: RolePlateforme;
+  /** Le compte utilise un code provisoire à remplacer avant de continuer */
+  doit_changer_code?: boolean;
   boutiques?: ApiBoutique[];
 }
 

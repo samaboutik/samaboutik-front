@@ -3,6 +3,7 @@ import { ChangeDetectionStrategy, Component, PLATFORM_ID, inject, signal } from 
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { AuthService } from '../auth';
+import { RolePlateforme } from '../core/api-types';
 import { BrandLogo } from '../components/brand-logo';
 import { whatsAppUrl } from '../contact';
 import { BoutikStore } from '../store';
@@ -58,6 +59,7 @@ type HelpMode = 'reset' | 'create';
               </p>
             </div>
 
+            @if (!choixCode()) {
             <div class="grid grid-cols-2 gap-1.5 bg-[#F3EFE6] border border-[var(--border)] rounded-[16px] p-1" role="group" aria-label="Type de compte">
               @for (r of roles; track r.id) {
                 <button
@@ -131,6 +133,29 @@ type HelpMode = 'reset' | 'create';
                 {{ busy() ? 'Connexion…' : 'Se connecter' }}
               </button>
             </form>
+            } @else {
+              <form [formGroup]="codeForm" (ngSubmit)="choisirCode()" class="flex flex-col gap-4" novalidate>
+                <div class="bg-[var(--secondary-soft)] text-[var(--primary)] rounded-[12px] px-3.5 py-3 text-sm font-semibold">
+                  Bienvenue ! Choisissez votre code secret (4 à 6 chiffres) pour remplacer le code provisoire.
+                </div>
+                <div>
+                  <label for="nouveauCode" class="block text-xs font-bold mb-1.5">Nouveau code secret</label>
+                  <input id="nouveauCode" type="password" inputmode="numeric" autocomplete="new-password" formControlName="nouveau" placeholder="••••" class="w-full px-3.5 py-3 rounded-[12px] border border-[var(--border)] bg-[var(--bg)] text-sm font-medium tabular focus:outline-none focus:border-[var(--primary)]" />
+                </div>
+                <div>
+                  <label for="confirmationCode" class="block text-xs font-bold mb-1.5">Confirmer le code</label>
+                  <input id="confirmationCode" type="password" inputmode="numeric" autocomplete="new-password" formControlName="confirmation" placeholder="••••" class="w-full px-3.5 py-3 rounded-[12px] border border-[var(--border)] bg-[var(--bg)] text-sm font-medium tabular focus:outline-none focus:border-[var(--primary)]" />
+                </div>
+                @if (error()) {
+                  <div class="bg-[var(--red-bg)] border border-[#FECACA] text-[#991B1B] rounded-[12px] px-3.5 py-2.5 text-xs font-semibold" role="alert">
+                    {{ error() }}
+                  </div>
+                }
+                <button type="submit" class="w-full py-3.5 rounded-[12px] bg-[var(--primary)] hover:bg-[var(--primary-dark)] text-white font-bold text-sm transition-colors disabled:opacity-60" [disabled]="busy()">
+                  {{ busy() ? 'Enregistrement…' : 'Enregistrer mon code et continuer' }}
+                </button>
+              </form>
+            }
 
             <div class="pt-4 border-t border-[var(--border)] text-center text-xs text-[var(--ink-muted)]">
               Pas encore de compte SamaBoutik ?
@@ -216,6 +241,14 @@ export class LoginPage {
     remember: new FormControl(true, { nonNullable: true }),
   });
 
+  /** Code provisoire tapé à la connexion, gardé le temps de choisir le code définitif. */
+  readonly choixCode = signal<{ codeProvisoire: string; role: RolePlateforme } | null>(null);
+
+  readonly codeForm = new FormGroup({
+    nouveau: new FormControl('', { nonNullable: true }),
+    confirmation: new FormControl('', { nonNullable: true }),
+  });
+
   readonly helpForm = new FormGroup({
     phone: new FormControl('', { nonNullable: true, validators: [Validators.required, Validators.pattern(/^[\d\s+]{8,}$/)] }),
   });
@@ -242,8 +275,41 @@ export class LoginPage {
       return;
     }
 
-    // Chaque compte va vers son espace, quel que soit l'onglet choisi.
-    void this.router.navigateByUrl(resultat.role === 'super_admin' ? '/admin' : '/app');
+    if (resultat.doitChangerCode) {
+      this.choixCode.set({ codeProvisoire: pwd, role: resultat.role });
+      this.form.patchValue({ pwd: '' });
+      return;
+    }
+
+    this.allerVersSonEspace(resultat.role);
+  }
+
+  async choisirCode(): Promise<void> {
+    const choix = this.choixCode();
+    const { nouveau, confirmation } = this.codeForm.getRawValue();
+    if (choix === null) return;
+    if (nouveau !== confirmation) {
+      this.error.set('Les deux codes ne sont pas identiques.');
+      return;
+    }
+
+    this.busy.set(true);
+    this.error.set(null);
+    const erreur = await this.auth.changerCode(choix.codeProvisoire, nouveau);
+    this.busy.set(false);
+
+    if (erreur !== null) {
+      this.error.set(erreur);
+      return;
+    }
+
+    this.choixCode.set(null);
+    this.allerVersSonEspace(choix.role);
+  }
+
+  /** Chaque compte va vers son espace, quel que soit l'onglet choisi. */
+  private allerVersSonEspace(role: RolePlateforme): void {
+    void this.router.navigateByUrl(role === 'super_admin' ? '/admin' : '/app');
   }
 
   openHelp(mode: HelpMode): void {

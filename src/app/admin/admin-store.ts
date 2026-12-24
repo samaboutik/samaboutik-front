@@ -1,5 +1,6 @@
-import { isPlatformBrowser } from '@angular/common';
-import { Injectable, PLATFORM_ID, computed, effect, inject, signal } from '@angular/core';
+import { Injectable, computed, inject, signal } from '@angular/core';
+import { ApiService } from '../core/api';
+import { messageErreur } from '../core/erreurs';
 import { OffersStore } from '../offers';
 
 /** Identifiant d'une offre du catalogue (voir OffersStore) */
@@ -7,10 +8,10 @@ export type PlanId = string;
 export type ShopStatus = 'actif' | 'essai' | 'suspendu';
 export type StatusFilter = 'all' | ShopStatus;
 export type AdminTab = 'overview' | 'boutiques' | 'demandes' | 'offres' | 'abonnements' | 'parametres';
-export type PaymentChannel = 'Wave' | 'Orange Money';
+export type EtatAdmin = 'vide' | 'chargement' | 'pret' | 'erreur';
 
 export interface AdminShop {
-  id: string;
+  id: number;
   name: string;
   city: string;
   manager: string;
@@ -18,13 +19,12 @@ export interface AdminShop {
   plan: PlanId;
   products: number;
   cashToday: number;
-  salesToday: number;
   lastSync: string;
   status: ShopStatus;
 }
 
 export interface ShopRequest {
-  id: string;
+  id: number;
   name: string;
   city: string;
   manager: string;
@@ -33,10 +33,11 @@ export interface ShopRequest {
 }
 
 export interface SubscriptionPayment {
+  id: number;
   ref: string;
   shopName: string;
-  plan: PlanId;
-  channel: PaymentChannel;
+  offerName: string;
+  channel: string;
   amount: number;
   paid: boolean;
 }
@@ -47,11 +48,66 @@ export interface PlatformSettings {
   orangeMoneyNumber: string;
 }
 
-interface AdminPersisted {
-  shops: AdminShop[];
-  requests: ShopRequest[];
-  payments: SubscriptionPayment[];
-  settings: PlatformSettings;
+/** Code provisoire à transmettre au gérant d'une boutique qui vient d'être créée. */
+export interface CodeAAnnoncer {
+  boutique: string;
+  telephone: string;
+  code: string;
+}
+
+interface ApiAdminBoutique {
+  id: number;
+  nom: string;
+  ville: string;
+  nom_patron: string;
+  telephone: string;
+  statut: 'active' | 'essai' | 'suspendue';
+  offre?: { id: number; nom: string; prix_mensuel: number };
+  gerant: { nom: string; telephone: string } | null;
+  nombre_produits?: number;
+  caisse_du_jour: number;
+  derniere_synchro: string | null;
+}
+
+interface ApiDemande {
+  id: number;
+  nom_boutique: string;
+  ville: string;
+  nom_gerant: string | null;
+  whatsapp: string;
+  offre?: { id: number; nom: string } | null;
+}
+
+interface ApiPaiement {
+  id: number;
+  reference: string;
+  boutique?: { id: number; nom: string; ville: string };
+  offre: string | null;
+  montant: number;
+  canal: 'wave' | 'orange_money' | 'especes';
+  statut: 'en_attente' | 'paye' | 'echoue';
+}
+
+interface ApiParametres {
+  nom_admin: string;
+  numero_wave: string | null;
+  numero_orange_money: string | null;
+}
+
+interface ApiChiffres {
+  boutiques_actives: number;
+  boutiques_inscrites: number;
+  revenus_mensuels: number;
+  taux_encaissement: number;
+  volume_du_jour: number;
+  ventes_du_jour: number;
+  demandes_en_attente: number;
+  repartition_offres: { offre_id: number; nom: string; prix_mensuel: number; boutiques: number; pourcentage: number }[];
+}
+
+interface ApiCreation {
+  data: ApiAdminBoutique;
+  code_provisoire: string | null;
 }
 
 export const STATUS_LABELS: Record<ShopStatus, string> = {
@@ -69,53 +125,58 @@ export const TAB_TITLES: Record<AdminTab, string> = {
   parametres: 'Paramètres plateforme',
 };
 
-const STORAGE_KEY = 'samaboutik_admin_v1';
-
-const SEED_SHOPS: AdminShop[] = [
-  { id: 'b1', name: 'Awa Beauté', city: 'Diourbel', manager: 'Awa Fall', phone: '77 450 12 88', plan: 'boutique', products: 42, cashToday: 68500, salesToday: 14, lastSync: 'Il y a 4 min', status: 'actif' },
-  { id: 'b2', name: 'Chez Mamadou', city: 'Dakar • Médina', manager: 'Mamadou Sarr', phone: '77 812 34 90', plan: 'multi', products: 138, cashToday: 214000, salesToday: 38, lastSync: 'En ligne', status: 'actif' },
-  { id: 'b3', name: 'Keur Fatou Cosmétiques', city: 'Thiès', manager: 'Fatou Ndiaye', phone: '78 205 14 33', plan: 'boutique', products: 65, cashToday: 89000, salesToday: 15, lastSync: 'Il y a 18 min', status: 'actif' },
-  { id: 'b4', name: 'Alimentation Touba', city: 'Touba', manager: 'Serigne Mbaye', phone: '76 310 55 12', plan: 'boutique', products: 94, cashToday: 47000, salesToday: 7, lastSync: 'Hors-ligne (2 h)', status: 'actif' },
-  { id: 'b5', name: 'Boutique Mariama', city: 'Saint-Louis', manager: 'Mariama Ba', phone: '77 640 99 01', plan: 'decouverte', products: 19, cashToday: 0, salesToday: 0, lastSync: 'Hier', status: 'essai' },
-  { id: 'b6', name: 'Ets Diop & Fils', city: 'Kaolack', manager: 'Ibrahima Diop', phone: '77 198 44 20', plan: 'boutique', products: 53, cashToday: 0, salesToday: 0, lastSync: 'Il y a 6 j', status: 'suspendu' },
-];
-
-const SEED_REQUESTS: ShopRequest[] = [
-  { id: 'd1', name: 'Ndeye Senteurs', city: 'Rufisque', manager: 'Ndeye Gueye', phone: '77 321 44 10', plan: 'boutique' },
-  { id: 'd2', name: 'Quincaillerie Ba', city: 'Mbour', manager: 'Ousmane Ba', phone: '78 490 12 77', plan: 'multi' },
-  { id: 'd3', name: 'Salon Aminata', city: 'Ziguinchor', manager: 'Aminata Diallo', phone: '77 905 63 21', plan: 'decouverte' },
-];
-
-const SEED_PAYMENTS: SubscriptionPayment[] = [
-  { ref: '#PAY-904', shopName: 'Awa Beauté • Diourbel', plan: 'boutique', channel: 'Wave', amount: 5000, paid: true },
-  { ref: '#PAY-903', shopName: 'Chez Mamadou • Dakar', plan: 'multi', channel: 'Orange Money', amount: 12000, paid: true },
-  { ref: '#PAY-902', shopName: 'Keur Fatou Cosmétiques • Thiès', plan: 'boutique', channel: 'Wave', amount: 5000, paid: false },
-];
-
-const SEED_SETTINGS: PlatformSettings = {
-  adminName: 'Cheikh Ndiaye',
-  waveNumber: '77 000 00 00',
-  orangeMoneyNumber: '77 111 22 33',
-};
-
+const STATUTS: Record<ApiAdminBoutique['statut'], ShopStatus> = { active: 'actif', essai: 'essai', suspendue: 'suspendu' };
+const CANAUX: Record<ApiPaiement['canal'], string> = { wave: 'Wave', orange_money: 'Orange Money', especes: 'Espèces' };
 const SHARE_COLORS = ['var(--primary)', 'var(--green)', 'var(--amber)', 'var(--secondary)', 'var(--red)', 'var(--ink-muted)'];
 
-/** Données du backoffice, gardées dans ce navigateur en attendant un serveur. */
+/** « Il y a 4 min », « Il y a 2 h », « Hier »… */
+function depuis(iso: string | null): string {
+  if (iso === null) return 'Jamais';
+  const minutes = Math.round((Date.now() - new Date(iso).getTime()) / 60000);
+  if (minutes < 2) return 'À l’instant';
+  if (minutes < 60) return `Il y a ${minutes} min`;
+  const heures = Math.round(minutes / 60);
+  if (heures < 24) return `Il y a ${heures} h`;
+  const jours = Math.round(heures / 24);
+  return jours === 1 ? 'Hier' : `Il y a ${jours} j`;
+}
+
+function versBoutique(b: ApiAdminBoutique): AdminShop {
+  return {
+    id: b.id,
+    name: b.nom,
+    city: b.ville,
+    manager: b.gerant?.nom ?? b.nom_patron,
+    phone: b.gerant?.telephone ?? b.telephone,
+    plan: b.offre ? String(b.offre.id) : '',
+    products: b.nombre_produits ?? 0,
+    cashToday: b.caisse_du_jour,
+    lastSync: depuis(b.derniere_synchro),
+    status: STATUTS[b.statut],
+  };
+}
+
+/** Données du backoffice Super Admin, lues et modifiées par l'API. */
 @Injectable({ providedIn: 'root' })
 export class AdminStore {
-  private readonly isBrowser = isPlatformBrowser(inject(PLATFORM_ID));
+  private readonly api = inject(ApiService);
   readonly offers = inject(OffersStore);
   private toastTimer: ReturnType<typeof setTimeout> | null = null;
 
-  readonly shops = signal<AdminShop[]>(SEED_SHOPS.map((s) => ({ ...s })));
-  readonly requests = signal<ShopRequest[]>(SEED_REQUESTS.map((r) => ({ ...r })));
-  readonly payments = signal<SubscriptionPayment[]>(SEED_PAYMENTS.map((p) => ({ ...p })));
-  readonly settings = signal<PlatformSettings>({ ...SEED_SETTINGS });
+  readonly shops = signal<AdminShop[]>([]);
+  readonly requests = signal<ShopRequest[]>([]);
+  readonly payments = signal<SubscriptionPayment[]>([]);
+  readonly settings = signal<PlatformSettings>({ adminName: '', waveNumber: '', orangeMoneyNumber: '' });
+  private readonly chiffres = signal<ApiChiffres | null>(null);
+
+  readonly etat = signal<EtatAdmin>('vide');
+  readonly erreurChargement = signal<string | null>(null);
+  readonly codeAAnnoncer = signal<CodeAAnnoncer | null>(null);
 
   readonly tab = signal<AdminTab>('overview');
   readonly statusFilter = signal<StatusFilter>('all');
   readonly search = signal('');
-  readonly detailShopId = signal<string | null>(null);
+  readonly detailShopId = signal<number | null>(null);
   readonly addShopOpen = signal(false);
   readonly toast = signal<string | null>(null);
 
@@ -129,37 +190,21 @@ export class AdminStore {
     );
   });
 
-  readonly activeCount = computed(() => this.shops().filter((s) => s.status === 'actif').length);
-
+  readonly activeCount = computed(() => this.chiffres()?.boutiques_actives ?? 0);
   /** Revenu mensuel récurrent : boutiques actives sur une offre payante */
-  readonly mrr = computed(() =>
-    this.shops()
-      .filter((s) => s.status === 'actif')
-      .reduce((sum, s) => sum + this.planPrice(s.plan), 0),
+  readonly mrr = computed(() => this.chiffres()?.revenus_mensuels ?? 0);
+  readonly paidRatio = computed(() => this.chiffres()?.taux_encaissement ?? 0);
+  readonly volumeToday = computed(() => this.chiffres()?.volume_du_jour ?? 0);
+  readonly salesToday = computed(() => this.chiffres()?.ventes_du_jour ?? 0);
+
+  readonly planShare = computed(() =>
+    (this.chiffres()?.repartition_offres ?? []).map((r, i) => ({
+      plan: String(r.offre_id),
+      label: `${r.nom} (${this.offers.priceLabel(String(r.offre_id))})`,
+      pct: r.pourcentage,
+      color: SHARE_COLORS[i % SHARE_COLORS.length],
+    })),
   );
-
-  readonly paidRatio = computed(() => {
-    const all = this.payments();
-    const total = all.reduce((sum, p) => sum + p.amount, 0);
-    const paid = all.filter((p) => p.paid).reduce((sum, p) => sum + p.amount, 0);
-    return total ? Math.round((paid / total) * 100) : 0;
-  });
-
-  readonly volumeToday = computed(() => this.shops().reduce((sum, s) => sum + s.cashToday, 0));
-  readonly salesToday = computed(() => this.shops().reduce((sum, s) => sum + s.salesToday, 0));
-
-  readonly planShare = computed(() => {
-    const shops = this.shops();
-    const total = shops.length || 1;
-    return [...this.offers.sorted()]
-      .reverse()
-      .map((o, i) => ({
-        plan: o.id,
-        label: `${o.name} (${this.offers.priceLabel(o.id)})`,
-        pct: Math.round((shops.filter((s) => s.plan === o.id).length / total) * 100),
-        color: SHARE_COLORS[i % SHARE_COLORS.length],
-      }));
-  });
 
   /** Nombre de boutiques abonnées à chaque offre */
   readonly shopsPerOffer = computed(() => {
@@ -170,39 +215,71 @@ export class AdminStore {
 
   readonly detailShop = computed(() => {
     const id = this.detailShopId();
-    return id ? (this.shops().find((s) => s.id === id) ?? null) : null;
+    return id === null ? null : (this.shops().find((s) => s.id === id) ?? null);
   });
 
-  constructor() {
-    if (!this.isBrowser) return;
-    this.hydrate();
-    effect(() => {
-      const payload: AdminPersisted = {
-        shops: this.shops(),
-        requests: this.requests(),
-        payments: this.payments(),
-        settings: this.settings(),
-      };
-      try {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
-      } catch {
-        // Stockage plein ou bloqué : les changements restent pour cette visite
-      }
-    });
+  /** Charge toutes les données du backoffice. */
+  async charger(): Promise<void> {
+    if (this.etat() !== 'pret') this.etat.set('chargement');
+    this.erreurChargement.set(null);
+    try {
+      await Promise.all([this.chargerChiffres(), this.chargerBoutiques(), this.chargerDemandes(), this.chargerPaiements(), this.chargerParametres(), this.offers.chargerAdmin()]);
+      this.etat.set('pret');
+    } catch (erreur) {
+      this.erreurChargement.set(messageErreur(erreur));
+      this.etat.set('erreur');
+    }
   }
 
-  private hydrate(): void {
-    try {
-      const raw = localStorage.getItem(STORAGE_KEY);
-      if (!raw) return;
-      const parsed = JSON.parse(raw) as Partial<AdminPersisted>;
-      if (Array.isArray(parsed.shops)) this.shops.set(parsed.shops);
-      if (Array.isArray(parsed.requests)) this.requests.set(parsed.requests);
-      if (Array.isArray(parsed.payments)) this.payments.set(parsed.payments);
-      if (parsed.settings) this.settings.set({ ...SEED_SETTINGS, ...parsed.settings });
-    } catch {
-      // Données illisibles : on garde la démo
-    }
+  /** Vide les données (déconnexion). */
+  reinitialiser(): void {
+    this.shops.set([]);
+    this.requests.set([]);
+    this.payments.set([]);
+    this.chiffres.set(null);
+    this.settings.set({ adminName: '', waveNumber: '', orangeMoneyNumber: '' });
+    this.codeAAnnoncer.set(null);
+    this.detailShopId.set(null);
+    this.addShopOpen.set(false);
+    this.etat.set('vide');
+  }
+
+  private async chargerChiffres(): Promise<void> {
+    this.chiffres.set((await this.api.get<{ data: ApiChiffres }>('admin/tableau-de-bord')).data);
+  }
+
+  private async chargerBoutiques(): Promise<void> {
+    this.shops.set((await this.api.get<{ data: ApiAdminBoutique[] }>('admin/boutiques')).data.map(versBoutique));
+  }
+
+  private async chargerDemandes(): Promise<void> {
+    const demandes = (await this.api.get<{ data: ApiDemande[] }>('admin/demandes')).data;
+    this.requests.set(demandes.map((d) => ({
+      id: d.id,
+      name: d.nom_boutique,
+      city: d.ville,
+      manager: d.nom_gerant ?? '—',
+      phone: d.whatsapp,
+      plan: d.offre ? String(d.offre.id) : '',
+    })));
+  }
+
+  private async chargerPaiements(): Promise<void> {
+    const paiements = (await this.api.get<{ data: ApiPaiement[] }>('admin/paiements')).data;
+    this.payments.set(paiements.map((p) => ({
+      id: p.id,
+      ref: p.reference,
+      shopName: p.boutique ? `${p.boutique.nom} • ${p.boutique.ville}` : '—',
+      offerName: p.offre ?? '—',
+      channel: CANAUX[p.canal],
+      amount: p.montant,
+      paid: p.statut === 'paye',
+    })));
+  }
+
+  private async chargerParametres(): Promise<void> {
+    const p = (await this.api.get<{ data: ApiParametres }>('admin/parametres')).data;
+    this.settings.set({ adminName: p.nom_admin, waveNumber: p.numero_wave ?? '', orangeMoneyNumber: p.numero_orange_money ?? '' });
   }
 
   planPrice(plan: PlanId): number {
@@ -221,7 +298,7 @@ export class AdminStore {
     this.tab.set(tab);
   }
 
-  openShop(id: string): void {
+  openShop(id: number): void {
     this.detailShopId.set(id);
   }
 
@@ -229,73 +306,112 @@ export class AdminStore {
     this.detailShopId.set(null);
   }
 
-  setPlan(id: string, plan: PlanId): void {
-    const shop = this.shops().find((s) => s.id === id);
-    this.shops.update((list) => list.map((s) => (s.id === id ? { ...s, plan } : s)));
-    this.closeShop();
-    if (shop) this.notify(`Offre mise à jour pour ${shop.name}`);
+  async setPlan(id: number, plan: PlanId): Promise<void> {
+    await this.modifierBoutique(id, { offre_id: Number(plan) }, (nom) => `Offre mise à jour pour ${nom}`);
   }
 
-  toggleSuspended(id: string): void {
+  async toggleSuspended(id: number): Promise<void> {
     const shop = this.shops().find((s) => s.id === id);
     if (!shop) return;
-    const status: ShopStatus = shop.status === 'suspendu' ? 'actif' : 'suspendu';
-    this.shops.update((list) => list.map((s) => (s.id === id ? { ...s, status } : s)));
-    this.closeShop();
-    this.notify(`${shop.name} : ${status === 'suspendu' ? 'accès suspendu' : 'accès réactivé'}`);
+    const suspendre = shop.status !== 'suspendu';
+    await this.modifierBoutique(id, { statut: suspendre ? 'suspendue' : 'active' }, (nom) =>
+      `${nom} : ${suspendre ? 'accès suspendu' : 'accès réactivé'}`,
+    );
   }
 
-  addShop(input: { name: string; city: string; manager: string; phone: string; plan: PlanId }): void {
-    const shop: AdminShop = {
-      id: `b-${Date.now()}`,
-      ...input,
-      products: 0,
-      cashToday: 0,
-      salesToday: 0,
-      lastSync: 'À l’instant',
-      status: 'actif',
-    };
-    this.shops.update((list) => [shop, ...list]);
-    this.addShopOpen.set(false);
-    this.notify(`Boutique « ${shop.name} » créée et activée`);
+  private async modifierBoutique(id: number, corps: object, message: (nom: string) => string): Promise<void> {
+    try {
+      const reponse = await this.api.patch<{ data: ApiAdminBoutique }>(`admin/boutiques/${id}`, corps);
+      const boutique = versBoutique(reponse.data);
+      this.shops.update((liste) => liste.map((s) => (s.id === id ? { ...boutique, cashToday: s.cashToday } : s)));
+      this.closeShop();
+      this.notify(message(boutique.name));
+      await this.chargerChiffres();
+    } catch (erreur) {
+      this.notify(messageErreur(erreur));
+    }
   }
 
-  approveRequest(id: string): void {
-    const req = this.requests().find((r) => r.id === id);
-    if (!req) return;
-    this.requests.update((list) => list.filter((r) => r.id !== id));
-    this.shops.update((list) => [
-      {
-        id: `b-${Date.now()}`,
-        name: req.name,
-        city: req.city,
-        manager: req.manager,
-        phone: req.phone,
-        plan: req.plan,
-        products: 0,
-        cashToday: 0,
-        salesToday: 0,
-        lastSync: 'À l’instant',
-        status: 'essai',
-      },
-      ...list,
-    ]);
-    this.notify(`${req.name} activée en essai`);
+  async addShop(input: { name: string; city: string; manager: string; phone: string; plan: PlanId }): Promise<void> {
+    try {
+      const reponse = await this.api.post<ApiCreation>('admin/boutiques', {
+        nom: input.name,
+        ville: input.city,
+        nom_gerant: input.manager,
+        telephone: input.phone,
+        offre_id: Number(input.plan),
+      });
+      this.addShopOpen.set(false);
+      this.annoncerLeCode(reponse);
+      this.notify(`Boutique « ${reponse.data.nom} » créée et activée`);
+      await Promise.all([this.chargerBoutiques(), this.chargerChiffres()]);
+    } catch (erreur) {
+      this.notify(messageErreur(erreur));
+    }
   }
 
-  markPaid(ref: string): void {
-    this.payments.update((list) => list.map((p) => (p.ref === ref ? { ...p, paid: true } : p)));
-    this.notify(`Paiement ${ref} marqué comme reçu`);
+  async approveRequest(id: number): Promise<void> {
+    try {
+      const reponse = await this.api.post<ApiCreation>(`admin/demandes/${id}/activation`);
+      this.annoncerLeCode(reponse);
+      this.notify(`${reponse.data.nom} activée en essai`);
+      await Promise.all([this.chargerBoutiques(), this.chargerDemandes(), this.chargerChiffres()]);
+    } catch (erreur) {
+      this.notify(messageErreur(erreur));
+    }
   }
 
-  saveSettings(settings: PlatformSettings): void {
-    this.settings.set(settings);
-    this.notify('Paramètres enregistrés');
+  async declineRequest(id: number): Promise<void> {
+    try {
+      await this.api.post(`admin/demandes/${id}/refus`);
+      this.notify('Demande refusée');
+      await Promise.all([this.chargerDemandes(), this.chargerChiffres()]);
+    } catch (erreur) {
+      this.notify(messageErreur(erreur));
+    }
+  }
+
+  async markPaid(id: number): Promise<void> {
+    try {
+      const reponse = await this.api.post<{ data: ApiPaiement }>(`admin/paiements/${id}/recu`);
+      this.notify(`Paiement ${reponse.data.reference} marqué comme reçu`);
+      await Promise.all([this.chargerPaiements(), this.chargerChiffres()]);
+    } catch (erreur) {
+      this.notify(messageErreur(erreur));
+    }
+  }
+
+  async saveSettings(settings: PlatformSettings): Promise<void> {
+    try {
+      const reponse = await this.api.put<{ data: ApiParametres }>('admin/parametres', {
+        nom_admin: settings.adminName,
+        numero_wave: settings.waveNumber,
+        numero_orange_money: settings.orangeMoneyNumber,
+      });
+      this.settings.set({
+        adminName: reponse.data.nom_admin,
+        waveNumber: reponse.data.numero_wave ?? '',
+        orangeMoneyNumber: reponse.data.numero_orange_money ?? '',
+      });
+      this.notify('Paramètres enregistrés');
+    } catch (erreur) {
+      this.notify(messageErreur(erreur));
+    }
+  }
+
+  private annoncerLeCode(reponse: ApiCreation): void {
+    if (reponse.code_provisoire !== null) {
+      this.codeAAnnoncer.set({
+        boutique: reponse.data.nom,
+        telephone: reponse.data.gerant?.telephone ?? reponse.data.telephone,
+        code: reponse.code_provisoire,
+      });
+    }
   }
 
   notify(message: string): void {
     this.toast.set(message);
     if (this.toastTimer) clearTimeout(this.toastTimer);
-    this.toastTimer = setTimeout(() => this.toast.set(null), 2600);
+    this.toastTimer = setTimeout(() => this.toast.set(null), 3500);
   }
 }

@@ -4,6 +4,7 @@ import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angula
 import { RouterLink } from '@angular/router';
 import { BrandLogo } from '../components/brand-logo';
 import { CONTACT_WHATSAPP_LABEL, whatsAppUrl } from '../contact';
+import { ApiService } from '../core/api';
 import { formatFcfa } from '../models';
 import { Offer, OffersStore, offerPriceLabel } from '../offers';
 
@@ -279,7 +280,7 @@ const STEPS: readonly { title: string; text: string }[] = [
         </div>
 
         <div class="grid grid-cols-1 gap-5 lg:gap-6 items-stretch" [class]="offerGridClass()">
-          @for (plan of offers.sorted(); track plan.id) {
+          @for (plan of offers.enVente(); track plan.id) {
             <article
               class="bg-[var(--surface)] rounded-[20px] p-6 flex flex-col justify-between gap-6"
               [class]="plan.featured ? 'border-2 border-[var(--primary)]' : 'border border-[var(--border)]'"
@@ -319,7 +320,7 @@ const STEPS: readonly { title: string; text: string }[] = [
                   [class]="plan.featured
                     ? 'bg-[var(--primary)] hover:bg-[var(--primary-dark)] text-white'
                     : 'border border-[var(--border)] bg-[#F3EFE6] hover:bg-[var(--border)]'"
-                  (click)="openDemo(planLabel(plan))"
+                  (click)="openDemo(plan)"
                 >
                   {{ plan.featured ? 'Choisir l’offre ' + plan.name : 'Demander cette offre' }}
                 </button>
@@ -426,9 +427,10 @@ export class LandingPage {
   readonly features = FEATURES;
   readonly steps = STEPS;
   readonly offers = inject(OffersStore);
+  private readonly api = inject(ApiService);
   /** Nombre de colonnes adapté au nombre d'offres */
   readonly offerGridClass = computed(() => {
-    const n = this.offers.offers().length;
+    const n = this.offers.enVente().length;
     if (n <= 1) return 'max-w-md mx-auto w-full';
     if (n === 2) return 'md:grid-cols-2 max-w-4xl mx-auto w-full';
     if (n === 3) return 'md:grid-cols-3';
@@ -445,6 +447,7 @@ export class LandingPage {
 
   readonly demoOpen = signal(false);
   readonly demoPlan = signal<string | null>(null);
+  private readonly demoOffreSlug = signal<string | null>(null);
   readonly demoSent = signal(false);
 
   readonly demoForm = new FormGroup({
@@ -461,8 +464,9 @@ export class LandingPage {
     return `${offer.name} (${offerPriceLabel(offer.price)})`;
   }
 
-  openDemo(plan?: string): void {
-    this.demoPlan.set(plan ?? null);
+  openDemo(offre?: Offer): void {
+    this.demoPlan.set(offre ? this.planLabel(offre) : null);
+    this.demoOffreSlug.set(offre?.slug ?? null);
     this.demoSent.set(false);
     this.demoOpen.set(true);
   }
@@ -475,9 +479,14 @@ export class LandingPage {
     if (event.target === event.currentTarget) this.closeDemo();
   }
 
-  submitDemo(): void {
+  /**
+   * La demande est enregistrée pour le Super Admin, et WhatsApp s'ouvre pour un contact immédiat.
+   * Si le serveur ne répond pas, le message WhatsApp suffit.
+   */
+  async submitDemo(): Promise<void> {
     if (this.demoForm.invalid || !this.isBrowser) return;
     const { shop, city, phone } = this.demoForm.getRawValue();
+    const fenetre = window.open('', '_blank');
     const lines = [
       'Bonjour, je souhaite une démo de SamaBoutik.',
       `Boutique : ${shop.trim()}`,
@@ -486,7 +495,24 @@ export class LandingPage {
     ];
     const plan = this.demoPlan();
     if (plan) lines.push(`Offre : ${plan}`);
-    window.open(whatsAppUrl(lines), '_blank', 'noopener');
+
+    try {
+      await this.api.post('demandes-demo', {
+        nom_boutique: shop.trim(),
+        ville: city.trim(),
+        whatsapp: phone.trim(),
+        offre_slug: this.demoOffreSlug(),
+      });
+    } catch {
+      // Le message WhatsApp ci-dessous transmet quand même la demande.
+    }
+
+    if (fenetre) {
+      fenetre.opener = null;
+      fenetre.location.href = whatsAppUrl(lines);
+    } else {
+      window.open(whatsAppUrl(lines), '_blank', 'noopener');
+    }
     this.demoSent.set(true);
     this.demoForm.reset();
   }

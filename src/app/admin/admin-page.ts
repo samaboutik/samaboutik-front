@@ -151,6 +151,16 @@ const INPUT =
       </header>
 
       <main class="flex-1 p-4 sm:p-6 flex flex-col gap-6">
+        @if (admin.etat() === 'chargement') {
+          <div class="rounded-[16px] border border-[var(--border)] bg-[var(--surface)] px-4 py-3 text-sm font-semibold text-[var(--ink-muted)]" role="status">
+            Chargement des données de la plateforme…
+          </div>
+        } @else if (admin.etat() === 'erreur') {
+          <div class="rounded-[16px] border border-[#FECACA] bg-[var(--red-bg)] px-4 py-3 flex flex-wrap items-center justify-between gap-3" role="alert">
+            <span class="text-sm font-semibold text-[#991B1B]">{{ admin.erreurChargement() }}</span>
+            <button type="button" class="px-3.5 py-1.5 rounded-[12px] border border-[#FECACA] bg-[var(--surface)] text-xs font-bold text-[#991B1B]" (click)="admin.charger()">Réessayer</button>
+          </div>
+        }
         @switch (admin.tab()) {
           <!-- ===== Vue d'ensemble ===== -->
           @case ('overview') {
@@ -318,7 +328,7 @@ const INPUT =
             <section class="bg-[var(--surface)] border border-[var(--border)] rounded-[20px] p-5 flex flex-col gap-4">
               <div>
                 <h2 class="text-base font-extrabold m-0">Demandes reçues depuis le site</h2>
-                <p class="text-xs text-[var(--ink-muted)] m-0">Activer une demande crée la boutique en essai gratuit.</p>
+                <p class="text-xs text-[var(--ink-muted)] m-0">Activer une demande crée la boutique en essai gratuit de 14 jours et le compte de son gérant.</p>
               </div>
               <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
                 @for (r of admin.requests(); track r.id) {
@@ -329,7 +339,10 @@ const INPUT =
                       <div class="text-xs text-[var(--ink-muted)]">{{ r.city }} • {{ r.manager }}</div>
                       <div class="text-xs font-semibold tabular">WhatsApp : {{ r.phone }}</div>
                     </div>
-                    <button type="button" class="w-full py-2.5 rounded-[12px] bg-[var(--primary)] hover:bg-[var(--primary-dark)] text-white text-xs font-bold" (click)="admin.approveRequest(r.id)">Activer la boutique</button>
+                    <div class="flex gap-2">
+                      <button type="button" class="flex-1 py-2.5 rounded-[12px] bg-[var(--primary)] hover:bg-[var(--primary-dark)] text-white text-xs font-bold" (click)="admin.approveRequest(r.id)">Activer la boutique</button>
+                      <button type="button" class="px-3 py-2.5 rounded-[12px] border border-[var(--border)] bg-[var(--surface)] text-[#991B1B] text-xs font-bold" (click)="admin.declineRequest(r.id)">Refuser</button>
+                    </div>
                   </div>
                 } @empty {
                   <div class="text-sm text-[var(--ink-muted)]">Aucune demande en attente.</div>
@@ -433,7 +446,7 @@ const INPUT =
                       <tr class="border-b border-[var(--border)] last:border-b-0">
                         <td class="py-3.5 px-4 font-bold tabular">{{ p.ref }}</td>
                         <td class="py-3.5 px-4 font-semibold">{{ p.shopName }}</td>
-                        <td class="py-3.5 px-4">{{ admin.planName(p.plan) }}</td>
+                        <td class="py-3.5 px-4">{{ p.offerName }}</td>
                         <td class="py-3.5 px-4">{{ p.channel }}</td>
                         <td class="py-3.5 px-4 text-right font-bold tabular whitespace-nowrap">{{ fcfa(p.amount) }}</td>
                         <td class="py-3.5 px-4">
@@ -442,7 +455,7 @@ const INPUT =
                           } @else {
                             <span class="inline-flex flex-wrap items-center gap-2">
                               <span class="px-2.5 py-1 rounded-[6px] bg-[var(--amber-bg)] text-[#92400E] text-xs font-bold whitespace-nowrap">À renouveler</span>
-                              <button type="button" class="text-xs font-bold text-[var(--primary)] hover:underline whitespace-nowrap" (click)="admin.markPaid(p.ref)">Marquer payé</button>
+                              <button type="button" class="text-xs font-bold text-[var(--primary)] hover:underline whitespace-nowrap" (click)="admin.markPaid(p.id)">Marquer payé</button>
                             </span>
                           }
                         </td>
@@ -653,6 +666,21 @@ const INPUT =
       </div>
     }
 
+    @if (admin.codeAAnnoncer(); as annonce) {
+      <div class="fixed inset-0 z-[60] bg-black/50 flex items-end sm:items-center justify-center p-0 sm:p-4" role="dialog" aria-modal="true" aria-labelledby="codeTitle">
+        <div class="sb-enter bg-[var(--surface)] border border-[var(--border)] rounded-t-[20px] sm:rounded-[20px] w-full max-w-md p-6 pb-[calc(1.5rem+env(safe-area-inset-bottom,0px))] sm:pb-6 flex flex-col gap-4">
+          <h3 id="codeTitle" class="text-lg font-extrabold m-0">Code provisoire du gérant</h3>
+          <p class="text-sm text-[var(--ink-muted)] m-0">
+            Transmettez ce code au gérant de <b class="text-[var(--ink)]">{{ annonce.boutique }}</b> sur WhatsApp
+            (<span class="tabular">{{ annonce.telephone }}</span>). Il est valable 7 jours et devra être changé à la première connexion.
+          </p>
+          <div class="text-center text-3xl font-extrabold tracking-[0.3em] tabular bg-[#F3EFE6] border border-[var(--border)] rounded-[16px] py-4 select-all">{{ annonce.code }}</div>
+          <p class="text-xs font-semibold text-[#92400E] m-0">Ce code ne sera plus affiché après fermeture.</p>
+          <button type="button" class="w-full py-3 rounded-[12px] bg-[var(--primary)] hover:bg-[var(--primary-dark)] text-white font-bold text-sm" (click)="admin.codeAAnnoncer.set(null)">J’ai transmis le code</button>
+        </div>
+      </div>
+    }
+
     @if (admin.toast(); as message) {
       <div class="sb-enter fixed bottom-5 right-5 left-5 sm:left-auto z-50 bg-[var(--primary)] text-white px-4 py-3 rounded-[16px] text-xs font-bold border border-white/20" role="status">
         {{ message }}
@@ -698,6 +726,7 @@ export class AdminPage {
   });
 
   constructor() {
+    void this.admin.charger();
     // Le formulaire reprend les paramètres enregistrés (y compris après rechargement)
     effect(() => this.settingsForm.reset(this.admin.settings()));
   }
@@ -729,7 +758,7 @@ export class AdminPage {
     this.offerFormOpen.set(true);
   }
 
-  saveOffer(): void {
+  async saveOffer(): Promise<void> {
     if (this.offerForm.invalid) return;
     const v = this.offerForm.getRawValue();
     const input: OfferInput = {
@@ -740,13 +769,12 @@ export class AdminPage {
       featured: v.featured,
     };
     const id = this.editingOfferId();
-    if (id) {
-      this.admin.offers.update(id, input);
-      this.admin.notify(`Offre « ${input.name} » mise à jour`);
-    } else {
-      this.admin.offers.add(input);
-      this.admin.notify(`Offre « ${input.name} » créée`);
+    const erreur = id ? await this.admin.offers.update(id, input) : await this.admin.offers.add(input);
+    if (erreur !== null) {
+      this.admin.notify(erreur);
+      return;
     }
+    this.admin.notify(id ? `Offre « ${input.name} » mise à jour` : `Offre « ${input.name} » créée`);
     this.offerFormOpen.set(false);
   }
 
@@ -754,10 +782,10 @@ export class AdminPage {
     this.deleteCandidate.set(offer);
   }
 
-  confirmDeleteOffer(offer: Offer): void {
-    this.admin.offers.remove(offer.id);
+  async confirmDeleteOffer(offer: Offer): Promise<void> {
+    const erreur = await this.admin.offers.remove(offer.id);
     this.deleteCandidate.set(null);
-    this.admin.notify(`Offre « ${offer.name} » supprimée`);
+    this.admin.notify(erreur ?? `Offre « ${offer.name} » supprimée`);
   }
 
   onSearch(event: Event): void {
@@ -792,7 +820,9 @@ export class AdminPage {
     if (event.target === event.currentTarget) this.closeModals();
   }
 
-  logout(): void {
-    void this.auth.deconnecter().then(() => this.router.navigateByUrl('/connexion'));
+  async logout(): Promise<void> {
+    await this.auth.deconnecter();
+    this.admin.reinitialiser();
+    void this.router.navigateByUrl('/connexion');
   }
 }

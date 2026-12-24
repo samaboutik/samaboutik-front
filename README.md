@@ -8,7 +8,7 @@ Pages :
 - `/` : page d'accueil publique (présentation, tarifs, demande de démo par WhatsApp)
 - `/connexion` : connexion (boutique ou Super Admin)
 - `/app` : l'application de caisse (accessible après connexion)
-- `/admin` : backoffice Super Admin (encore sur des données de démo, branché à l'étape 4)
+- `/admin` : backoffice Super Admin (boutiques, demandes, offres, paiements, paramètres)
 
 ## Connexion
 

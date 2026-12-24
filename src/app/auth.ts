@@ -14,7 +14,7 @@ interface Session {
   utilisateur: ApiUtilisateur;
 }
 
-export type ResultatConnexion = { ok: true; role: RolePlateforme } | { ok: false; message: string };
+export type ResultatConnexion = { ok: true; role: RolePlateforme; doitChangerCode: boolean } | { ok: false; message: string };
 
 /**
  * Connexion à l'API : téléphone et code secret pour les boutiques, e-mail et mot de passe pour le Super Admin.
@@ -33,6 +33,7 @@ export class AuthService {
   readonly boutique = computed(() => this.utilisateur()?.boutiques?.[0] ?? null);
   readonly boutiqueId = computed(() => this.boutique()?.id ?? null);
   readonly estGerant = computed(() => this.boutique()?.role === 'gerant');
+  readonly doitChangerCode = computed(() => this.utilisateur()?.doit_changer_code === true);
 
   jeton(): string | null {
     return this.session()?.jeton ?? null;
@@ -46,7 +47,7 @@ export class AuthService {
         nom_appareil: 'Navigateur',
       });
       this.enregistrerSession({ jeton: reponse.jeton, utilisateur: reponse.utilisateur }, resterConnecte);
-      return { ok: true, role: reponse.utilisateur.role_plateforme };
+      return { ok: true, role: reponse.utilisateur.role_plateforme, doitChangerCode: reponse.utilisateur.doit_changer_code === true };
     } catch (erreur) {
       return { ok: false, message: messageErreur(erreur) };
     }
@@ -68,9 +69,23 @@ export class AuthService {
   async changerCode(codeActuel: string, nouveauCode: string): Promise<string | null> {
     try {
       await this.api.put('moi/code', { code_actuel: codeActuel, nouveau_code: nouveauCode });
+      this.marquerCodeChange();
       return null;
     } catch (erreur) {
       return messageErreur(erreur);
+    }
+  }
+
+  private marquerCodeChange(): void {
+    const session = this.session();
+    if (session === null || !session.utilisateur.doit_changer_code) return;
+    const misAJour = { ...session, utilisateur: { ...session.utilisateur, doit_changer_code: false } };
+    this.session.set(misAJour);
+    try {
+      const stockage = localStorage.getItem(CLE_SESSION) !== null ? localStorage : sessionStorage;
+      stockage.setItem(CLE_SESSION, JSON.stringify(misAJour));
+    } catch {
+      // La session à jour reste en mémoire pour cet onglet.
     }
   }
 
@@ -115,18 +130,19 @@ export class AuthService {
 /** Réserve l'application aux comptes de boutique connectés. */
 export const requireLogin: CanActivateFn = () => {
   const auth = inject(AuthService);
-  return auth.loggedIn() || inject(Router).createUrlTree(['/connexion']);
+  return (auth.loggedIn() && !auth.doitChangerCode()) || inject(Router).createUrlTree(['/connexion']);
 };
 
 /** Réserve le backoffice au Super Admin. */
 export const requireAdmin: CanActivateFn = () => {
   const auth = inject(AuthService);
-  return auth.adminLoggedIn() || inject(Router).createUrlTree(['/connexion']);
+  return (auth.adminLoggedIn() && !auth.doitChangerCode()) || inject(Router).createUrlTree(['/connexion']);
 };
 
 /** Envoie directement dans l'application si la session est déjà ouverte. */
 export const redirectIfLoggedIn: CanActivateFn = () => {
   const auth = inject(AuthService);
+  if (auth.doitChangerCode()) return true;
   if (auth.loggedIn()) return inject(Router).createUrlTree(['/app']);
   if (auth.adminLoggedIn()) return inject(Router).createUrlTree(['/admin']);
   return true;

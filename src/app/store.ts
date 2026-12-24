@@ -1,4 +1,5 @@
 import { DOCUMENT, isPlatformBrowser } from '@angular/common';
+import { HttpErrorResponse } from '@angular/common/http';
 import { Injectable, PLATFORM_ID, computed, effect, inject, signal, untracked } from '@angular/core';
 import { AuthService } from './auth';
 import { ApiService } from './core/api';
@@ -76,6 +77,8 @@ export class BoutikStore {
   readonly etat = signal<EtatChargement>('vide');
   readonly erreurChargement = signal<string | null>(null);
   readonly envoiEnCours = signal(false);
+  /** Le serveur a répondu au dernier échange (faux quand la connexion est coupée). */
+  readonly enLigne = signal(true);
 
   // Navigation & UI state
   readonly activeView = signal<ViewId>('accueil');
@@ -199,6 +202,8 @@ export class BoutikStore {
       });
     });
 
+    this.surveillerLaConnexion();
+
     if (this.isBrowser) {
       effect(() => {
         const currentTheme = this.theme();
@@ -230,6 +235,7 @@ export class BoutikStore {
       if (valide()) this.etat.set('pret');
     } catch (erreur) {
       if (!valide()) return;
+      this.enLigne.set(!(erreur instanceof HttpErrorResponse && erreur.status === 0));
       this.erreurChargement.set(messageErreur(erreur));
       this.etat.set('erreur');
     }
@@ -280,6 +286,7 @@ export class BoutikStore {
     ]);
 
     if (!valide()) return;
+    this.enLigne.set(true);
     this.appliquerBoutique(boutique.data);
     this.products.set(produits.data.map(versProduit));
     this.clients.set(clients.data.map(versClient));
@@ -550,6 +557,17 @@ export class BoutikStore {
     } finally {
       if (valide()) this.envoiEnCours.set(false);
     }
+  }
+
+  /** Suit la connexion internet de l'appareil et recharge les données au retour du réseau. */
+  private surveillerLaConnexion(): void {
+    if (!this.isBrowser) return;
+    this.enLigne.set(navigator.onLine);
+    window.addEventListener('offline', () => this.enLigne.set(false));
+    window.addEventListener('online', () => {
+      this.enLigne.set(true);
+      if (this.etat() !== 'vide') void this.charger();
+    });
   }
 
   private triggerToast(message: string): void {

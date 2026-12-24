@@ -46,9 +46,9 @@
     </nav>
 
     <div class="pt-3.5 border-t border-white/15 flex flex-col gap-2">
-      <div class="inline-flex items-center gap-1.5 bg-white/15 border border-white/25 rounded-lg px-2.5 py-2 text-xs font-bold text-white">
-        <mat-icon class="mat-icon-xs shrink-0" aria-hidden="true">check_circle</mat-icon>
-        <span>En ligne • Synchronisé</span>
+      <div class="inline-flex items-center gap-1.5 bg-white/15 border border-white/25 rounded-lg px-2.5 py-2 text-xs font-bold text-white" role="status">
+        <mat-icon class="mat-icon-xs shrink-0" aria-hidden="true">{{ store.enLigne() ? 'check_circle' : 'cloud_off' }}</mat-icon>
+        <span>{{ store.enLigne() ? 'En ligne • Synchronisé' : 'Hors ligne' }}</span>
       </div>
       <div class="text-xs text-white/75 pl-0.5">
         Patron : {{ store.shop().owner }}
