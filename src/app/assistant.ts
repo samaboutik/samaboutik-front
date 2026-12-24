@@ -19,6 +19,7 @@ export type QuestionAssistant =
 
 export interface GroupeDeQuestions {
   titre: string;
+  court: string;
   icone: string;
   questions: readonly { id: QuestionAssistant; libelle: string }[];
 }
@@ -27,6 +28,7 @@ export interface GroupeDeQuestions {
 export const QUESTIONS: readonly GroupeDeQuestions[] = [
   {
     titre: 'Mes ventes',
+    court: 'Ventes',
     icone: 'payments',
     questions: [
       { id: 'ventes-du-jour', libelle: 'Ma caisse du jour' },
@@ -38,6 +40,7 @@ export const QUESTIONS: readonly GroupeDeQuestions[] = [
   },
   {
     titre: 'Mes clients',
+    court: 'Clients',
     icone: 'person',
     questions: [
       { id: 'dettes', libelle: 'Qui me doit ?' },
@@ -47,6 +50,7 @@ export const QUESTIONS: readonly GroupeDeQuestions[] = [
   },
   {
     titre: 'Mon stock',
+    court: 'Stock',
     icone: 'inventory_2',
     questions: [
       { id: 'a-racheter', libelle: 'Ce qui va manquer' },
@@ -107,12 +111,17 @@ export class AssistantService {
   private compteur = 0;
 
   readonly echanges = signal<Echange[]>([]);
+  /** Fenêtre de l'assistant ouverte par-dessus l'écran en cours. */
+  readonly ouvert = signal(false);
 
   constructor() {
     // Nouvelle boutique ou déconnexion : la conversation de la précédente ne doit pas rester à l'écran
     effect(() => {
       this.auth.boutiqueId();
-      untracked(() => this.echanges.set([]));
+      untracked(() => {
+        this.echanges.set([]);
+        this.ouvert.set(false);
+      });
     });
   }
 
@@ -129,6 +138,14 @@ export class AssistantService {
       maj = { erreur: messageErreur(erreur) };
     }
     this.echanges.update((liste) => liste.map((e) => (e.id === id ? { ...e, ...maj } : e)));
+  }
+
+  ouvrir(): void {
+    this.ouvert.set(true);
+  }
+
+  fermer(): void {
+    this.ouvert.set(false);
   }
 
   effacer(): void {

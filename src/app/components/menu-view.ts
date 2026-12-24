@@ -3,6 +3,7 @@ import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angula
 import { MatIconModule } from '@angular/material/icon';
 import { Router } from '@angular/router';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { AssistantService } from '../assistant';
 import { AuthService } from '../auth';
 import { THEME_OPTIONS } from '../models';
 import { BoutikStore } from '../store';
@@ -155,7 +156,7 @@ function resizeLogo(file: File): Promise<string> {
             <button
               type="button"
               class="bg-[var(--surface)] border-2 border-[var(--secondary)] rounded-[10px] lg:rounded-xl px-3.5 py-3 lg:p-4 flex items-center gap-3 text-left hover:bg-[var(--secondary-soft)] active:scale-[0.99] transition-all"
-              (click)="store.switchView('assistant')"
+              (click)="assistant.ouvrir()"
             >
               <span class="w-[38px] h-[38px] lg:w-[42px] lg:h-[42px] rounded-lg lg:rounded-[10px] bg-[var(--primary)] text-white flex items-center justify-center shrink-0">
                 <mat-icon class="mat-icon-md" aria-hidden="true">auto_awesome</mat-icon>
@@ -329,6 +330,7 @@ export class MenuView {
   readonly store = inject(BoutikStore);
   private readonly auth = inject(AuthService);
   readonly estGerant = this.auth.estGerant;
+  readonly assistant = inject(AssistantService);
   private readonly router = inject(Router);
   readonly themeOptions = THEME_OPTIONS;
 

@@ -20,7 +20,7 @@
     </a>
 
     <nav class="flex flex-col gap-1.5 flex-1" aria-label="Navigation principale">
-      @for (item of navItems(); track item.id) {
+      @for (item of navItems; track item.id) {
         <button
           type="button"
           class="flex items-center gap-2.5 w-full px-3 py-3 rounded-[10px] border-[1.5px] font-display font-bold text-sm text-left transition-colors whitespace-nowrap"
@@ -41,6 +41,17 @@
               {{ getBadgeValue(item.badgeType) }}
             </span>
           }
+        </button>
+      }
+      @if (estGerant()) {
+        <button
+          type="button"
+          class="flex items-center gap-2.5 w-full px-3 py-3 rounded-[10px] border-[1.5px] border-transparent font-display font-bold text-sm text-left text-white/90 hover:bg-white/10 hover:text-white transition-colors whitespace-nowrap"
+          [attr.aria-expanded]="assistant.ouvert()"
+          (click)="assistant.ouvrir()"
+        >
+          <mat-icon class="mat-icon-sm shrink-0" aria-hidden="true">auto_awesome</mat-icon>
+          <span class="truncate">Assistant</span>
         </button>
       }
     </nav>
@@ -89,7 +100,8 @@
     <main
       class="w-full lg:px-7 lg:pt-6 lg:pb-9 lg:max-w-[1240px]"
       [class.pb-0]="store.activeView() === 'caisse'"
-      [class.pb-24]="store.activeView() !== 'caisse'"
+      [class.pb-24]="store.activeView() !== 'caisse' && !estGerant()"
+      [class.pb-40]="store.activeView() !== 'caisse' && estGerant()"
     >
       @if (store.etat() === 'chargement') {
         <div class="m-4 lg:m-0 lg:mb-4 rounded-[10px] border-2 border-[var(--border)] bg-[var(--surface)] px-4 py-3 text-sm font-semibold text-[var(--ink-muted)]" role="status">
@@ -141,9 +153,6 @@
         }
         @case ('stock') {
           <app-stock-view />
-        }
-        @case ('assistant') {
-          <app-assistant-view />
         }
         @case ('menu') {
           <app-menu-view />
@@ -207,8 +216,8 @@
         <button
           type="button"
           class="flex flex-col items-center justify-center gap-0.5 min-h-[48px] border-0 bg-transparent text-[11px] font-bold transition-colors"
-          [class.text-[var(--primary)]]="store.activeView() === 'menu' || store.activeView() === 'stock' || store.activeView() === 'assistant'"
-          [class.text-[var(--ink-muted)]]="store.activeView() !== 'menu' && store.activeView() !== 'stock' && store.activeView() !== 'assistant'"
+          [class.text-[var(--primary)]]="store.activeView() === 'menu' || store.activeView() === 'stock'"
+          [class.text-[var(--ink-muted)]]="store.activeView() !== 'menu' && store.activeView() !== 'stock'"
           [attr.aria-current]="store.activeView() === 'menu' ? 'page' : null"
           (click)="store.switchView('menu')"
         >
@@ -219,6 +228,10 @@
     </nav>
   }
 </div>
+
+@if (estGerant()) {
+  <app-assistant-chat />
+}
 
 <!-- Modals / Mobile Bottom Sheets -->
 <app-add-client-modal />
