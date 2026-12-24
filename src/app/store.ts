@@ -13,6 +13,19 @@ import {
   TypeOperationApi,
 } from './core/api-types';
 import { messageErreur } from './core/erreurs';
+import {
+  CorpsClient,
+  CorpsOperation,
+  DonneesLocales,
+  ElementEnAttente,
+  Rejet,
+  appliquerOperation,
+  cleStockage,
+  ecrire,
+  effacerToutesLesDonnees,
+  lire,
+  operationEnAttente,
+} from './core/hors-ligne';
 import { MOYENS_API, versBoutique, versClient, versOperation, versProduit } from './core/mappers';
 import { ulid } from './core/ulid';
 import {
@@ -28,6 +41,7 @@ import {
   ThemeId,
   VIEW_META,
   ViewId,
+  todayKey,
 } from './models';
 
 /** Couleur choisie, gardée sur l'appareil pour l'afficher dès l'ouverture (avant la réponse de l'API). */
@@ -79,6 +93,21 @@ export class BoutikStore {
   readonly envoiEnCours = signal(false);
   /** Le serveur a répondu au dernier échange (faux quand la connexion est coupée). */
   readonly enLigne = signal(true);
+  /** Ventes et clients enregistrés sans réseau, envoyés dès que possible, dans l'ordre. */
+  readonly fileAttente = signal<ElementEnAttente[]>([]);
+  /** Actions refusées par le serveur au moment de l'envoi, à montrer au gérant. */
+  readonly rejets = signal<Rejet[]>([]);
+  readonly synchronisationEnCours = signal(false);
+  readonly enAttente = computed(() => this.fileAttente().length);
+
+  /** Texte et icône du badge de connexion. */
+  readonly etatSynchro = computed(() => {
+    const attente = this.enAttente();
+    const suffixe = attente === 0 ? '' : ` • ${attente} en attente`;
+    if (!this.enLigne()) return { icone: 'cloud_off', texte: `Hors ligne${suffixe}`, court: attente ? `${attente} en attente` : 'Hors ligne' };
+    if (attente > 0) return { icone: 'sync', texte: `Envoi en cours${suffixe}`, court: `${attente} en attente` };
+    return { icone: 'check_circle', texte: 'En ligne • Synchronisé', court: 'En ligne' };
+  });
 
   // Navigation & UI state
   readonly activeView = signal<ViewId>('accueil');
@@ -224,26 +253,147 @@ export class BoutikStore {
 
   // ------------------------------------------------------------------ Chargement
 
-  /** Charge toutes les données de la boutique depuis l'API. */
+  /**
+   * Charge les données de la boutique : la copie de l'appareil s'affiche tout de suite, puis les ventes
+   * en attente sont envoyées et les données du serveur remplacent la copie. Sans réseau, on travaille
+   * sur la copie de l'appareil.
+   */
   async charger(): Promise<void> {
     if (this.auth.boutiqueId() === null) return;
     const valide = this.garde();
-    if (this.etat() !== 'pret') this.etat.set('chargement');
     this.erreurChargement.set(null);
+
+    if (this.etat() !== 'pret') {
+      this.fileAttente.set(lire<ElementEnAttente[]>(this.cle('file')) ?? []);
+      this.etat.set(this.restaurerCopieLocale() ? 'pret' : 'chargement');
+    }
+
     try {
+      if (this.fileAttente().length > 0) await this.synchroniser();
       await this.rafraichir();
       if (valide()) this.etat.set('pret');
     } catch (erreur) {
       if (!valide()) return;
-      this.enLigne.set(!(erreur instanceof HttpErrorResponse && erreur.status === 0));
+      const horsLigne = erreur instanceof HttpErrorResponse && erreur.status === 0;
+      this.enLigne.set(!horsLigne);
+      if (horsLigne && this.etat() === 'pret') return;
       this.erreurChargement.set(messageErreur(erreur));
       this.etat.set('erreur');
     }
   }
 
+  /** Clé de stockage propre au compte et à la boutique connectés. */
+  private cle(type: 'donnees' | 'file'): string {
+    return cleStockage(type, this.auth.utilisateur()?.id ?? 0, this.auth.boutiqueId() ?? 0);
+  }
+
+  private restaurerCopieLocale(): boolean {
+    const copie = lire<DonneesLocales>(this.cle('donnees'));
+    if (copie === null) return false;
+    const memeJour = copie.jour === todayKey();
+    this.shop.set(copie.shop);
+    this.products.set(copie.products);
+    this.clients.set(copie.clients);
+    this.operations.set(memeJour ? copie.operations : copie.operations.filter((o) => o.enAttente));
+    this.caisseDuJour.set(memeJour ? copie.caisseDuJour : 0);
+    return true;
+  }
+
+  private sauvegarderCopieLocale(): void {
+    if (!this.isBrowser || this.auth.boutiqueId() === null) return;
+    const copie: DonneesLocales = {
+      shop: this.shop(),
+      products: this.products(),
+      clients: this.clients(),
+      operations: this.operations(),
+      caisseDuJour: this.caisseDuJour(),
+      jour: todayKey(),
+    };
+    ecrire(this.cle('donnees'), copie);
+  }
+
+  private sauvegarderFile(): void {
+    if (this.isBrowser && this.auth.boutiqueId() !== null) ecrire(this.cle('file'), this.fileAttente());
+  }
+
+  /** Efface la copie des données de l'appareil (déconnexion volontaire). */
+  oublierCopieLocale(): void {
+    if (this.isBrowser) effacerToutesLesDonnees();
+  }
+
+  /**
+   * Envoie les actions en attente, dans l'ordre. Grâce à leur identifiant, une action déjà reçue
+   * n'est jamais enregistrée deux fois. Une action refusée par le serveur est mise de côté avec son motif.
+   */
+  async synchroniser(): Promise<void> {
+    if (this.synchronisationEnCours() || this.fileAttente().length === 0 || this.auth.boutiqueId() === null) return;
+    const valide = this.garde();
+    this.synchronisationEnCours.set(true);
+    let envoyees = 0;
+
+    try {
+      while (valide() && this.fileAttente().length > 0) {
+        const element = this.fileAttente()[0];
+        try {
+          await this.api.post(this.chemin(element.genre === 'client' ? 'clients' : 'operations'), element.corps);
+          envoyees++;
+        } catch (erreur) {
+          const reessayer = erreur instanceof HttpErrorResponse && (erreur.status === 0 || erreur.status === 401 || erreur.status === 429 || erreur.status >= 500);
+          if (reessayer) throw erreur;
+          if (!valide()) return;
+          this.rejets.update((liste) => [...liste, { libelle: element.libelle, message: messageErreur(erreur) }]);
+        }
+        if (!valide()) return;
+        this.fileAttente.update((file) => file.slice(1));
+        this.sauvegarderFile();
+      }
+    } finally {
+      if (valide()) this.synchronisationEnCours.set(false);
+    }
+
+    if (envoyees > 0 && valide()) {
+      this.triggerToast(envoyees === 1 ? '1 opération envoyée au serveur' : `${envoyees} opérations envoyées au serveur`);
+    }
+  }
+
+  /** Garde une action sur le téléphone et l'applique tout de suite à la copie locale. */
+  private mettreEnAttente(element: ElementEnAttente): void {
+    this.fileAttente.update((file) => [...file, element]);
+    this.sauvegarderFile();
+    this.appliquerLocalement(element);
+    this.sauvegarderCopieLocale();
+  }
+
+  private appliquerLocalement(element: ElementEnAttente): void {
+    if (element.genre === 'client') {
+      const c = element.corps;
+      if (!this.clients().some((client) => client.id === c.id)) {
+        this.clients.update((liste) => [{ id: c.id, name: c.nom, phone: c.telephone ?? '', note: c.note ?? '', debt: 0, avoir: 0 }, ...liste]);
+      }
+      return;
+    }
+
+    const ligneDuFil = operationEnAttente(element.corps, this.products(), this.clients());
+    const resultat = appliquerOperation(
+      { products: this.products(), clients: this.clients(), caisseDuJour: this.caisseDuJour() },
+      element.corps,
+    );
+    this.products.set(resultat.products);
+    this.clients.set(resultat.clients);
+    this.caisseDuJour.set(resultat.caisseDuJour);
+    this.operations.update((liste) => [ligneDuFil, ...liste.filter((o) => o.id !== ligneDuFil.id)]);
+  }
+
+  private estHorsLigne(erreur: unknown): boolean {
+    return erreur instanceof HttpErrorResponse && erreur.status === 0;
+  }
+
   /** Vide les données (déconnexion). */
   reinitialiser(): void {
     this.generation++;
+    this.fileAttente.set([]);
+    this.rejets.set([]);
+    this.synchronisationEnCours.set(false);
     this.operations.set([]);
     this.clients.set([]);
     this.products.set([]);
@@ -292,6 +442,9 @@ export class BoutikStore {
     this.clients.set(clients.data.map(versClient));
     this.operations.set(operations.data.map(versOperation));
     this.caisseDuJour.set(tableau.data.caisse_du_jour);
+    // Les actions pas encore envoyées restent visibles par-dessus les données du serveur.
+    this.fileAttente().forEach((element) => this.appliquerLocalement(element));
+    this.sauvegarderCopieLocale();
   }
 
   private appliquerBoutique(boutique: ApiBoutique): void {
@@ -521,42 +674,68 @@ export class BoutikStore {
     if (amount <= 0 || this.envoiEnCours()) return;
 
     const mode = this.caisseMode();
-    const corps: Record<string, unknown> = { id: ulid(), type: TYPES_API[mode], montant: amount };
+    const corps: CorpsOperation = {
+      id: ulid(),
+      type: TYPES_API[mode],
+      montant: amount,
+      effectuee_le: new Date().toISOString(),
+    };
 
     if (mode === 'sale') {
-      corps['moyen_paiement'] = MOYENS_API[this.selectedSub()] ?? 'especes';
+      corps.moyen_paiement = MOYENS_API[this.selectedSub()] ?? 'especes';
     } else {
-      corps['client_id'] = this.selectedSub();
-      if (mode !== 'credit') corps['moyen_paiement'] = 'especes';
+      corps.client_id = this.selectedSub();
+      if (mode !== 'credit') corps.moyen_paiement = 'especes';
     }
 
     if (mode === 'sale' || mode === 'credit') {
-      corps['lignes'] = this.cartDetailedItems().map((item) => ({ produit_id: item.productId, quantite: item.qty }));
+      corps.lignes = this.cartDetailedItems().map((item) => ({ produit_id: item.productId, quantite: item.qty }));
     }
 
+    const libelle = `${this.lcdLabel()} de ${amount.toLocaleString('fr-FR')} F`;
     const valide = this.garde();
     this.envoiEnCours.set(true);
     try {
+      // Des ventes attendent déjà : celle-ci passe derrière, pour garder l'ordre des opérations.
+      if (this.fileAttente().length > 0) {
+        this.mettreEnAttente({ genre: 'operation', corps, libelle });
+        this.terminerLaVente(operationEnAttente(corps, this.products(), this.clients()), 'Vente gardée sur le téléphone : elle part juste après les précédentes.');
+        void this.synchroniser().then(() => this.rafraichir()).catch(() => undefined);
+        return;
+      }
+
       const reponse = await this.api.post<Donnees<ApiOperation>>(this.chemin('operations'), corps);
       if (!valide()) return;
-      this.digits.set('');
-      this.cart.set([]);
-      this.prodSearchQuery.set('');
       await this.rafraichir();
       if (!valide()) return;
-
-      if (this.activeView() === 'caisse') {
-        this.switchView('fil');
-        this.openReceipt(versOperation(reponse.data));
-        this.scrollTop();
-      } else {
-        this.triggerToast('Opération enregistrée');
-      }
+      this.terminerLaVente(versOperation(reponse.data), 'Opération enregistrée');
     } catch (erreur) {
-      if (valide()) this.triggerToast(messageErreur(erreur));
+      if (!valide()) return;
+      if (this.estHorsLigne(erreur)) {
+        this.enLigne.set(false);
+        this.mettreEnAttente({ genre: 'operation', corps, libelle });
+        this.terminerLaVente(
+          this.operations().find((o) => o.id === corps.id) ?? operationEnAttente(corps, this.products(), this.clients()),
+          'Pas de réseau : vente gardée sur le téléphone, elle sera envoyée automatiquement.',
+        );
+      } else {
+        this.triggerToast(messageErreur(erreur));
+      }
     } finally {
       if (valide()) this.envoiEnCours.set(false);
     }
+  }
+
+  private terminerLaVente(operation: Operation, message: string): void {
+    this.digits.set('');
+    this.cart.set([]);
+    this.prodSearchQuery.set('');
+    if (this.activeView() === 'caisse') {
+      this.switchView('fil');
+      this.openReceipt(operation);
+      this.scrollTop();
+    }
+    this.triggerToast(message);
   }
 
   /** Suit la connexion internet de l'appareil et recharge les données au retour du réseau. */
@@ -568,6 +747,12 @@ export class BoutikStore {
       this.enLigne.set(true);
       if (this.etat() !== 'vide') void this.charger();
     });
+    // Tant que des ventes attendent, on réessaie régulièrement de les envoyer.
+    setInterval(() => {
+      if (this.enAttente() > 0 && navigator.onLine && this.etat() === 'pret' && !this.synchronisationEnCours()) {
+        void this.charger();
+      }
+    }, 30_000);
   }
 
   private triggerToast(message: string): void {
@@ -601,34 +786,53 @@ export class BoutikStore {
     if (!nom) return;
     const valide = this.garde();
 
-    try {
-      const reponse = await this.api.post<Donnees<ApiClient>>(this.chemin('clients'), {
-        id: ulid(),
-        nom,
-        telephone: input.phone.trim() || null,
-        note: input.note.trim() || null,
-      });
-
-      const montant = Math.max(0, Math.round(input.amount || 0));
-      if (montant > 0) {
-        await this.api.post(this.chemin('operations'), {
+    const client: CorpsClient = { id: ulid(), nom, telephone: input.phone.trim() || null, note: input.note.trim() || null };
+    const montant = Math.max(0, Math.round(input.amount || 0));
+    const soldeDeDepart: CorpsOperation | null = montant > 0
+      ? {
           id: ulid(),
           type: input.balanceType === 'debt' ? 'vente_credit' : 'depot_avoir',
           montant,
-          client_id: reponse.data.id,
+          client_id: client.id,
+          effectuee_le: new Date().toISOString(),
           ...(input.balanceType === 'avoir' ? { moyen_paiement: 'especes' } : {}),
-        });
+        }
+      : null;
+    const elements: ElementEnAttente[] = [
+      { genre: 'client', corps: client, libelle: `Nouveau client ${nom}` },
+      ...(soldeDeDepart ? [{ genre: 'operation' as const, corps: soldeDeDepart, libelle: `Solde de départ de ${nom}` }] : []),
+    ];
+
+    const terminer = (message: string): void => {
+      if (this.caisseMode() !== 'sale') this.selectedSub.set(client.id);
+      this.closeAddClientModal();
+      this.triggerToast(message);
+    };
+
+    try {
+      if (this.fileAttente().length > 0) {
+        elements.forEach((element) => this.mettreEnAttente(element));
+        terminer('Client gardé sur le téléphone : il sera envoyé avec les ventes en attente.');
+        return;
       }
 
+      await this.api.post<Donnees<ApiClient>>(this.chemin('clients'), client);
+      if (soldeDeDepart) {
+        await this.api.post(this.chemin('operations'), soldeDeDepart);
+      }
       await this.rafraichir();
       if (!valide()) return;
-      if (this.caisseMode() !== 'sale') {
-        this.selectedSub.set(reponse.data.id);
-      }
-      this.closeAddClientModal();
-      this.triggerToast('Client ajouté');
+      terminer('Client ajouté');
     } catch (erreur) {
-      this.triggerToast(messageErreur(erreur));
+      if (!valide()) return;
+      if (this.estHorsLigne(erreur)) {
+        this.enLigne.set(false);
+        // Ce qui est déjà arrivé au serveur sera reconnu grâce aux identifiants : rien n'est doublé.
+        elements.forEach((element) => this.mettreEnAttente(element));
+        terminer('Pas de réseau : client gardé sur le téléphone, il sera envoyé automatiquement.');
+      } else {
+        this.triggerToast(messageErreur(erreur));
+      }
     }
   }
 

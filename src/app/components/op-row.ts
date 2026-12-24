@@ -48,7 +48,7 @@ import { Operation, formatFcfa } from '../models';
         </span>
       </span>
       <span class="hidden sm:inline-block text-[11px] font-extrabold text-[var(--secondary-dark)] bg-[var(--secondary-soft)] px-2 py-1 rounded-md shrink-0 whitespace-nowrap">
-        Reçu
+        {{ op().enAttente ? 'En attente' : 'Reçu' }}
       </span>
       <span
         class="font-display font-extrabold text-[15px] shrink-0 whitespace-nowrap tabular"

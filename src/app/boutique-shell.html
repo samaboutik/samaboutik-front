@@ -47,8 +47,8 @@
 
     <div class="pt-3.5 border-t border-white/15 flex flex-col gap-2">
       <div class="inline-flex items-center gap-1.5 bg-white/15 border border-white/25 rounded-lg px-2.5 py-2 text-xs font-bold text-white" role="status">
-        <mat-icon class="mat-icon-xs shrink-0" aria-hidden="true">{{ store.enLigne() ? 'check_circle' : 'cloud_off' }}</mat-icon>
-        <span>{{ store.enLigne() ? 'En ligne • Synchronisé' : 'Hors ligne' }}</span>
+        <mat-icon class="mat-icon-xs shrink-0" aria-hidden="true">{{ store.etatSynchro().icone }}</mat-icon>
+        <span>{{ store.etatSynchro().texte }}</span>
       </div>
       <div class="text-xs text-white/75 pl-0.5">
         Patron : {{ store.shop().owner }}
@@ -104,6 +104,19 @@
             (click)="store.charger()"
           >
             Réessayer
+          </button>
+        </div>
+      }
+      @if (store.rejets().length > 0) {
+        <div class="m-4 lg:m-0 lg:mb-4 rounded-[10px] border-2 border-[var(--amber-border)] bg-[var(--amber-bg)] px-4 py-3 flex flex-col gap-2" role="alert">
+          <div class="text-sm font-bold text-[var(--amber)]">Le serveur a refusé des opérations faites sans réseau :</div>
+          <ul class="m-0 pl-5 text-[13px] text-[var(--ink)] flex flex-col gap-1">
+            @for (rejet of store.rejets(); track $index) {
+              <li><b>{{ rejet.libelle }}</b> — {{ rejet.message }}</li>
+            }
+          </ul>
+          <button type="button" class="self-start h-9 px-3.5 rounded-lg border-2 border-[var(--amber-border)] bg-[var(--surface)] text-[var(--amber)] font-display font-bold text-[13px]" (click)="store.rejets.set([])">
+            J’ai compris
           </button>
         </div>
       }

@@ -31,8 +31,8 @@ import { OpRow } from './op-row';
               </div>
             </a>
             <div class="inline-flex items-center gap-1 bg-white/15 border border-white/30 rounded-lg px-2.5 py-1.5 text-[11px] font-bold shrink-0 whitespace-nowrap">
-              <mat-icon class="mat-icon-xs" aria-hidden="true">{{ store.enLigne() ? 'check' : 'cloud_off' }}</mat-icon>
-              <span>{{ store.enLigne() ? 'En ligne' : 'Hors ligne' }}</span>
+              <mat-icon class="mat-icon-xs" aria-hidden="true">{{ store.etatSynchro().icone }}</mat-icon>
+              <span>{{ store.etatSynchro().court }}</span>
             </div>
           </div>
 

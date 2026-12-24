@@ -13,6 +13,8 @@ export interface Operation {
   numeroRecu?: string;
   /** Vrai si l'opération a été annulée depuis */
   annulee?: boolean;
+  /** Vrai si l'opération a été faite sans réseau et n'est pas encore arrivée au serveur */
+  enAttente?: boolean;
 }
 
 export interface Client {

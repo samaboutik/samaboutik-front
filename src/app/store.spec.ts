@@ -12,6 +12,7 @@ describe('BoutikStore', () => {
   let auth: AuthService;
 
   beforeEach(() => {
+    localStorage.clear();
     TestBed.configureTestingModule({
       providers: [provideHttpClient(), provideHttpClientTesting(), { provide: API_URL, useValue: API }],
     });
@@ -67,5 +68,54 @@ describe('BoutikStore', () => {
     expect(store.products()).toEqual([]);
     expect(store.cashTotal()).toBe(0);
     expect(store.etat()).toBe('vide');
+  });
+  it('garde une vente faite sans réseau et l’envoie une seule fois au retour de la connexion', async () => {
+    const store = TestBed.inject(BoutikStore);
+    const chargement = store.charger();
+    repondreAuChargement();
+    await chargement;
+
+    store.addToCart('p1');
+    const vente = store.validateOperation();
+    const envoi = serveur.expectOne(`${API}/boutiques/7/operations`);
+    envoi.error(new ProgressEvent('error'), { status: 0 });
+    await vente;
+
+    expect(store.enAttente()).toBe(1);
+    expect(store.enLigne()).toBe(false);
+    expect(store.products()[0].qty).toBe(17);
+    expect(store.cashTotal()).toBe(70750);
+    expect(store.operations()[0].enAttente).toBe(true);
+    const idVente = (envoi.request.body as { id: string }).id;
+
+    const synchro = store.synchroniser();
+    const renvoi = serveur.expectOne(`${API}/boutiques/7/operations`);
+    expect((renvoi.request.body as { id: string }).id).toBe(idVente);
+    renvoi.flush({ data: {} }, { status: 201, statusText: 'Created' });
+    await synchro;
+
+    expect(store.enAttente()).toBe(0);
+  });
+
+  it('met de côté une vente refusée par le serveur au moment de l’envoi', async () => {
+    const store = TestBed.inject(BoutikStore);
+    const chargement = store.charger();
+    repondreAuChargement();
+    await chargement;
+
+    store.addToCart('p1');
+    const vente = store.validateOperation();
+    serveur.expectOne(`${API}/boutiques/7/operations`).error(new ProgressEvent('error'), { status: 0 });
+    await vente;
+
+    const synchro = store.synchroniser();
+    serveur.expectOne(`${API}/boutiques/7/operations`).flush(
+      { message: 'Cette boutique est suspendue : aucune opération ne peut être enregistrée.' },
+      { status: 422, statusText: 'Unprocessable Content' },
+    );
+    await synchro;
+
+    expect(store.enAttente()).toBe(0);
+    expect(store.rejets()[0].message).toContain('suspendue');
   });
 });

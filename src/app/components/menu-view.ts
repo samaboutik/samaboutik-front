@@ -290,7 +290,10 @@ function resizeLogo(file: File): Promise<string> {
           <div class="bg-[var(--surface)] border-2 border-[var(--border)] rounded-[10px] lg:rounded-xl px-3.5 py-3 lg:p-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
             <div>
               <div class="font-display font-bold text-[15px] text-[var(--ink)]">Se déconnecter</div>
-              <div class="text-xs text-[var(--ink-muted)] mt-0.5">Vos données restent sur cet appareil.</div>
+              <div class="text-xs text-[var(--ink-muted)] mt-0.5">Vos données restent enregistrées sur le serveur.</div>
+              @if (logoutMessage()) {
+                <div class="text-xs font-semibold text-[var(--red)] mt-1" role="alert">{{ logoutMessage() }}</div>
+              }
             </div>
             <button
               type="button"
@@ -315,6 +318,7 @@ export class MenuView {
   readonly logoError = signal<string | null>(null);
   readonly shopSaved = signal(false);
   readonly pinMessage = signal<{ ok: boolean; text: string } | null>(null);
+  readonly logoutMessage = signal<string | null>(null);
 
   readonly shopForm = new FormGroup({
     name: new FormControl(this.store.shop().name, { nonNullable: true, validators: [Validators.required] }),
@@ -388,7 +392,14 @@ export class MenuView {
   }
 
   async logout(): Promise<void> {
+    const attente = this.store.enAttente();
+    if (attente > 0) {
+      this.logoutMessage.set(`${attente} opération(s) faite(s) sans réseau ne sont pas encore envoyées. Reconnectez-vous à internet avant de vous déconnecter.`);
+      return;
+    }
+    this.logoutMessage.set(null);
     await this.auth.deconnecter();
+    this.store.oublierCopieLocale();
     this.store.reinitialiser();
     void this.router.navigateByUrl('/connexion');
   }
