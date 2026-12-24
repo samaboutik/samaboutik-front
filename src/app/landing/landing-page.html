@@ -1,0 +1,342 @@
+<header class="nav">
+  <div class="w">
+    <a class="marque" href="#accueil"><app-brand-logo [size]="42" />SamaBoutik</a>
+    <nav class="liens" [class.on]="menuOuvert()" aria-label="Menu principal" id="liens">
+      <a (click)="menuOuvert.set(false)" href="#fonctionnalites">Fonctionnalités</a>
+      <a (click)="menuOuvert.set(false)" href="#etapes">Comment ça marche</a>
+      <a (click)="menuOuvert.set(false)" href="#tarifs">Tarifs</a>
+      <a (click)="menuOuvert.set(false)" href="#demo">Contact</a>
+      <a (click)="menuOuvert.set(false)" routerLink="/connexion">Ouvrir mon espace</a>
+    </nav>
+    <a class="btn" href="#demo" aria-label="Demander une démo"><span>Demander une démo</span><i>Démo</i></a>
+    <button type="button" class="menu" aria-label="Ouvrir le menu" aria-controls="liens" [attr.aria-expanded]="menuOuvert()" (click)="menuOuvert.set(!menuOuvert())">
+      <svg width="22" height="16" stroke="#3f1d0b" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="M2 2h18M2 8h18M2 14h18" /></svg>
+    </button>
+  </div>
+  <div class="lu" aria-hidden="true"></div>
+</header>
+
+<main>
+  <!-- ===== Accueil ===== -->
+  <section class="hero" id="accueil">
+    <div class="auvent" aria-hidden="true"></div>
+    <div class="w">
+      <div>
+        <h1>
+          @for (m of titres.hero; track $index) {<span class="mot"><span [style.--i]="$index">{{ m }}</span></span>{{ ' ' }}}
+        </h1>
+        <p class="lead">Encaissez vos ventes en quelques secondes, suivez les dettes et l’argent laissé par vos clients, contrôlez votre stock avec photos et envoyez des reçus clairs sur WhatsApp.</p>
+        <div class="cta">
+          <a class="btn" href="#tarifs">Démarrer gratuitement</a>
+          <a class="btn clair" href="#fonctionnalites">Voir les fonctionnalités</a>
+        </div>
+        <p class="note">La caisse à l’écran fonctionne : touchez un produit et faites votre première vente. Boutique, clients et montants sont des exemples.</p>
+      </div>
+
+      <div class="scene">
+        <div class="vitrine" [class.ferme]="fermee()">
+          <img [src]="img + '/commercante-comptoir.jpg'" alt="Commerçante souriante derrière son comptoir, son téléphone à la main" />
+          <div class="rideau" aria-hidden="true"></div>
+          <button type="button" class="pancarte" [attr.aria-pressed]="!fermee()" (click)="fermee.set(!fermee())">{{ fermee() ? 'Boutique fermée' : 'Boutique ouverte' }}</button>
+          <div class="paye" [class.on]="paye()" aria-hidden="true">
+            @if (paye(); as p) {
+              <b>{{ p.moyen === 'Crédit' ? '' : '+ ' }}{{ F(p.total) }}</b>{{ p.moyen === 'Crédit' ? 'Crédit noté' : 'Payé par ' + p.moyen }}
+            }
+          </div>
+        </div>
+
+        <div class="tel">
+          <div class="ecran">
+            <div class="haut">
+              <div><small>Caisse du jour</small><span class="gros num">{{ F(caisseAffichee()) }}</span></div>
+              <small>Awa Beauté</small>
+            </div>
+            @for (p of vitrine(); track p.nom; let k = $index) {
+              <button
+                #art
+                type="button"
+                class="art"
+                [attr.data-k]="k"
+                [disabled]="p.stock - (selection()[k] ?? 0) < 1"
+                [attr.aria-label]="'Ajouter ' + p.nom + ', ' + F(p.prix)"
+                (click)="ajouterALaCaisse(k, art, encaisserBtn)"
+              >
+                <img [src]="p.photo" alt="" />
+                <span>
+                  <b>{{ p.nom }}</b><small>{{ F(p.prix) }}</small>
+                  <small [class.bas]="etiquetteStock(p).bas">{{ etiquetteStock(p).texte }}</small>
+                </span>
+                <span class="q" [class.on]="selection()[k]">{{ selection()[k] || '+' }}</span>
+              </button>
+            }
+            <div class="pays" role="group" aria-label="Mode de paiement">
+              @for (m of moyens; track m) {
+                <button type="button" [attr.data-p]="m" [attr.aria-pressed]="m === moyen()" (click)="moyen.set(m)">{{ m }}</button>
+              }
+            </div>
+            <button #encaisserBtn type="button" class="btn encaisser" [disabled]="!totalSelection()" (click)="encaisser(encaisserBtn)">{{ libelleEncaisser() }}</button>
+
+            <div class="recu" [class.on]="ticketOuvert()" aria-live="polite">
+              @if (ticket(); as t) {
+                <div class="papier">
+                  <b>Awa Beauté</b>
+                  <div>Reçu #SB-{{ t.numero }}</div>
+                  <div style="margin-top: 10px">
+                    @for (l of t.lignes; track l[0]) {
+                      <div class="lg"><span>{{ produits()[l[0]].nom }} × {{ l[1] }}</span><span class="num">{{ F(produits()[l[0]].prix * l[1]) }}</span></div>
+                    }
+                  </div>
+                  <div class="lg t"><span>Total</span><span class="num">{{ F(t.total) }}</span></div>
+                  <div>{{ t.moyen === 'Crédit' ? 'À payer plus tard' : 'Payé par ' + t.moyen }}</div>
+                </div>
+                <div class="fin">
+                  <span>{{ t.moyen === 'Crédit' ? 'Dette notée et stock mis à jour. Retrouvez-la plus bas, dans les crédits.' : 'Caisse et stock sont à jour, vous n’avez rien à noter.' }}</span>
+                  <button type="button" class="btn clair encore" (click)="ticketOuvert.set(false)">Nouvelle vente</button>
+                </div>
+              }
+            </div>
+          </div>
+          <div class="doigt" aria-hidden="true"></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <div class="defile" aria-hidden="true">
+    <div>
+      @for (n of [0, 1]; track n) {
+        <p>
+          @for (b of bandeau; track b) {<span>{{ b }}</span><i></i>}
+        </p>
+      }
+    </div>
+  </div>
+  <section class="atouts" aria-label="Points forts">
+    <div class="w">
+      <div><b>Hors-ligne prêt</b>Vendez même sans réseau</div>
+      <div><b>Wave et Orange Money</b>Espèces, mobile et crédit</div>
+      <div><b>Reçus WhatsApp</b>Partage client en 1 clic</div>
+    </div>
+  </section>
+
+  <!-- ===== Fonctionnalités ===== -->
+  <section class="fonc w" id="fonctionnalites">
+    <header class="tete">
+      <h2>@for (m of titres.fonc; track $index) {<span class="mot"><span [style.--i]="$index">{{ m }}</span></span>{{ ' ' }}}</h2>
+      <p class="mv">Pas de menus compliqués. Chaque écran va droit au but, avec des chiffres lisibles même en plein soleil. Essayez-les ici.</p>
+    </header>
+
+    <article class="rang">
+      <div class="txt mv g">
+        <h3>Vente multi‑produits en 3 gestes</h3>
+        <p>Retrouvez immédiatement vos 5 produits les plus vendus ou cherchez parmi plus de 100 articles. Ajoutez plusieurs produits au panier, choisissez Comptant (Espèces, Wave, Orange Money) ou Crédit, et le stock diminue tout seul.</p>
+      </div>
+      <div class="pan p1 mv d">
+        <div class="duo">
+          <div>
+            <input type="search" placeholder="Chercher, ex. savon" aria-label="Chercher un article" autocomplete="off" [value]="recherche()" (input)="recherche.set($any($event.target).value)" />
+            <div class="res">
+              @for (r of resultats(); track r.k) {
+                <button type="button" class="li" [disabled]="r.p.stock - (panier()[r.k] ?? 0) < 1" (click)="ajouterAuPanier(r.k)">
+                  <span>{{ r.p.nom }}</span><b class="num">{{ F(r.p.prix) }}</b>
+                </button>
+              } @empty {
+                <p class="note">Aucun article ne correspond. Essayez « karité » ou « huile ».</p>
+              }
+            </div>
+          </div>
+          <div class="panier" aria-live="polite">
+            @if (lignesPanier().length) {
+              <b>Panier en cours ({{ nombrePanier() }} article{{ nombrePanier() > 1 ? 's' : '' }})</b>
+              @for (l of lignesPanier(); track l[0]) {
+                <div class="lg" [class.nou]="l[0] === panierNouveau()"><span>{{ produits()[l[0]].nom }} × {{ l[1] }}</span><span class="num">{{ F(produits()[l[0]].prix * l[1]) }}</span></div>
+              }
+              <div class="lg t" style="margin-bottom: 14px"><span>Total</span><span class="num">{{ F(totalPanier()) }}</span></div>
+              <button #valide type="button" class="btn" (click)="validerPanier(valide)">Encaisser par Wave</button>
+            } @else {
+              <b>{{ panierMessage() || 'Panier vide' }}</b>
+              <p style="margin-top: 8px">Touchez un article pour {{ panierMessage() ? 'la vente suivante' : 'commencer' }}.</p>
+            }
+          </div>
+        </div>
+      </div>
+    </article>
+
+    <article class="rang inverse">
+      <div class="txt mv d">
+        <h3>Zéro oubli sur les crédits et la monnaie laissée</h3>
+        <p>Enregistrez chaque client avec son numéro de téléphone. Suivez ce qu’il vous doit (Dette) mais aussi l’argent qu’il a laissé en caisse (Avoir) pour son prochain passage.</p>
+      </div>
+      <div class="pan p2 mv g">
+        <div>Il vous reste à encaisser<div class="gros num" aria-live="polite">{{ F(detteAffichee()) }}</div></div>
+        <div class="clients" style="display: grid; gap: 9px; margin-top: 10px">
+          @for (c of clients(); track c.nom; let i = $index) {
+            <div class="li" [class.regle]="!c.dette && !c.avoir">
+              <span><b>{{ c.nom }}</b><small>{{ c.tel }}</small></span>
+              @if (c.dette) {
+                <span class="dr"><b class="num" style="color: var(--rouge)">Doit {{ F(c.dette) }}</b><button #m type="button" class="mini" (click)="solder(i, m)">Il a payé</button></span>
+              } @else if (c.avoir) {
+                <span class="dr"><b class="num" style="color: var(--vert)">Avoir {{ F(c.avoir) }}</b><button #m type="button" class="mini" (click)="solder(i, m)">Utiliser l’avoir</button></span>
+              } @else {
+                <b>Compte à jour</b>
+              }
+            </div>
+          }
+        </div>
+      </div>
+    </article>
+
+    <article class="rang">
+      <div class="txt mv g">
+        <h3>Reconnaissez vos articles d’un coup d’œil</h3>
+        <p>Ajoutez la photo de chaque produit, ajustez les quantités d’un simple bouton « − / + » lors d’un réassort et recevez une alerte « Presque fini » avant la rupture de stock.</p>
+      </div>
+      <div class="pan p3 mv d">
+        <div class="trio stock">
+          @for (p of vitrine(); track p.nom; let k = $index) {
+            <div class="st" [class.al]="p.stock < 4">
+              <img [src]="p.photo" alt="" />
+              <b>{{ p.nom }}</b>
+              <div class="pm">
+                <button type="button" [attr.data-k]="k" data-v="-1" [attr.aria-label]="'Retirer un ' + p.nom" (click)="ajusterStock(k, -1)">−</button>
+                <span class="gros num">{{ p.stock }}</span>
+                <button type="button" [attr.data-k]="k" data-v="1" [attr.aria-label]="'Ajouter un ' + p.nom" (click)="ajusterStock(k, 1)">+</button>
+              </div>
+              <small [class.bas]="etiquetteStock(p).bas">{{ etiquetteStock(p).texte }}</small>
+            </div>
+          }
+        </div>
+      </div>
+    </article>
+
+    <article class="rang inverse">
+      <div class="txt mv d">
+        <h3>Reçu client instantané, même hors-ligne</h3>
+        <p>Chaque vente crée un reçu détaillé (articles, quantités, mode de paiement, client) prêt à partager sur WhatsApp. Et si la connexion coupe, vos ventes restent enregistrées sans rien perdre.</p>
+      </div>
+      <div class="pan p4 mv g" [class.off]="!enLigne()">
+        <button type="button" class="sw" role="switch" [attr.aria-checked]="enLigne()" (click)="basculerReseau()"><i></i><span>{{ texteReseau() }}</span></button>
+        <div class="tick" aria-live="polite">
+          <span>Reçu #SB-{{ recu().numero }}, aujourd’hui</span>
+          <div class="gros num">{{ F(totalRecu()) }}</div>
+          <span>{{ recu().moyen === 'Crédit' ? 'À crédit' : 'Payé (' + recu().moyen + ')' }}, {{ articlesRecu() }} article{{ articlesRecu() > 1 ? 's' : '' }}. Awa Beauté, Diourbel</span>
+          <div class="acts">
+            <button type="button" class="btn partage" style="background: var(--vert)" (click)="bulle.set(true)">Partager sur WhatsApp</button>
+            <button type="button" class="btn simule" (click)="faireUneVente()">Faire une vente</button>
+          </div>
+        </div>
+        <div style="display: grid" aria-live="polite">
+          @if (bulle()) {
+            <div class="bulle">
+              <b>Awa Beauté</b><br />Merci pour votre achat ! Reçu #SB-{{ recu().numero }}<br />
+              @for (l of lignesTexte(recu().lignes); track $index) {{{ l }}<br />}
+              <b>Total {{ F(totalRecu()) }}</b><br />
+              <small>{{ enLigne() ? 'Aperçu du message reçu par le client' : 'Partira dès le retour du réseau' }}</small>
+            </div>
+          }
+        </div>
+      </div>
+    </article>
+  </section>
+
+  <!-- ===== Étapes ===== -->
+  <section class="etapes" id="etapes">
+    <div class="w">
+      <h2>@for (m of titres.etapes; track $index) {<span class="mot"><span [style.--i]="$index">{{ m }}</span></span>{{ ' ' }}}</h2>
+      <div class="piste" aria-hidden="true">
+        <i></i>
+        <svg viewBox="0 0 52 56">
+          <path d="M17 20v-5a9 9 0 0 1 18 0v5" fill="none" stroke="#fff1cf" stroke-width="4" />
+          <path d="M8 18h36l6 36H2z" fill="#f4b63f" />
+          <path d="M17 29a9 9 0 0 0 18 0" fill="none" stroke="#3f1d0b" stroke-width="4" stroke-linecap="round" />
+        </svg>
+      </div>
+      <ol>
+        @for (e of etapes; track e.titre) {
+          <li><div class="gros">{{ $index + 1 }}</div><h3>{{ e.titre }}</h3><p>{{ e.texte }}</p></li>
+        }
+      </ol>
+    </div>
+  </section>
+
+  <!-- ===== Tarifs ===== -->
+  <section class="tarifs w" id="tarifs">
+    <header class="tete">
+      <h2>@for (m of titres.tarifs; track $index) {<span class="mot"><span [style.--i]="$index">{{ m }}</span></span>{{ ' ' }}}</h2>
+      <p class="mv">Sans engagement. Paiement simple par Wave ou Orange Money. Réglez les curseurs, l’offre qui vous convient s’allume.</p>
+    </header>
+    <div class="choix mv">
+      <div>
+        <label for="nprod">Produits en vente <output>{{ nbProduits() }}</output></label>
+        <input id="nprod" type="range" min="10" max="300" step="10" [value]="nbProduits()" (input)="regler('produits', $event)" />
+      </div>
+      <div>
+        <label for="nbout">Points de vente <output>{{ nbBoutiques() }}</output></label>
+        <input id="nbout" type="range" min="1" max="3" [value]="nbBoutiques()" (input)="regler('boutiques', $event)" />
+      </div>
+    </div>
+    <div class="plans" [style.--n]="offers.enVente().length">
+      @for (o of offers.enVente(); track o.id; let i = $index) {
+        <div class="plan" [class.on]="i === offreConseillee()">
+          <div class="etat">{{ etatOffre(o, i) }}</div>
+          <h3>{{ o.name }}</h3>
+          @if (o.hint) {
+            <p>{{ o.hint }}</p>
+          }
+          <div class="gros prix" [class.num]="o.price > 0">
+            @if (o.price > 0) {
+              {{ F(o.price) }} <small>/ mois</small>
+            } @else {
+              Gratuit
+            }
+          </div>
+          <ul>
+            @for (a of o.perks; track $index) {
+              <li>{{ a }}</li>
+            }
+          </ul>
+          <a class="btn" href="#demo" (click)="choix.set(o)">{{ boutonOffre(o) }}</a>
+        </div>
+      }
+    </div>
+  </section>
+
+  <!-- ===== Demande de démo ===== -->
+  <section class="final" id="demo">
+    <div class="auvent" aria-hidden="true"></div>
+    <div class="w">
+      <div>
+        <h2>@for (m of titres.demo; track $index) {<span class="mot"><span [style.--i]="$index">{{ m }}</span></span>{{ ' ' }}}</h2>
+        <p class="mv">Laissez votre numéro WhatsApp : nous préparons votre espace de démonstration en quelques minutes.</p>
+      </div>
+      <form class="cform mv" novalidate (submit)="demanderDemo($event)">
+        <label for="nomb">Nom de votre boutique<input id="nomb" autocomplete="organization" placeholder="Ex. Awa Beauté" [value]="demoNom()" (input)="champ('nom', $event)" /></label>
+        <label for="ville">Ville ou quartier<input id="ville" autocomplete="address-level2" placeholder="Ex. Diourbel" [value]="demoVille()" (input)="champ('ville', $event)" /></label>
+        <label for="numw">Votre numéro WhatsApp<input id="numw" type="tel" inputmode="tel" autocomplete="tel" placeholder="77 123 45 67" aria-describedby="demo-erreur" [value]="demoTel()" (input)="champ('tel', $event)" /></label>
+        @if (demoErreur()) {
+          <div class="err" id="demo-erreur" role="alert">{{ demoErreur() }}</div>
+        } @else if (demoEnvoyee()) {
+          <div class="ok" role="status">Merci ! Votre demande est enregistrée. Envoyez le message WhatsApp qui s’est ouvert pour que nous vous répondions plus vite.</div>
+        }
+        <button type="submit" class="btn">Demander une démo WhatsApp</button>
+        <p class="note">
+          @if (choix(); as o) {
+            Offre choisie : {{ o.name }}.
+          }
+          WhatsApp s’ouvre avec votre message prêt à envoyer.
+        </p>
+      </form>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="w">
+    <span class="marque" style="font-size: 20px">SamaBoutik</span>
+    <span>Votre commerce, mieux organisé.</span>
+    <span>Dakar et Diourbel, Sénégal</span>
+    <span>WhatsApp : {{ contact }}</span>
+    <a routerLink="/connexion">Se connecter</a>
+    <span>© {{ annee }} SamaBoutik</span>
+  </div>
+</footer>

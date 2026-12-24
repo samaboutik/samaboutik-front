@@ -1,519 +1,640 @@
 import { isPlatformBrowser } from '@angular/common';
-import { ChangeDetectionStrategy, Component, PLATFORM_ID, computed, inject, signal } from '@angular/core';
-import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  DestroyRef,
+  ElementRef,
+  PLATFORM_ID,
+  afterNextRender,
+  computed,
+  inject,
+  signal,
+  type WritableSignal,
+} from '@angular/core';
+import { Meta } from '@angular/platform-browser';
 import { RouterLink } from '@angular/router';
 import { BrandLogo } from '../components/brand-logo';
 import { CONTACT_WHATSAPP_LABEL, whatsAppUrl } from '../contact';
 import { ApiService } from '../core/api';
-import { formatFcfa } from '../models';
-import { Offer, OffersStore, offerPriceLabel } from '../offers';
+import { Offer, OffersStore } from '../offers';
 
+const IMG = 'images/landing';
 
-const IMG = '/images/landing';
-
-interface Feature {
-  tag: string;
-  title: string;
-  text: string;
+/** Articles d'exemple de la boutique de démonstration (les 3 premiers ont une photo). */
+interface Produit {
+  nom: string;
+  prix: number;
+  stock: number;
+  photo?: string;
 }
 
-const FEATURES: readonly Feature[] = [
-  {
-    tag: '01 • Caisse rapide',
-    title: 'Vente multi-produits en 3 gestes',
-    text: 'Retrouvez immédiatement vos 5 produits les plus vendus ou cherchez parmi plus de 100 articles. Ajoutez plusieurs produits au panier, choisissez Comptant (Espèces, Wave, Orange Money) ou Crédit, et le stock diminue tout seul.',
-  },
-  {
-    tag: '02 • Clients, dettes & avoirs',
-    title: 'Zéro oubli sur les crédits et la monnaie laissée',
-    text: 'Enregistrez chaque client avec son numéro de téléphone. Suivez ce qu’il vous doit (Dette) mais aussi l’argent qu’il a laissé en caisse (Avoir) pour son prochain passage.',
-  },
-  {
-    tag: '03 • Stock avec photos',
-    title: 'Reconnaissez vos articles d’un coup d’œil',
-    text: 'Ajoutez la photo de chaque produit, ajustez les quantités d’un simple bouton « − / + » lors d’un réassort et recevez une alerte « Presque fini » avant la rupture de stock.',
-  },
-  {
-    tag: '04 • Reçus & historique',
-    title: 'Reçu client instantané, même hors-ligne',
-    text: 'Chaque vente crée un reçu détaillé (articles, quantités, mode de paiement, client) prêt à partager sur WhatsApp. Et si la connexion coupe, vos ventes restent enregistrées sans rien perdre.',
-  },
+const PRODUITS: readonly Produit[] = [
+  { nom: 'Karité pur', prix: 3500, stock: 14, photo: `${IMG}/karite.jpg` },
+  { nom: 'Parfum Oud', prix: 5000, stock: 2, photo: `${IMG}/parfum-oud.jpg` },
+  { nom: 'Savon noir', prix: 1500, stock: 22, photo: `${IMG}/savon-noir.jpg` },
+  { nom: 'Huile de baobab', prix: 4000, stock: 9 },
+  { nom: 'Encens thiouraye', prix: 2000, stock: 18 },
+  { nom: 'Poudre de moringa', prix: 2500, stock: 12 },
+  { nom: 'Beurre de cacao', prix: 3000, stock: 8 },
+  { nom: 'Henné naturel', prix: 1000, stock: 30 },
+  { nom: 'Gant de gommage', prix: 1500, stock: 15 },
+  { nom: 'Eau de rose', prix: 2500, stock: 11 },
 ];
 
-const STEPS: readonly { title: string; text: string }[] = [
-  {
-    title: 'Ajoutez vos produits',
-    text: 'Entrez le nom, le prix, la photo et la quantité en stock de vos articles principaux. Vous pourrez toujours en ajouter d’autres plus tard.',
-  },
-  {
-    title: 'Encaissez au comptoir',
-    text: 'Sur téléphone ou ordinateur, sélectionnez les produits du client, encaissez en espèces, Wave, Orange Money ou notez le crédit.',
-  },
-  {
-    title: 'Faites le point le soir',
-    text: 'Consultez le total encaissé du jour, l’historique détaillé des ventes, les clients à relancer et les produits presque finis.',
-  },
+interface ClientDemo {
+  nom: string;
+  tel: string;
+  dette?: number;
+  avoir?: number;
+  /** Client ajouté par une vente à crédit faite sur la page */
+  test?: boolean;
+}
+
+const CLIENTS: readonly ClientDemo[] = [
+  { nom: 'Moussa Diop', tel: '77 412 89 00', dette: 12500 },
+  { nom: 'Khady Sarr', tel: '70 318 22 45', dette: 11500 },
+  { nom: 'Fatou Ndiaye', tel: '78 205 14 33', avoir: 3000 },
 ];
+
+const MOYENS = ['Espèces', 'Wave', 'Orange Money', 'Crédit'] as const;
+type Moyen = (typeof MOYENS)[number];
+
+type Panier = Partial<Record<number, number>>;
+type Lignes = [index: number, quantite: number][];
+
+interface Recu {
+  numero: number;
+  lignes: Lignes;
+  moyen: Moyen;
+}
+
+const BANDEAU = ['Espèces', 'Wave', 'Orange Money', 'Crédit', 'Reçus WhatsApp', 'Stock à jour', 'Dettes suivies', 'Même hors-ligne'];
+
+const ETAPES = [
+  { titre: 'Ajoutez vos produits', texte: 'Entrez le nom, le prix, la photo et la quantité en stock de vos articles principaux. Vous pourrez toujours en ajouter d’autres plus tard.' },
+  { titre: 'Encaissez au comptoir', texte: 'Sur téléphone ou ordinateur, sélectionnez les produits du client, encaissez en espèces, Wave, Orange Money ou notez le crédit.' },
+  { titre: 'Faites le point le soir', texte: 'Consultez le total encaissé du jour, l’historique détaillé des ventes, les clients à relancer et les produits presque finis.' },
+];
+
+/** Espace insécable : un montant ou « ? » ne passe jamais seul à la ligne. */
+const INSECABLE = String.fromCharCode(160);
+
+/** « Pensé pour aller vite » → mots animés un par un. */
+const mots = (texte: string): string[] => texte.replace(/ ([?!:])/g, `${INSECABLE}$1`).split(' ');
+
+const TITRES = {
+  hero: mots('Votre boutique bien tenue, sur téléphone et ordinateur.'),
+  fonc: mots('Pensé pour aller vite quand il y a du monde dans la boutique.'),
+  etapes: mots('Prêt en 5 minutes dans votre boutique'),
+  tarifs: mots('Commencez gratuitement, évoluez à votre rythme'),
+  demo: mots('Envie de voir SamaBoutik avec vos propres produits ?'),
+};
+
+/** 68500 → « 68 500 F » avec des espaces insécables. */
+const F = (n: number): string => `${n.toLocaleString('fr-FR').replace(/\s/g, INSECABLE)}${INSECABLE}F`;
+
+const total = (panier: Panier, produits: readonly Produit[]): number =>
+  Object.entries(panier).reduce((somme, [k, q]) => somme + produits[+k].prix * (q ?? 0), 0);
+const nombre = (panier: Panier): number => Object.values(panier).reduce((a: number, b) => a + (b ?? 0), 0);
+const sansAccents = (texte: string): string => texte.toLowerCase().normalize('NFD').replace(/\p{Diacritic}/gu, '');
+
+/** Interrompt les démonstrations automatiques dès que la personne prend la main. */
+const ARRET = Symbol('arret');
 
 @Component({
   selector: 'app-landing-page',
-  imports: [RouterLink, ReactiveFormsModule, BrandLogo],
+  imports: [RouterLink, BrandLogo],
   changeDetection: ChangeDetectionStrategy.OnPush,
-  host: {
-    class: 'block font-display bg-[var(--bg)] text-[var(--ink)]',
-    '(document:keydown.escape)': 'closeDemo()',
-  },
-  template: `
-    <!-- Barre de navigation -->
-    <header class="sticky top-0 z-40 bg-[var(--surface)] border-b border-[var(--border)]">
-      <div class="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
-        <a routerLink="/" fragment="accueil" class="flex items-center gap-3 shrink-0">
-          <app-brand-logo [size]="40" />
-          <span class="leading-tight">
-            <span class="block font-extrabold text-lg">SamaBoutik</span>
-            <span class="hidden sm:block text-xs text-[var(--ink-muted)] font-medium">Caisse &amp; gestion de boutique</span>
-          </span>
-        </a>
-
-        <nav class="hidden md:flex items-center gap-7 text-sm font-semibold text-[var(--ink-muted)]" aria-label="Sections">
-          <a routerLink="/" fragment="fonctionnalites" class="hover:text-[var(--ink)] transition-colors">Fonctionnalités</a>
-          <a routerLink="/" fragment="comment-ca-marche" class="hover:text-[var(--ink)] transition-colors">Comment ça marche</a>
-          <a routerLink="/" fragment="tarifs" class="hover:text-[var(--ink)] transition-colors">Tarifs</a>
-          <a routerLink="/" fragment="contact" class="hover:text-[var(--ink)] transition-colors">Contact</a>
-        </nav>
-
-        <div class="flex items-center gap-2 sm:gap-3">
-          <a routerLink="/connexion" class="hidden sm:inline-flex px-3.5 py-2.5 rounded-[12px] text-sm font-bold text-[var(--ink)] hover:bg-[#F3EFE6] transition-colors">
-            Ouvrir mon espace
-          </a>
-          <button type="button" class="px-4 py-2.5 rounded-[12px] bg-[var(--primary)] hover:bg-[var(--primary-dark)] text-white text-sm font-bold transition-colors whitespace-nowrap" (click)="openDemo()">
-            Demander une démo
-          </button>
-        </div>
-      </div>
-    </header>
-
-    <!-- Hero -->
-    <section id="accueil" class="scroll-mt-16 py-12 lg:py-20 border-b border-[var(--border)]">
-      <div class="max-w-7xl mx-auto px-4 sm:px-6 grid grid-cols-1 lg:grid-cols-12 gap-10 items-center">
-        <div class="lg:col-span-6 flex flex-col gap-6">
-          <div class="self-start inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-[var(--secondary-soft)] text-[var(--primary)] text-xs font-bold">
-            <span class="w-2 h-2 rounded-full bg-[var(--green)]" aria-hidden="true"></span>
-            Conçu pour les commerces &amp; boutiques du Sénégal
-          </div>
-
-          <h1 class="text-[34px] leading-[1.1] lg:text-5xl font-extrabold tracking-tight m-0 text-balance">
-            Votre boutique bien tenue, sur téléphone et ordinateur.
-          </h1>
-
-          <p class="text-lg text-[var(--ink-muted)] leading-relaxed max-w-xl m-0">
-            Encaissez vos ventes en quelques secondes, suivez les dettes et l’argent laissé par vos clients, contrôlez votre stock avec photos et envoyez des reçus clairs sur WhatsApp.
-          </p>
-
-          <div class="flex flex-wrap items-center gap-3 pt-1">
-            <a routerLink="/connexion" class="px-6 py-3.5 rounded-[12px] bg-[var(--primary)] hover:bg-[var(--primary-dark)] text-white text-base font-bold transition-colors">
-              Démarrer gratuitement
-            </a>
-            <a routerLink="/" fragment="fonctionnalites" class="px-6 py-3.5 rounded-[12px] text-base font-bold bg-[var(--surface)] border border-[var(--border)] hover:bg-[#F3EFE6] transition-colors">
-              Voir les fonctionnalités
-            </a>
-          </div>
-
-          <div class="pt-4 grid grid-cols-1 sm:grid-cols-3 gap-4 border-t border-[var(--border)]">
-            <div>
-              <div class="text-sm font-bold">Hors-ligne prêt</div>
-              <div class="text-xs text-[var(--ink-muted)] mt-0.5">Vendez même sans réseau</div>
-            </div>
-            <div>
-              <div class="text-sm font-bold">Wave &amp; Orange Money</div>
-              <div class="text-xs text-[var(--ink-muted)] mt-0.5">Espèces, mobile et crédit</div>
-            </div>
-            <div>
-              <div class="text-sm font-bold">Reçus WhatsApp</div>
-              <div class="text-xs text-[var(--ink-muted)] mt-0.5">Partage client en 1 clic</div>
-            </div>
-          </div>
-        </div>
-
-        <div class="lg:col-span-6">
-          <div class="bg-[var(--surface)] border border-[var(--border)] rounded-[20px] p-3 sm:p-4 flex flex-col gap-3 sm:gap-4">
-            <div class="overflow-hidden rounded-[16px] border border-[var(--border)] aspect-[4/3] bg-[#F3EFE6]">
-              <img
-                [src]="img + '/commercante-comptoir.jpg'"
-                alt="Commerçante utilisant SamaBoutik au comptoir de sa boutique"
-                width="1200"
-                height="896"
-                fetchpriority="high"
-                class="w-full h-full object-cover"
-              />
-            </div>
-            <div class="grid grid-cols-2 sm:grid-cols-3 gap-3">
-              <div class="bg-[#F3EFE6] border border-[var(--border)] rounded-[12px] p-3">
-                <div class="text-xs font-semibold text-[var(--ink-muted)]">Caisse du jour</div>
-                <div class="text-lg font-extrabold text-[var(--primary)] tabular mt-0.5">68 500 F</div>
-              </div>
-              <div class="bg-[#F3EFE6] border border-[var(--border)] rounded-[12px] p-3">
-                <div class="text-xs font-semibold text-[var(--ink-muted)]">À encaisser</div>
-                <div class="text-lg font-extrabold text-[var(--red)] tabular mt-0.5">24 000 F</div>
-              </div>
-              <div class="col-span-2 sm:col-span-1 bg-[var(--green-bg)] border border-[var(--border)] rounded-[12px] p-3 text-[#14532D]">
-                <div class="text-xs font-semibold">Boutique</div>
-                <div class="text-sm font-bold mt-1">Awa Beauté • Ouverte</div>
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <!-- Fonctionnalités -->
-    <section id="fonctionnalites" class="scroll-mt-16 py-16 lg:py-20">
-      <div class="max-w-7xl mx-auto px-4 sm:px-6">
-        <div class="max-w-2xl mb-10 lg:mb-12">
-          <div class="text-xs font-extrabold uppercase tracking-wider text-[var(--primary)] mb-2">Tout l’essentiel au comptoir</div>
-          <h2 class="text-[26px] sm:text-3xl font-extrabold tracking-tight m-0 text-balance">
-            Pensé pour aller vite quand il y a du monde dans la boutique.
-          </h2>
-          <p class="text-base text-[var(--ink-muted)] mt-3 mb-0">
-            Pas de menus compliqués. Chaque écran va droit au but, avec des chiffres lisibles même en plein soleil.
-          </p>
-        </div>
-
-        <div class="grid grid-cols-1 md:grid-cols-2 gap-5 lg:gap-6">
-          @for (f of features; track f.tag; let i = $index) {
-            <article class="bg-[var(--surface)] border border-[var(--border)] rounded-[20px] p-5 sm:p-6 flex flex-col justify-between gap-5">
-              <div class="flex flex-col gap-2.5">
-                <span class="self-start px-2.5 py-1 rounded-[6px] bg-[var(--secondary-soft)] text-[var(--primary)] text-xs font-bold">{{ f.tag }}</span>
-                <h3 class="text-xl font-bold m-0">{{ f.title }}</h3>
-                <p class="text-sm text-[var(--ink-muted)] leading-relaxed m-0">{{ f.text }}</p>
-              </div>
-
-              @switch (i) {
-                @case (0) {
-                  <div class="bg-[#F3EFE6] border border-[var(--border)] rounded-[16px] p-4 flex flex-col gap-2.5">
-                    <div class="flex flex-wrap items-center justify-between gap-1 text-xs font-bold text-[var(--ink-muted)]">
-                      <span>PANIER EN COURS (2 ARTICLES)</span>
-                      <span class="text-[var(--primary)]">Comptant • Wave</span>
-                    </div>
-                    <div class="flex items-center justify-between bg-[var(--surface)] border border-[var(--border)] rounded-[12px] px-3 py-2 text-sm">
-                      <span class="font-semibold">Beurre de karité × 2</span>
-                      <span class="font-bold tabular">7 000 F</span>
-                    </div>
-                    <div class="flex items-center justify-between bg-[var(--surface)] border border-[var(--border)] rounded-[12px] px-3 py-2 text-sm">
-                      <span class="font-semibold">Parfum Oud × 1</span>
-                      <span class="font-bold tabular">5 000 F</span>
-                    </div>
-                  </div>
-                }
-                @case (1) {
-                  <div class="bg-[#F3EFE6] border border-[var(--border)] rounded-[16px] p-4 flex flex-col gap-2.5">
-                    <div class="flex items-center justify-between gap-3 bg-[var(--surface)] border border-[var(--border)] rounded-[12px] px-3 py-2.5">
-                      <div>
-                        <div class="text-sm font-bold">Moussa Diop</div>
-                        <div class="text-xs text-[var(--ink-muted)] tabular">77 412 89 00</div>
-                      </div>
-                      <span class="px-2.5 py-1 rounded-[6px] bg-[var(--red-bg)] text-[#991B1B] text-xs font-bold tabular whitespace-nowrap">Doit 12 500 F</span>
-                    </div>
-                    <div class="flex items-center justify-between gap-3 bg-[var(--surface)] border border-[var(--border)] rounded-[12px] px-3 py-2.5">
-                      <div>
-                        <div class="text-sm font-bold">Fatou Ndiaye</div>
-                        <div class="text-xs text-[var(--ink-muted)] tabular">78 205 14 33</div>
-                      </div>
-                      <span class="px-2.5 py-1 rounded-[6px] bg-[var(--green-bg)] text-[#14532D] text-xs font-bold tabular whitespace-nowrap">Avoir 3 000 F</span>
-                    </div>
-                  </div>
-                }
-                @case (2) {
-                  <div class="grid grid-cols-3 gap-2 sm:gap-3">
-                    @for (p of stockSamples; track p.name) {
-                      <div class="bg-[#F3EFE6] border border-[var(--border)] rounded-[16px] p-2 sm:p-2.5 min-w-0">
-                        <img [src]="img + '/' + p.file" [alt]="p.alt" width="480" height="480" loading="lazy" class="w-full h-20 object-cover rounded-[6px] mb-2" />
-                        <div class="text-xs font-bold truncate">{{ p.name }}</div>
-                        <div class="text-xs tabular" [class]="p.low ? 'font-bold text-[var(--amber)]' : 'text-[var(--ink-muted)]'">{{ p.stock }}</div>
-                      </div>
-                    }
-                  </div>
-                }
-                @case (3) {
-                  <div class="bg-[#F3EFE6] border border-[var(--border)] rounded-[16px] p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-4">
-                    <div>
-                      <div class="text-xs font-bold text-[var(--ink-muted)]">REÇU #SB-204 • AUJOURD’HUI</div>
-                      <div class="text-base font-extrabold tabular mt-0.5">12 000 F — Payé (Wave)</div>
-                      <div class="text-xs text-[var(--ink-muted)] mt-0.5">3 articles • Awa Beauté, Diourbel</div>
-                    </div>
-                    <span class="self-start sm:self-auto px-3 py-2 rounded-[12px] bg-[var(--green)] text-white text-xs font-bold shrink-0">Partager WhatsApp</span>
-                  </div>
-                }
-              }
-            </article>
-          }
-        </div>
-      </div>
-    </section>
-
-    <!-- Comment ça marche -->
-    <section id="comment-ca-marche" class="scroll-mt-16 py-16 bg-[#F3EFE6] border-y border-[var(--border)]">
-      <div class="max-w-7xl mx-auto px-4 sm:px-6">
-        <div class="text-center max-w-2xl mx-auto mb-10 lg:mb-12">
-          <div class="text-xs font-extrabold uppercase tracking-wider text-[var(--primary)] mb-2">Mise en route rapide</div>
-          <h2 class="text-[26px] sm:text-3xl font-extrabold tracking-tight m-0 text-balance">Prêt en 5 minutes dans votre boutique</h2>
-        </div>
-        <ol class="grid grid-cols-1 md:grid-cols-3 gap-5 lg:gap-6 list-none p-0 m-0">
-          @for (s of steps; track s.title; let i = $index) {
-            <li class="bg-[var(--surface)] border border-[var(--border)] rounded-[20px] p-6 flex flex-col gap-3">
-              <span class="w-9 h-9 rounded-full bg-[var(--primary)] text-white font-extrabold text-sm flex items-center justify-center">{{ i + 1 }}</span>
-              <h3 class="text-lg font-bold m-0">{{ s.title }}</h3>
-              <p class="text-sm text-[var(--ink-muted)] leading-relaxed m-0">{{ s.text }}</p>
-            </li>
-          }
-        </ol>
-      </div>
-    </section>
-
-    <!-- Tarifs -->
-    <section id="tarifs" class="scroll-mt-16 py-16 lg:py-20">
-      <div class="max-w-7xl mx-auto px-4 sm:px-6">
-        <div class="text-center max-w-2xl mx-auto mb-10 lg:mb-12">
-          <div class="text-xs font-extrabold uppercase tracking-wider text-[var(--primary)] mb-2">Tarifs transparents</div>
-          <h2 class="text-[26px] sm:text-3xl font-extrabold tracking-tight m-0 text-balance">Commencez gratuitement, évoluez à votre rythme</h2>
-          <p class="text-base text-[var(--ink-muted)] mt-3 mb-0">Sans engagement. Paiement simple par Wave ou Orange Money.</p>
-        </div>
-
-        <div class="grid grid-cols-1 gap-5 lg:gap-6 items-stretch" [class]="offerGridClass()">
-          @for (plan of offers.enVente(); track plan.id) {
-            <article
-              class="bg-[var(--surface)] rounded-[20px] p-6 flex flex-col justify-between gap-6"
-              [class]="plan.featured ? 'border-2 border-[var(--primary)]' : 'border border-[var(--border)]'"
-            >
-              <div class="flex flex-col gap-4">
-                <div>
-                  <div class="flex items-center justify-between gap-2">
-                    <h3 class="text-lg font-bold m-0">{{ plan.name }}</h3>
-                    @if (plan.featured) {
-                      <span class="px-2.5 py-1 rounded-full bg-[var(--secondary-soft)] text-[var(--primary)] text-xs font-extrabold">Le plus choisi</span>
-                    }
-                  </div>
-                  @if (plan.hint) {
-                    <p class="text-xs text-[var(--ink-muted)] mt-1 mb-0">{{ plan.hint }}</p>
-                  }
-                </div>
-                <div>
-                  <span class="text-3xl font-extrabold tabular" [class.text-[var(--primary)]]="plan.featured">{{ plan.price > 0 ? fcfa(plan.price) : 'Gratuit' }}</span>
-                  @if (plan.price > 0) {
-                    <span class="text-sm text-[var(--ink-muted)] font-medium"> / mois</span>
-                  }
-                </div>
-                <ul class="flex flex-col gap-2.5 text-sm list-none p-0 m-0" [class.text-[var(--ink-muted)]]="!plan.featured">
-                  @for (perk of plan.perks; track $index) {
-                    <li>✓ {{ perk }}</li>
-                  }
-                </ul>
-              </div>
-              @if (plan.price === 0) {
-                <a routerLink="/connexion" class="w-full py-3 rounded-[12px] border border-[var(--border)] bg-[#F3EFE6] hover:bg-[var(--border)] font-bold text-sm text-center transition-colors">
-                  Essayer gratuitement
-                </a>
-              } @else {
-                <button
-                  type="button"
-                  class="w-full py-3 rounded-[12px] font-bold text-sm transition-colors"
-                  [class]="plan.featured
-                    ? 'bg-[var(--primary)] hover:bg-[var(--primary-dark)] text-white'
-                    : 'border border-[var(--border)] bg-[#F3EFE6] hover:bg-[var(--border)]'"
-                  (click)="openDemo(plan)"
-                >
-                  {{ plan.featured ? 'Choisir l’offre ' + plan.name : 'Demander cette offre' }}
-                </button>
-              }
-            </article>
-          }
-        </div>
-      </div>
-    </section>
-
-    <!-- Appel à l'action final -->
-    <section id="contact" class="scroll-mt-16 py-12 px-4 sm:px-6">
-      <div class="max-w-7xl mx-auto bg-[var(--primary)] text-white rounded-[20px] p-6 sm:p-8 lg:p-12 flex flex-col lg:flex-row items-start lg:items-center justify-between gap-6">
-        <div class="flex flex-col gap-2 max-w-2xl">
-          <h2 class="text-2xl lg:text-3xl font-extrabold tracking-tight m-0 text-balance">Envie de voir SamaBoutik avec vos propres produits ?</h2>
-          <p class="text-sm lg:text-base text-white/85 m-0">
-            Laissez votre numéro WhatsApp : nous préparons votre espace de démonstration en quelques minutes.
-          </p>
-        </div>
-        <button type="button" class="px-6 py-3.5 rounded-[12px] bg-white text-[var(--primary)] font-extrabold text-sm hover:bg-[#F3EFE6] transition-colors shrink-0" (click)="openDemo()">
-          Demander une démo WhatsApp
-        </button>
-      </div>
-    </section>
-
-    <!-- Pied de page -->
-    <footer class="border-t border-[var(--border)] bg-[var(--surface)] py-8">
-      <div class="max-w-7xl mx-auto px-4 sm:px-6 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 text-sm text-[var(--ink-muted)]">
-        <div class="flex flex-wrap items-center gap-2.5">
-          <app-brand-logo [size]="28" />
-          <span class="font-bold text-[var(--ink)]">SamaBoutik</span>
-          <span>— Votre commerce, mieux organisé.</span>
-        </div>
-        <div class="flex flex-wrap items-center gap-x-6 gap-y-2 text-xs font-semibold">
-          <span>Dakar &amp; Diourbel, Sénégal</span>
-          <span class="tabular">WhatsApp : {{ contactLabel }}</span>
-          <span>© {{ year }} SamaBoutik</span>
-        </div>
-      </div>
-    </footer>
-
-    <!-- Modal Demande de démo -->
-    @if (demoOpen()) {
-      <div
-        class="fixed inset-0 z-50 bg-black/50 flex items-end sm:items-center justify-center p-0 sm:p-4"
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="demoTitle"
-        tabindex="-1"
-        (click)="onBackdrop($event)"
-        (keydown.escape)="closeDemo()"
-      >
-        <div class="sb-enter bg-[var(--surface)] border border-[var(--border)] rounded-t-[20px] sm:rounded-[20px] w-full max-w-md p-6 pb-[calc(1.5rem+env(safe-area-inset-bottom,0px))] sm:pb-6 flex flex-col gap-5">
-          <div class="flex items-start justify-between gap-4">
-            <div>
-              <h3 id="demoTitle" class="text-xl font-extrabold m-0">Demander une démo SamaBoutik</h3>
-              <p class="text-xs text-[var(--ink-muted)] mt-1 mb-0">
-                @if (demoPlan()) {
-                  Offre sélectionnée : {{ demoPlan() }}. Nous vous contactons sur WhatsApp.
-                } @else {
-                  Nous vous contactons sur WhatsApp pour activer votre boutique.
-                }
-              </p>
-            </div>
-            <button type="button" class="w-8 h-8 rounded-[6px] border border-[var(--border)] flex items-center justify-center text-[var(--ink-muted)] hover:bg-[#F3EFE6] font-bold shrink-0" aria-label="Fermer" (click)="closeDemo()">✕</button>
-          </div>
-
-          @if (!demoSent()) {
-            <form [formGroup]="demoForm" (ngSubmit)="submitDemo()" class="flex flex-col gap-4">
-              <div>
-                <label for="demoShop" class="block text-xs font-bold mb-1.5">Nom de votre boutique</label>
-                <input id="demoShop" type="text" formControlName="shop" placeholder="Ex : Awa Beauté" class="w-full px-3.5 py-2.5 rounded-[12px] border border-[var(--border)] bg-[var(--bg)] text-sm focus:outline-none focus:border-[var(--primary)]" />
-              </div>
-              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <div>
-                  <label for="demoCity" class="block text-xs font-bold mb-1.5">Ville / Quartier</label>
-                  <input id="demoCity" type="text" formControlName="city" placeholder="Ex : Diourbel" class="w-full px-3.5 py-2.5 rounded-[12px] border border-[var(--border)] bg-[var(--bg)] text-sm focus:outline-none focus:border-[var(--primary)]" />
-                </div>
-                <div>
-                  <label for="demoPhone" class="block text-xs font-bold mb-1.5">Téléphone WhatsApp</label>
-                  <input id="demoPhone" type="tel" inputmode="tel" formControlName="phone" placeholder="77 000 00 00" class="w-full px-3.5 py-2.5 rounded-[12px] border border-[var(--border)] bg-[var(--bg)] text-sm tabular focus:outline-none focus:border-[var(--primary)]" />
-                </div>
-              </div>
-              <button type="submit" class="w-full py-3 rounded-[12px] bg-[var(--primary)] hover:bg-[var(--primary-dark)] text-white font-bold text-sm transition-colors disabled:opacity-50" [disabled]="demoForm.invalid">
-                Envoyer ma demande sur WhatsApp
-              </button>
-            </form>
-          } @else {
-            <div class="bg-[var(--green-bg)] border border-[var(--border)] rounded-[16px] p-4 text-sm text-[#14532D] flex flex-col gap-2" role="status">
-              <div class="font-extrabold">✓ Votre message est prêt dans WhatsApp</div>
-              <p class="text-xs leading-relaxed m-0">Envoyez-le depuis WhatsApp : notre équipe vous répondra très vite pour vous montrer SamaBoutik en direct.</p>
-              <button type="button" class="self-start mt-2 px-4 py-2 rounded-[12px] bg-[var(--green)] text-white text-xs font-bold" (click)="closeDemo()">Fermer</button>
-            </div>
-          }
-        </div>
-      </div>
-    }
-  `,
+  styleUrl: './landing-page.css',
+  host: { '[class.anim]': 'anime()' },
+  templateUrl: './landing-page.html',
 })
 export class LandingPage {
   private readonly isBrowser = isPlatformBrowser(inject(PLATFORM_ID));
+  private readonly hote = inject<ElementRef<HTMLElement>>(ElementRef);
+  private readonly api = inject(ApiService);
+  readonly offers = inject(OffersStore);
 
   readonly img = IMG;
-  readonly features = FEATURES;
-  readonly steps = STEPS;
-  readonly offers = inject(OffersStore);
-  private readonly api = inject(ApiService);
-  /** Nombre de colonnes adapté au nombre d'offres */
-  readonly offerGridClass = computed(() => {
+  readonly titres = TITRES;
+  readonly bandeau = BANDEAU;
+  readonly etapes = ETAPES;
+  readonly moyens = MOYENS;
+  readonly contact = CONTACT_WHATSAPP_LABEL;
+  readonly annee = new Date().getFullYear();
+  readonly F = F;
+
+  /** Animations d'apparition : seulement dans le navigateur, si la personne n'a pas demandé moins de mouvement. */
+  readonly anime = signal(false);
+  readonly menuOuvert = signal(false);
+  readonly fermee = signal(false);
+
+  // ===== Caisse de démonstration (tout est local à la page) =====
+  readonly produits = signal<Produit[]>(PRODUITS.map((p) => ({ ...p })));
+  readonly clients = signal<ClientDemo[]>(CLIENTS.map((c) => ({ ...c })));
+  readonly caisse = signal(68500);
+  readonly moyen = signal<Moyen>('Wave');
+  readonly selection = signal<Panier>({});
+  readonly panier = signal<Panier>({ 0: 2, 1: 1 });
+  readonly panierMessage = signal('');
+  readonly panierNouveau = signal<number | null>(null);
+  readonly recherche = signal('');
+  private numero = 204;
+  readonly recu = signal<Recu>({ numero: 204, lignes: [[0, 2], [1, 1]], moyen: 'Wave' });
+  readonly ticketOuvert = signal(false);
+  readonly ticket = signal<(Recu & { total: number }) | null>(null);
+  readonly paye = signal<{ total: number; moyen: Moyen } | null>(null);
+  readonly enLigne = signal(true);
+  readonly enAttente = signal(0);
+  readonly messageReseau = signal('');
+  readonly bulle = signal(false);
+
+  /** Montants affichés, qui défilent jusqu'à la nouvelle valeur. */
+  readonly caisseAffichee = signal(68500);
+  readonly detteAffichee = signal(24000);
+
+  readonly vitrine = computed(() => this.produits().slice(0, 3));
+  readonly totalSelection = computed(() => total(this.selection(), this.produits()));
+  readonly lignesPanier = computed<Lignes>(() =>
+    Object.entries(this.panier()).flatMap(([k, q]) => (q ? [[+k, q] as [number, number]] : [])),
+  );
+  readonly totalPanier = computed(() => total(this.panier(), this.produits()));
+  readonly nombrePanier = computed(() => nombre(this.panier()));
+  readonly resultats = computed(() => {
+    const q = sansAccents(this.recherche().trim());
+    return this.produits().map((p, k) => ({ p, k })).filter(({ p }) => sansAccents(p.nom).includes(q)).slice(0, 5);
+  });
+  readonly totalDettes = computed(() => this.clients().reduce((s, c) => s + (c.dette ?? 0), 0));
+  readonly totalRecu = computed(() => this.recu().lignes.reduce((s, [k, q]) => s + this.produits()[k].prix * q, 0));
+  readonly articlesRecu = computed(() => this.recu().lignes.reduce((s, [, q]) => s + q, 0));
+  readonly texteReseau = computed(() => {
+    if (this.enLigne()) return this.messageReseau() || 'Connexion active';
+    const n = this.enAttente();
+    return `Hors-ligne : ${n ? `${n} ${n > 1 ? 'ventes gardées' : 'vente gardée'} sur le téléphone` : 'touchez « Faire une vente »'}`;
+  });
+
+  // ===== Tarifs =====
+  readonly nbProduits = signal(120);
+  readonly nbBoutiques = signal(1);
+  private readonly curseurTouche = signal(false);
+  readonly choix = signal<Offer | null>(null);
+  readonly offreConseillee = computed(() => {
     const n = this.offers.enVente().length;
-    if (n <= 1) return 'max-w-md mx-auto w-full';
-    if (n === 2) return 'md:grid-cols-2 max-w-4xl mx-auto w-full';
-    if (n === 3) return 'md:grid-cols-3';
-    if (n === 4) return 'md:grid-cols-2 xl:grid-cols-4';
-    return 'md:grid-cols-2 lg:grid-cols-3';
-  });
-  readonly contactLabel = CONTACT_WHATSAPP_LABEL;
-  readonly year = new Date().getFullYear();
-  readonly stockSamples = [
-    { file: 'karite.jpg', alt: 'Beurre de karité', name: 'Karité pur', stock: '14 en stock', low: false },
-    { file: 'parfum-oud.jpg', alt: 'Parfum Oud', name: 'Parfum Oud', stock: 'Presque fini (2)', low: true },
-    { file: 'savon-noir.jpg', alt: 'Savon noir', name: 'Savon noir', stock: '22 en stock', low: false },
-  ];
-
-  readonly demoOpen = signal(false);
-  readonly demoPlan = signal<string | null>(null);
-  private readonly demoOffreSlug = signal<string | null>(null);
-  readonly demoSent = signal(false);
-
-  readonly demoForm = new FormGroup({
-    shop: new FormControl('', { nonNullable: true, validators: [Validators.required] }),
-    city: new FormControl('', { nonNullable: true, validators: [Validators.required] }),
-    phone: new FormControl('', { nonNullable: true, validators: [Validators.required, Validators.pattern(/^[\d\s+]{8,}$/)] }),
+    if (this.nbBoutiques() > 1) return n - 1;
+    return this.nbProduits() > 50 ? Math.min(1, n - 1) : 0;
   });
 
-  fcfa(n: number): string {
-    return formatFcfa(n);
+  // ===== Demande de démo =====
+  readonly demoNom = signal('');
+  readonly demoVille = signal('');
+  readonly demoTel = signal('');
+  readonly demoErreur = signal('');
+  readonly demoEnvoyee = signal(false);
+
+  private touche = false;
+  private detruit = false;
+
+  constructor() {
+    inject(Meta).updateTag({
+      name: 'description',
+      content: 'Caisse et gestion de boutique pour les commerces du Sénégal : ventes, stock avec photos, dettes et avoirs, reçus WhatsApp.',
+    });
+    void this.offers.chargerPublic();
+    if (!this.isBrowser) return;
+
+    const nettoyages: (() => void)[] = [];
+    inject(DestroyRef).onDestroy(() => {
+      this.detruit = true;
+      nettoyages.forEach((f) => f());
+    });
+    afterNextRender(() => nettoyages.push(...this.demarrer()));
   }
 
-  planLabel(offer: Offer): string {
-    return `${offer.name} (${offerPriceLabel(offer.price)})`;
+  // ===== Caisse du téléphone =====
+
+  etiquetteStock(p: Produit): { texte: string; bas: boolean } {
+    if (p.stock < 1) return { texte: 'Rupture', bas: true };
+    if (p.stock < 4) return { texte: `Presque fini (${p.stock})`, bas: true };
+    return { texte: `${p.stock} en stock`, bas: false };
   }
 
-  openDemo(offre?: Offer): void {
-    this.demoPlan.set(offre ? this.planLabel(offre) : null);
-    this.demoOffreSlug.set(offre?.slug ?? null);
-    this.demoSent.set(false);
-    this.demoOpen.set(true);
+  ajouterALaCaisse(k: number, bouton: HTMLElement, cible: HTMLElement): void {
+    const photo = this.produits()[k].photo;
+    if (photo) this.vole(bouton.querySelector('img') ?? bouton, cible, photo);
+    this.selection.update((s) => ({ ...s, [k]: (s[k] ?? 0) + 1 }));
   }
 
-  closeDemo(): void {
-    this.demoOpen.set(false);
+  libelleEncaisser(): string {
+    const t = this.totalSelection();
+    if (!t) return 'Touchez un produit';
+    return `${this.moyen() === 'Crédit' ? 'Noter le crédit' : 'Encaisser'} ${F(t)}`;
   }
 
-  onBackdrop(event: MouseEvent): void {
-    if (event.target === event.currentTarget) this.closeDemo();
+  encaisser(bouton: HTMLElement): void {
+    const panier = this.selection();
+    const moyen = this.moyen();
+    const t = total(panier, this.produits());
+    if (!t) return;
+    this.selection.set({});
+    this.vendre(panier, moyen);
+    this.ticket.set({ ...this.recu(), total: t });
+    this.ticketOuvert.set(true);
+    if (moyen !== 'Crédit') this.pieces(bouton, 20);
+    this.paye.set({ total: t, moyen });
+    clearTimeout(this.minuteurPaye);
+    this.minuteurPaye = setTimeout(() => this.paye.set(null), 2800);
+  }
+  private minuteurPaye?: ReturnType<typeof setTimeout>;
+
+  // ===== Vente multi-produits =====
+
+  ajouterAuPanier(k: number): void {
+    this.panier.update((p) => ({ ...p, [k]: (p[k] ?? 0) + 1 }));
+    this.panierNouveau.set(k);
+  }
+
+  validerPanier(bouton: HTMLElement): void {
+    const panier = this.panier();
+    this.panier.set({});
+    this.pieces(bouton, 20);
+    this.vendre(panier, 'Wave');
+    this.panierNouveau.set(null);
+    this.panierMessage.set(`Vente enregistrée, reçu #SB-${this.numero}`);
+  }
+
+  // ===== Dettes et avoirs =====
+
+  solder(i: number, bouton: HTMLElement): void {
+    const client = this.clients()[i];
+    if (client.dette) {
+      this.pieces(bouton, 14);
+      this.caisse.update((c) => c + (client.dette ?? 0));
+    }
+    this.clients.update((liste) => liste.map((c, j) => (j === i ? { ...c, dette: c.dette ? 0 : c.dette, avoir: c.dette ? c.avoir : 0 } : c)));
+    this.compter();
+  }
+
+  // ===== Stock =====
+
+  ajusterStock(k: number, sens: number): void {
+    this.produits.update((liste) => liste.map((p, j) => (j === k ? { ...p, stock: Math.max(0, p.stock + sens) } : p)));
+    this.selection.set({});
+    this.limiterLePanier();
+  }
+
+  // ===== Reçu et hors-ligne =====
+
+  basculerReseau(): void {
+    const retour = !this.enLigne();
+    const n = this.enAttente();
+    this.messageReseau.set(retour && n ? `${n} ${n > 1 ? 'ventes synchronisées' : 'vente synchronisée'}, rien n’est perdu` : '');
+    if (retour) this.enAttente.set(0);
+    this.enLigne.set(retour);
+  }
+
+  faireUneVente(): void {
+    const dispo = this.produits().map((p, k) => ({ p, k })).filter(({ p }) => p.stock > 0);
+    if (dispo.length) this.vendre({ [dispo[this.numero % dispo.length].k]: 1 }, 'Espèces');
+  }
+
+  lignesTexte(lignes: Lignes): string[] {
+    return lignes.map(([k, q]) => `${this.produits()[k].nom} × ${q}`);
+  }
+
+  private vendre(panier: Panier, moyen: Moyen): void {
+    const lignes: Lignes = Object.entries(panier).flatMap(([k, q]) => (q ? [[+k, q] as [number, number]] : []));
+    const t = total(panier, this.produits());
+    this.produits.update((liste) => liste.map((p, k) => ({ ...p, stock: Math.max(0, p.stock - (panier[k] ?? 0)) })));
+    this.numero++;
+    this.recu.set({ numero: this.numero, lignes, moyen });
+    if (moyen === 'Crédit') {
+      this.clients.update((liste) =>
+        liste.some((c) => c.test)
+          ? liste.map((c) => (c.test ? { ...c, dette: (c.dette ?? 0) + t } : c))
+          : [{ nom: 'Votre client test', tel: 'Vente à crédit', dette: t, test: true }, ...liste],
+      );
+    } else {
+      this.caisse.update((c) => c + t);
+    }
+    if (!this.enLigne()) this.enAttente.update((n) => n + 1);
+    this.messageReseau.set('');
+    this.bulle.set(false);
+    this.limiterLePanier();
+    this.compter();
+  }
+
+  /** Le panier ne peut pas contenir plus que le stock restant. */
+  private limiterLePanier(): void {
+    const produits = this.produits();
+    this.panier.update((p) => Object.fromEntries(Object.entries(p).map(([k, q]) => [k, Math.min(q ?? 0, produits[+k].stock)])));
+  }
+
+  // ===== Tarifs =====
+
+  regler(curseur: 'produits' | 'boutiques', evenement: Event): void {
+    const valeur = Number((evenement.target as HTMLInputElement).value);
+    (curseur === 'produits' ? this.nbProduits : this.nbBoutiques).set(valeur);
+    this.curseurTouche.set(true);
+  }
+
+  etatOffre(o: Offer, i: number): string {
+    if (i === this.offreConseillee() && this.curseurTouche()) return 'Pour votre boutique';
+    return o.featured ? 'Le plus choisi' : '';
+  }
+
+  boutonOffre(o: Offer): string {
+    if (o.price === 0) return 'Essayer gratuitement';
+    return o.featured ? `Choisir l’offre ${o.name}` : 'Demander cette offre';
+  }
+
+  // ===== Demande de démo =====
+
+  champ(cible: 'nom' | 'ville' | 'tel', evenement: Event): void {
+    const valeur = (evenement.target as HTMLInputElement).value;
+    ({ nom: this.demoNom, ville: this.demoVille, tel: this.demoTel })[cible].set(valeur);
   }
 
   /**
-   * La demande est enregistrée pour le Super Admin, et WhatsApp s'ouvre pour un contact immédiat.
+   * La demande est enregistrée pour le Super Admin, et WhatsApp s'ouvre avec le message prêt à envoyer.
    * Si le serveur ne répond pas, le message WhatsApp suffit.
    */
-  async submitDemo(): Promise<void> {
-    if (this.demoForm.invalid || !this.isBrowser) return;
-    const { shop, city, phone } = this.demoForm.getRawValue();
+  async demanderDemo(evenement: Event): Promise<void> {
+    evenement.preventDefault();
+    const nom = this.demoNom().trim();
+    const ville = this.demoVille().trim();
+    const numero = this.demoTel().replace(/\D/g, '').replace(/^(00)?221/, '');
+    if (!nom) return this.demoErreur.set('Indiquez le nom de votre boutique.');
+    if (!ville) return this.demoErreur.set('Indiquez votre ville ou votre quartier.');
+    if (!/^7\d{8}$/.test(numero)) return this.demoErreur.set('Entrez un numéro mobile à 9 chiffres, par exemple 77 123 45 67.');
+    this.demoErreur.set('');
+
+    const telephone = numero.replace(/^(\d{2})(\d{3})(\d{2})(\d{2})$/, '$1 $2 $3 $4');
+    const offre = this.choix();
     const fenetre = window.open('', '_blank');
-    const lines = [
-      'Bonjour, je souhaite une démo de SamaBoutik.',
-      `Boutique : ${shop.trim()}`,
-      `Ville / Quartier : ${city.trim()}`,
-      `WhatsApp : ${phone.trim()}`,
+    const lignes = [
+      `Bonjour SamaBoutik, je voudrais une démo pour ma boutique ${nom} (${ville}).`,
+      `Mon numéro WhatsApp : +221 ${telephone}.`,
+      ...(offre ? [`Offre : ${offre.name}.`] : []),
     ];
-    const plan = this.demoPlan();
-    if (plan) lines.push(`Offre : ${plan}`);
 
     try {
-      await this.api.post('demandes-demo', {
-        nom_boutique: shop.trim(),
-        ville: city.trim(),
-        whatsapp: phone.trim(),
-        offre_slug: this.demoOffreSlug(),
-      });
+      await this.api.post('demandes-demo', { nom_boutique: nom, ville, whatsapp: telephone, offre_slug: offre?.slug ?? null });
     } catch {
-      // Le message WhatsApp ci-dessous transmet quand même la demande.
+      // Le message WhatsApp transmet quand même la demande.
     }
 
     if (fenetre) {
       fenetre.opener = null;
-      fenetre.location.href = whatsAppUrl(lines);
+      fenetre.location.href = whatsAppUrl(lignes);
     } else {
-      window.open(whatsAppUrl(lines), '_blank', 'noopener');
+      window.open(whatsAppUrl(lignes), '_blank', 'noopener');
     }
-    this.demoSent.set(true);
-    this.demoForm.reset();
+    this.demoEnvoyee.set(true);
+  }
+
+  // ===== Effets (navigateur seulement) =====
+
+  /** Les montants défilent jusqu'à leur nouvelle valeur. */
+  private compter(): void {
+    this.anime_(this.caisseAffichee, this.caisse());
+    this.anime_(this.detteAffichee, this.totalDettes());
+  }
+
+  private anime_(affiche: WritableSignal<number>, cible: number): void {
+    const depart = affiche();
+    if (!this.isBrowser || depart === cible || this.calme()) return affiche.set(cible);
+    const t0 = performance.now();
+    const pas = (t: number): void => {
+      const k = Math.max(0, Math.min(1, (t - t0) / 700));
+      affiche.set(k < 1 ? Math.round((depart + (cible - depart) * (1 - (1 - k) ** 3)) / 100) * 100 : cible);
+      if (k < 1 && !this.detruit) requestAnimationFrame(pas);
+    };
+    requestAnimationFrame(pas);
+  }
+
+  private calme(): boolean {
+    return matchMedia('(prefers-reduced-motion: reduce)').matches;
+  }
+
+  /** La photo de l'article vole jusqu'au bouton. */
+  private vole(de: Element, vers: Element, src: string): void {
+    if (this.calme()) return;
+    const a = de.getBoundingClientRect();
+    const b = vers.getBoundingClientRect();
+    const image = document.createElement('img');
+    image.src = src;
+    image.alt = '';
+    image.style.cssText = `position:fixed;z-index:50;width:48px;height:46px;border-radius:9px;object-fit:cover;left:${a.left}px;top:${a.top}px;pointer-events:none`;
+    document.body.append(image);
+    const x = b.left + b.width / 2 - a.left - 24;
+    const y = b.top - a.top;
+    image.animate(
+      [{ transform: 'none' }, { transform: `translate(${x * 0.6}px,${y * 0.3 - 40}px) scale(1.1)` }, { transform: `translate(${x}px,${y}px) scale(.2)`, opacity: 0.3 }],
+      { duration: 520, easing: 'ease-in' },
+    ).onfinish = () => image.remove();
+  }
+
+  /** Des pièces jaillissent du bouton quand l'argent rentre. */
+  private pieces(de: Element, n: number): void {
+    if (!this.isBrowser || this.calme()) return;
+    const a = de.getBoundingClientRect();
+    for (let i = 0; i < n; i++) {
+      const piece = document.createElement('div');
+      piece.textContent = 'F';
+      piece.style.cssText = `position:fixed;z-index:60;width:28px;height:28px;margin:-14px;border-radius:50%;background:#ffd36e;border:3px solid #3f1d0b;color:#3f1d0b;font:800 14px/22px Gabarito,sans-serif;text-align:center;pointer-events:none;left:${a.left + a.width / 2}px;top:${a.top + a.height / 2}px`;
+      document.body.append(piece);
+      const x = (Math.random() - 0.5) * 420;
+      const y = -140 - Math.random() * 240;
+      const r = Math.random() * 720 - 360;
+      piece.animate(
+        [
+          { transform: 'scale(.3)' },
+          { transform: `translate(${x * 0.6}px,${y}px) rotate(${r / 2}deg)`, easing: 'ease-in', offset: 0.4 },
+          { transform: `translate(${x}px,320px) rotate(${r}deg)`, opacity: 0 },
+        ],
+        { duration: 1100 + Math.random() * 600, easing: 'ease-out' },
+      ).onfinish = () => piece.remove();
+    }
+  }
+
+  /** Met en place le défilement, les apparitions et les démonstrations automatiques. Renvoie de quoi tout arrêter. */
+  private demarrer(): (() => void)[] {
+    const racine = this.hote.nativeElement;
+    const $ = <T extends HTMLElement>(selecteur: string): T | null => racine.querySelector<T>(selecteur);
+    const nettoyages: (() => void)[] = [];
+    const ecoute = (cible: EventTarget, type: string, f: EventListener, options?: AddEventListenerOptions): void => {
+      cible.addEventListener(type, f, options);
+      nettoyages.push(() => cible.removeEventListener(type, f, options));
+    };
+
+    // Défilement doux, sous l'en-tête collant
+    const html = document.documentElement;
+    html.style.scrollBehavior = 'smooth';
+    html.style.scrollPaddingTop = '84px';
+    nettoyages.push(() => {
+      html.style.scrollBehavior = '';
+      html.style.scrollPaddingTop = '';
+    });
+
+    // Barre de lecture et sac qui avance sur la piste des étapes
+    const calme = this.calme();
+    const avance = (): void => {
+      const piste = $('.piste');
+      const lu = $('.lu');
+      if (!piste || !lu) return;
+      const h = innerHeight;
+      const r = piste.getBoundingClientRect();
+      const p = calme ? 1 : Math.max(0, Math.min(1, (h * 0.92 - r.top) / (h * 0.6)));
+      piste.style.setProperty('--p', p.toFixed(3));
+      piste.style.setProperty('--h', `${-Math.abs(Math.sin(p * Math.PI * 6)) * 22}px`);
+      piste.style.setProperty('--a', `${Math.sin(p * Math.PI * 6) * 12}deg`);
+      racine.querySelectorAll('.etapes li').forEach((li, i) => li.classList.toggle('on', p >= [0.04, 0.36, 0.7][i]));
+      lu.style.setProperty('--lu', String(scrollY / Math.max(1, html.scrollHeight - h)));
+    };
+    ecoute(window, 'scroll', avance, { passive: true });
+    ecoute(window, 'resize', avance);
+    avance();
+
+    if (calme) return nettoyages;
+    this.anime.set(true);
+
+    // Les démonstrations s'arrêtent dès que la personne touche une caisse ou un panneau
+    const prendLaMain = (e: Event): void => {
+      if (e.isTrusted && (e.target as Element | null)?.closest('.tel,.pan')) {
+        this.touche = true;
+        $('.doigt')?.classList.remove('on');
+      }
+    };
+    ecoute(document, 'pointerdown', prendLaMain, { capture: true });
+    ecoute(document, 'keydown', prendLaMain, { capture: true });
+
+    const attendre = (ms: number): Promise<void> => new Promise((fin) => setTimeout(fin, ms));
+    const pas = async (ms: number, f: () => void): Promise<void> => {
+      await attendre(ms);
+      if (this.touche || this.detruit) throw ARRET;
+      f();
+    };
+    const joue = (f: () => Promise<void>): void => {
+      f().catch((e: unknown) => {
+        if (e !== ARRET) throw e;
+      });
+    };
+    const clic = (selecteur: string): void => $(selecteur)?.click();
+
+    const demos: Record<string, () => Promise<void>> = {
+      p1: async () => {
+        for (const v of ['s', 'sa', 'sav', 'savo', 'savon']) await pas(v === 's' ? 1300 : 170, () => this.recherche.set(v));
+        await pas(700, () => {
+          const b = $('.res button:not(:disabled)');
+          const panier = $('.panier');
+          if (b && panier) {
+            this.vole(b, panier, `${IMG}/savon-noir.jpg`);
+            b.click();
+          }
+        });
+        await pas(1100, () => this.recherche.set(''));
+      },
+      p2: async () => {
+        this.detteAffichee.set(0);
+        this.compter();
+      },
+      p3: async () => {
+        for (let i = 0; i < 3; i++) await pas(i ? 550 : 2200, () => clic('.stock [data-k="1"][data-v="1"]'));
+      },
+      p4: async () => {
+        await pas(1500, () => clic('.sw'));
+        await pas(1100, () => clic('.simule'));
+        await pas(1000, () => clic('.simule'));
+        await pas(1300, () => clic('.sw'));
+        await pas(1100, () => clic('.partage'));
+      },
+    };
+
+    // Apparitions au défilement, et démonstration de chaque panneau quand il devient visible
+    const oeil = new IntersectionObserver(
+      (entrees) => {
+        for (const { isIntersecting, target } of entrees) {
+          if (!isIntersecting) continue;
+          oeil.unobserve(target);
+          target.classList.add('vu');
+          if (target.matches('.pan,.plans,.atouts .w')) {
+            target.classList.add('entre');
+            setTimeout(() => target.classList.remove('entre'), 1500);
+          }
+          const cle = ['p1', 'p2', 'p3', 'p4'].find((k) => target.classList.contains(k));
+          if (cle && !this.touche) joue(demos[cle]);
+        }
+      },
+      { threshold: 0.25 },
+    );
+    racine.querySelectorAll('.mv,h2,.plans,.atouts .w').forEach((e) => oeil.observe(e));
+    nettoyages.push(() => oeil.disconnect());
+
+    // Photo qui suit la souris, offres qui s'inclinent
+    const vitrine = $('.vitrine');
+    const hero = $('.hero');
+    if (vitrine && hero) {
+      ecoute(hero, 'pointermove', ((e: PointerEvent) => {
+        vitrine.style.setProperty('--mx', String((e.clientX / innerWidth) * 2 - 1));
+        vitrine.style.setProperty('--my', String((e.clientY / innerHeight) * 2 - 1));
+      }) as EventListener);
+    }
+    if (matchMedia('(hover: hover)').matches) {
+      ecoute(racine, 'pointermove', ((e: PointerEvent) => {
+        const plan = (e.target as Element).closest<HTMLElement>('.plan');
+        racine.querySelectorAll<HTMLElement>('.plan').forEach((p) => {
+          if (p !== plan) {
+            p.style.removeProperty('--rx');
+            p.style.removeProperty('--ry');
+          }
+        });
+        if (!plan) return;
+        const b = plan.getBoundingClientRect();
+        plan.style.setProperty('--ry', `${((e.clientX - b.left) / b.width - 0.5) * 14}deg`);
+        plan.style.setProperty('--rx', `${(0.5 - (e.clientY - b.top) / b.height) * 10}deg`);
+      }) as EventListener);
+    }
+
+    // La caisse du téléphone fait elle-même ses premières ventes
+    let telVisible = true;
+    const tel = $('.tel');
+    const oeilTel = new IntersectionObserver((e) => (telVisible = e[0].isIntersecting), { threshold: 0.4 });
+    if (tel) oeilTel.observe(tel);
+    nettoyages.push(() => oeilTel.disconnect());
+    const doigt = async (selecteur: string): Promise<void> => {
+      while (!telVisible || document.hidden) {
+        await attendre(400);
+        if (this.touche || this.detruit) throw ARRET;
+      }
+      const main = $('.doigt');
+      await pas(0, () => {
+        const b = $(selecteur)?.getBoundingClientRect();
+        const t = tel?.getBoundingClientRect();
+        if (!main || !b || !t) return;
+        main.classList.add('on');
+        main.style.transform = `translate(${b.left - t.left + b.width / 2}px,${b.top - t.top + b.height / 2}px)`;
+      });
+      await pas(750, () => {
+        main?.classList.add('tap');
+        clic(selecteur);
+      });
+      await pas(170, () => main?.classList.remove('tap'));
+    };
+    joue(async () => {
+      await attendre(2300);
+      for (const [a, b, m] of [[0, 2, 'Wave'], [2, 0, 'Orange Money'], [0, 0, 'Espèces'], [2, 2, 'Wave']] as const) {
+        await doigt(`.art[data-k="${a}"]`);
+        await doigt(`.art[data-k="${b}"]`);
+        await doigt(`.pays [data-p="${m}"]`);
+        await doigt('.encaisser');
+        await pas(200, () => $('.doigt')?.classList.remove('on'));
+        await attendre(2900);
+        await doigt('.encore');
+        await attendre(700);
+      }
+      $('.doigt')?.classList.remove('on');
+    });
+
+    return nettoyages;
   }
 }
