@@ -73,5 +73,41 @@ describe('AdminStore', () => {
     expect(admin.mrr()).toBe(0);
     expect(admin.etat()).toBe('vide');
   });
+
+  it('ouvre la fiche d’une boutique et donne un nouveau code au gérant', async () => {
+    const admin = TestBed.inject(AdminStore);
+    const chargement = admin.charger();
+    repondre([awaBeaute]);
+    await chargement;
+
+    const fiche = {
+      boutique: awaBeaute,
+      gerant: { nom: 'Awa Diagne', telephone: '77 450 12 88', actif: true, derniere_connexion: null, code_provisoire_en_cours: false, autres_boutiques: [] },
+      chiffres: { volume_30_jours: 68500, ventes_30_jours: 4, clients: 5, dettes_clients: 72500, produits_stock_bas: 2 },
+      ventes_par_jour: [{ date: '2026-12-24', montant: 68500, ventes: 4 }],
+      abonnements: [],
+      paiements: [],
+      dernieres_operations: [],
+    };
+
+    admin.openShop(1);
+    serveur.expectOne(`${API}/admin/boutiques/1`).flush({ data: fiche });
+    await new Promise((fin) => setTimeout(fin));
+    expect(admin.detailShop()?.name).toBe('Awa Beauté');
+    expect(admin.fiche()?.chiffres.dettes_clients).toBe(72500);
+    expect(admin.ficheVentes()[0].valeur).toBe(68500);
+
+    const code = admin.nouveauCode(1);
+    serveur.expectOne(`${API}/admin/boutiques/1/nouveau-code`).flush({ data: { nom: 'Awa Diagne', telephone: '77 450 12 88' }, code_provisoire: '123456' });
+    await code;
+    expect(admin.codeAAnnoncer()).toEqual({ boutique: 'Awa Beauté', telephone: '77 450 12 88', code: '123456' });
+    serveur.expectOne(`${API}/admin/boutiques/1`).flush({ data: { ...fiche, gerant: { ...fiche.gerant, code_provisoire_en_cours: true } } });
+    await new Promise((fin) => setTimeout(fin));
+    expect(admin.fiche()?.gerant?.code_provisoire_en_cours).toBe(true);
+
+    admin.showTab('boutiques');
+    expect(admin.detailShopId()).toBeNull();
+    expect(admin.fiche()).toBeNull();
+  });
 });
 

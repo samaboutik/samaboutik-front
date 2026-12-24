@@ -1,6 +1,7 @@
 import { Injectable, computed, effect, inject, signal, untracked } from '@angular/core';
 import { AuthService } from '../auth';
 import { ApiService } from '../core/api';
+import { ApiOperation } from '../core/api-types';
 import { messageErreur } from '../core/erreurs';
 import { OffersStore } from '../offers';
 import { PointGraphique } from './graphiques/echelle';
@@ -51,13 +52,19 @@ export interface PlatformSettings {
 }
 
 /** Code provisoire à transmettre au gérant d'une boutique qui vient d'être créée. */
+export const STATUS_CLASSES: Record<ShopStatus, string> = {
+  actif: 'bg-[var(--green-bg)] text-[var(--green-ink)]',
+  essai: 'bg-[var(--amber-bg)] text-[var(--amber-ink)]',
+  suspendu: 'bg-[var(--red-bg)] text-[var(--red-ink)]',
+};
+
 export interface CodeAAnnoncer {
   boutique: string;
   telephone: string;
   code: string;
 }
 
-interface ApiAdminBoutique {
+export interface ApiAdminBoutique {
   id: number;
   nom: string;
   ville: string;
@@ -69,6 +76,8 @@ interface ApiAdminBoutique {
   nombre_produits?: number;
   caisse_du_jour: number;
   derniere_synchro: string | null;
+  fin_essai_le?: string | null;
+  inscrite_le?: string | null;
 }
 
 interface ApiDemande {
@@ -80,7 +89,7 @@ interface ApiDemande {
   offre?: { id: number; nom: string } | null;
 }
 
-interface ApiPaiement {
+export interface ApiPaiement {
   id: number;
   reference: string;
   boutique?: { id: number; nom: string; ville: string };
@@ -88,6 +97,43 @@ interface ApiPaiement {
   montant: number;
   canal: 'wave' | 'orange_money' | 'especes';
   statut: 'en_attente' | 'paye' | 'echoue';
+  paye_le?: string | null;
+}
+
+/** Fiche complète d'une boutique, telle que renvoyée par l'API. */
+export interface FicheBoutique {
+  boutique: ApiAdminBoutique;
+  gerant: {
+    nom: string;
+    telephone: string | null;
+    actif: boolean;
+    derniere_connexion: string | null;
+    code_provisoire_en_cours: boolean;
+    autres_boutiques: string[];
+  } | null;
+  chiffres: {
+    volume_30_jours: number;
+    ventes_30_jours: number;
+    clients: number;
+    dettes_clients: number;
+    produits_stock_bas: number;
+  };
+  ventes_par_jour: { date: string; montant: number; ventes: number }[];
+  abonnements: { id: number; offre: string | null; prix: number; debut_le: string; fin_le: string | null; statut: string }[];
+  paiements: ApiPaiement[];
+  dernieres_operations: ApiOperation[];
+}
+
+/** Jours de ventes de l'API → points d'une courbe. */
+function versPointsJour(jours: { date: string; montant: number; ventes: number }[]): PointGraphique[] {
+  return jours.map((j) => {
+    const date = new Date(`${j.date}T12:00:00`);
+    return {
+      libelle: date.toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' }),
+      detail: `${date.toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' })} • ${j.ventes} vente${j.ventes > 1 ? 's' : ''}`,
+      valeur: j.montant,
+    };
+  });
 }
 
 interface ApiParametres {
@@ -210,16 +256,12 @@ export class AdminStore {
   readonly salesToday = computed(() => this.chiffres()?.ventes_du_jour ?? 0);
 
   /** Argent encaissé par toutes les boutiques, jour par jour sur 30 jours. */
-  readonly ventesParJour = computed<PointGraphique[]>(() =>
-    (this.statistiques()?.ventes_par_jour ?? []).map((j) => {
-      const date = new Date(`${j.date}T12:00:00`);
-      return {
-        libelle: date.toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' }),
-        detail: `${date.toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' })} • ${j.ventes} vente${j.ventes > 1 ? 's' : ''}`,
-        valeur: j.montant,
-      };
-    }),
-  );
+  readonly ventesParJour = computed<PointGraphique[]>(() => versPointsJour(this.statistiques()?.ventes_par_jour ?? []));
+
+  /** Fiche de la boutique ouverte. */
+  readonly fiche = signal<FicheBoutique | null>(null);
+  readonly ficheErreur = signal<string | null>(null);
+  readonly ficheVentes = computed<PointGraphique[]>(() => versPointsJour(this.fiche()?.ventes_par_jour ?? []));
   readonly volume30Jours = computed(() => this.ventesParJour().reduce((total, j) => total + j.valeur, 0));
 
   /** Nouvelles boutiques inscrites, mois par mois sur 6 mois. */
@@ -307,6 +349,8 @@ export class AdminStore {
     this.settings.set({ adminName: '', waveNumber: '', orangeMoneyNumber: '' });
     this.codeAAnnoncer.set(null);
     this.detailShopId.set(null);
+    this.fiche.set(null);
+    this.ficheErreur.set(null);
     this.addShopOpen.set(false);
     this.toast.set(null);
     this.erreurChargement.set(null);
@@ -375,14 +419,47 @@ export class AdminStore {
 
   showTab(tab: AdminTab): void {
     this.tab.set(tab);
+    this.closeShop();
   }
 
   openShop(id: number): void {
     this.detailShopId.set(id);
+    this.fiche.set(null);
+    void this.chargerFiche(id);
+  }
+
+  async chargerFiche(id: number): Promise<void> {
+    const valide = this.garde();
+    this.ficheErreur.set(null);
+    try {
+      const fiche = (await this.api.get<{ data: FicheBoutique }>(`admin/boutiques/${id}`)).data;
+      if (valide() && this.detailShopId() === id) this.fiche.set(fiche);
+    } catch (erreur) {
+      if (valide() && this.detailShopId() === id) this.ficheErreur.set(messageErreur(erreur));
+    }
+  }
+
+  /** Code oublié : un nouveau code provisoire est créé pour le gérant, à lui transmettre. */
+  async nouveauCode(id: number): Promise<void> {
+    const valide = this.garde();
+    try {
+      const reponse = await this.api.post<{ data: { nom: string; telephone: string | null }; code_provisoire: string }>(
+        `admin/boutiques/${id}/nouveau-code`,
+        {},
+      );
+      if (!valide()) return;
+      const boutique = this.shops().find((s) => s.id === id)?.name ?? reponse.data.nom;
+      this.codeAAnnoncer.set({ boutique, telephone: reponse.data.telephone ?? '', code: reponse.code_provisoire });
+      if (this.detailShopId() === id) void this.chargerFiche(id);
+    } catch (erreur) {
+      if (valide()) this.notify(messageErreur(erreur));
+    }
   }
 
   closeShop(): void {
     this.detailShopId.set(null);
+    this.fiche.set(null);
+    this.ficheErreur.set(null);
   }
 
   async setPlan(id: number, plan: PlanId): Promise<void> {
@@ -405,7 +482,7 @@ export class AdminStore {
       if (!valide()) return;
       const boutique = versBoutique(reponse.data);
       this.shops.update((liste) => liste.map((s) => (s.id === id ? { ...boutique, cashToday: s.cashToday } : s)));
-      this.closeShop();
+      if (this.detailShopId() === id) void this.chargerFiche(id);
       this.notify(message(boutique.name));
       await this.chargerChiffres();
     } catch (erreur) {

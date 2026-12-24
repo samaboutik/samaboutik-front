@@ -6,14 +6,15 @@ import { AuthService } from '../auth';
 import { BrandLogo } from '../components/brand-logo';
 import { Colonnes } from './graphiques/colonnes';
 import { Courbe } from './graphiques/courbe';
+import { FicheBoutique } from './fiche-boutique';
 import { formatFcfa, shopInitials } from '../models';
 import { Offer, OfferInput, offerPriceLabel } from '../offers';
 import {
   AdminStore,
   AdminTab,
   PlanId,
+  STATUS_CLASSES,
   STATUS_LABELS,
-  ShopStatus,
   StatusFilter,
   TAB_TITLES,
 } from './admin-store';
@@ -44,11 +45,6 @@ const FILTERS: readonly { id: StatusFilter; label: string }[] = [
   { id: 'suspendu', label: 'Suspendues' },
 ];
 
-const STATUS_CLASSES: Record<ShopStatus, string> = {
-  actif: 'bg-[var(--green-bg)] text-[var(--green-ink)]',
-  essai: 'bg-[var(--amber-bg)] text-[var(--amber-ink)]',
-  suspendu: 'bg-[var(--red-bg)] text-[var(--red-ink)]',
-};
 
 const CLE_MODE_NUIT = 'samaboutik_admin_mode';
 
@@ -67,7 +63,7 @@ const INPUT =
 
 @Component({
   selector: 'app-admin-page',
-  imports: [NgTemplateOutlet, ReactiveFormsModule, RouterLink, BrandLogo, Courbe, Colonnes],
+  imports: [NgTemplateOutlet, ReactiveFormsModule, RouterLink, BrandLogo, Courbe, Colonnes, FicheBoutique],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: {
     class: 'min-h-screen flex font-display bg-[var(--bg)] text-[var(--ink)]',
@@ -205,6 +201,9 @@ const INPUT =
             <button type="button" class="px-3.5 py-1.5 rounded-[12px] border border-[var(--red-border)] bg-[var(--surface)] text-xs font-bold text-[var(--red-ink)]" (click)="admin.charger()">Réessayer</button>
           </div>
         }
+        @if (admin.detailShopId() !== null) {
+          <app-fiche-boutique />
+        } @else {
         @switch (admin.tab()) {
           <!-- ===== Vue d'ensemble ===== -->
           @case ('overview') {
@@ -578,6 +577,7 @@ const INPUT =
             </form>
           }
         }
+        }
       </main>
     </div>
 
@@ -624,60 +624,6 @@ const INPUT =
         }
       </div>
     </ng-template>
-
-    <!-- Fiche boutique -->
-    @if (admin.detailShop(); as shop) {
-      <div class="fixed inset-0 z-50 bg-black/50 flex items-end sm:items-center justify-center p-0 sm:p-4" role="dialog" aria-modal="true" aria-labelledby="shopDetailTitle" tabindex="-1" (click)="onBackdrop($event)" (keydown.escape)="closeModals()">
-        <div class="sb-enter bg-[var(--surface)] border border-[var(--border)] rounded-t-[20px] sm:rounded-[20px] w-full max-w-lg p-6 pb-[calc(1.5rem+env(safe-area-inset-bottom,0px))] sm:pb-6 flex flex-col gap-5">
-          <div class="flex items-start justify-between gap-4">
-            <div class="min-w-0">
-              <div class="text-xs font-extrabold text-[var(--primary)] uppercase tracking-wide">Fiche boutique</div>
-              <h3 id="shopDetailTitle" class="text-xl font-extrabold mt-0.5 mb-0">{{ shop.name }}</h3>
-              <p class="text-xs text-[var(--ink-muted)] mt-0.5 mb-0">{{ shop.city }} • Gérant : {{ shop.manager }} ({{ shop.phone }})</p>
-            </div>
-            <button type="button" class="w-8 h-8 rounded-[6px] border border-[var(--border)] flex items-center justify-center text-[var(--ink-muted)] hover:bg-[var(--muted-bg)] font-bold shrink-0" aria-label="Fermer" (click)="closeModals()">✕</button>
-          </div>
-          <div class="grid grid-cols-3 gap-3">
-            <div class="bg-[var(--muted-bg)] border border-[var(--border)] rounded-[16px] p-3 min-w-0">
-              <div class="text-xs text-[var(--ink-muted)] font-semibold">Caisse du jour</div>
-              <div class="text-base font-extrabold text-[var(--primary)] tabular mt-0.5 truncate">{{ fcfa(shop.cashToday) }}</div>
-            </div>
-            <div class="bg-[var(--muted-bg)] border border-[var(--border)] rounded-[16px] p-3">
-              <div class="text-xs text-[var(--ink-muted)] font-semibold">Produits</div>
-              <div class="text-base font-extrabold tabular mt-0.5">{{ shop.products }}</div>
-            </div>
-            <div class="bg-[var(--muted-bg)] border border-[var(--border)] rounded-[16px] p-3">
-              <div class="text-xs text-[var(--ink-muted)] font-semibold">Synchro</div>
-              <div class="text-xs font-bold text-[var(--green-ink)] mt-1.5">{{ shop.lastSync }}</div>
-            </div>
-          </div>
-          <div class="flex flex-col gap-3 border-t border-[var(--border)] pt-4">
-            <div>
-              <label for="detailPlan" class="block text-xs font-bold mb-1.5">Changer l’offre de la boutique</label>
-              <select id="detailPlan" #planSelect [class]="input + ' font-semibold'" [value]="shop.plan">
-                @for (o of admin.offers.sorted(); track o.id) {
-                  <option [value]="o.id" [selected]="o.id === shop.plan">{{ o.name }} ({{ admin.priceLabel(o.id) }})</option>
-                }
-              </select>
-            </div>
-            <div class="flex flex-wrap items-center justify-between gap-3 pt-2">
-              <button
-                type="button"
-                class="px-4 py-2.5 rounded-[12px] border border-[var(--border)] text-xs font-bold"
-                [class]="shop.status === 'suspendu' ? 'bg-[var(--green-bg)] text-[var(--green-ink)]' : 'bg-[var(--red-bg)] text-[var(--red-ink)]'"
-                (click)="admin.toggleSuspended(shop.id)"
-              >
-                {{ shop.status === 'suspendu' ? 'Réactiver l’accès' : 'Suspendre l’accès' }}
-              </button>
-              <div class="flex items-center gap-2">
-                <button type="button" class="px-4 py-2.5 rounded-[12px] border border-[var(--border)] text-xs font-bold" (click)="closeModals()">Fermer</button>
-                <button type="button" class="px-4 py-2.5 rounded-[12px] bg-[var(--primary)] hover:bg-[var(--primary-dark)] text-[var(--on-primary)] text-xs font-bold" (click)="admin.setPlan(shop.id, planSelect.value)">Enregistrer</button>
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
-    }
 
     <!-- Nouvelle boutique -->
     @if (admin.addShopOpen()) {
@@ -859,7 +805,7 @@ export class AdminPage {
   }
 
   title(): string {
-    return TAB_TITLES[this.admin.tab()];
+    return this.admin.detailShop()?.name ?? TAB_TITLES[this.admin.tab()];
   }
 
   adminInitials(): string {
