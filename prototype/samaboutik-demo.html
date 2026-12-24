@@ -5,7 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
 <title>SamaBoutik — Démo</title>
 <link rel="preconnect" href="https://fonts.googleapis.com" />
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" />
+<!-- La police arrive sans bloquer la page : sans internet, la démo s'ouvre tout de suite avec la police du téléphone -->
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" media="print" onload="this.media='all'" />
 <style>
 :root {
   --primary: #45210D; --primary-dark: #2B1306; --secondary: #5C2E14; --secondary-dark: #3B1C0A; --secondary-soft: #EFE3D4;
@@ -227,6 +228,41 @@ main { padding: 24px 28px 40px; max-width: 1240px; width: 100%; }
   .feuille { border-radius: 16px 16px 0 0; max-height: 92vh; }
   .modes button { font-size: 12px; }
 }
+[data-theme="bleu"] { --primary: #0F2357; --primary-dark: #091538; --secondary: #1E3A8A; --secondary-dark: #0F2357; --secondary-soft: #DBEAFE; }
+[data-theme="mauve"] { --primary: #3B0764; --primary-dark: #240046; --secondary: #4C1D95; --secondary-dark: #2E1065; --secondary-soft: #EDE9FE; }
+[data-theme="terrecuite"] { --primary: #7C2D12; --primary-dark: #5A1F0B; --secondary: #9A3412; --secondary-dark: #7C2D12; --secondary-soft: #FFEDD5; }
+[data-theme="rose"] { --primary: #831843; --primary-dark: #5C0F2E; --secondary: #9D174D; --secondary-dark: #831843; --secondary-soft: #FCE7F3; }
+[data-theme="indigo"] { --primary: #312E81; --primary-dark: #1E1B4B; --secondary: #3730A3; --secondary-dark: #312E81; --secondary-soft: #E0E7FF; }
+[data-theme="noir"] { --primary: #1F2937; --primary-dark: #111827; --secondary: #374151; --secondary-dark: #1F2937; --secondary-soft: #E5E7EB; }
+[data-theme="turquoise"] { --primary: #134E4A; --primary-dark: #0B3532; --secondary: #115E59; --secondary-dark: #134E4A; --secondary-soft: #CCFBF1; }
+
+/* Menu & Réglages */
+.titre-section { font-size: 12px; font-weight: 800; letter-spacing: .05em; text-transform: uppercase; color: var(--muted); margin: 18px 0 10px; }
+.titre-section:first-child { margin-top: 0; }
+.profil { padding: 18px 20px; display: grid; grid-template-columns: 200px minmax(0, 1fr); gap: 20px; }
+.profil .logo-zone { display: flex; flex-direction: column; align-items: center; gap: 10px; text-align: center; }
+.gros-logo { width: 96px; height: 96px; border-radius: 18px; background: var(--accent); color: var(--primary-dark); display: grid; place-items: center; font: 800 38px var(--display); overflow: hidden; border: 2px solid var(--border); }
+.gros-logo img, .logo img { width: 100%; height: 100%; object-fit: cover; }
+.logo { overflow: hidden; }
+.form-grille { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.reglage { padding: 14px 16px; display: flex; align-items: center; gap: 12px; }
+.reglage .ic { width: 40px; height: 40px; border-radius: 10px; background: var(--secondary-soft); color: var(--secondary-dark); display: grid; place-items: center; flex-shrink: 0; }
+.reglage .txt { flex: 1; min-width: 0; }
+.reglage .n { font: 700 15px var(--display); }
+.reglage .s { font-size: 12.5px; color: var(--muted); }
+button.reglage { width: 100%; text-align: left; }
+button.reglage:hover { border-color: var(--secondary); }
+.couleurs { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+.couleur { display: inline-flex; align-items: center; gap: 7px; border: 2px solid var(--border); background: var(--surface); border-radius: 99px; padding: 5px 11px 5px 6px; font-weight: 700; font-size: 13px; }
+.couleur .pt { width: 20px; height: 20px; border-radius: 99px; }
+.couleur.on { border-color: var(--secondary); background: var(--secondary-soft); }
+.ok-msg { color: var(--green); font-weight: 700; font-size: 13px; margin: 0; }
+@media (max-width: 1023px) {
+  .profil { grid-template-columns: 1fr; }
+  .profil .logo-zone { flex-direction: row; text-align: left; }
+  .form-grille { grid-template-columns: 1fr; }
+}
+
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
 </style>
 </head>
@@ -239,13 +275,13 @@ main { padding: 24px 28px 40px; max-width: 1240px; width: 100%; }
 <div class="app">
   <aside class="side">
     <div class="brand">
-      <div class="logo" aria-hidden="true">S</div>
-      <div><div class="n">SamaBoutik</div><div class="s">Awa Beauté • Diourbel</div></div>
+      <div class="logo" id="brandLogo" aria-hidden="true">S</div>
+      <div style="min-width:0"><div class="n">SamaBoutik</div><div class="s" id="brandSous">Awa Beauté • Diourbel</div></div>
     </div>
     <nav class="nav" id="navBureau" aria-label="Navigation principale"></nav>
     <div>
       <div class="sync"><svg class="i s"><use href="#i-check" /></svg> En ligne • Synchronisé</div>
-      <div class="owner">Patron : Awa Diagne</div>
+      <div class="owner" id="patron">Patron : Awa Diagne</div>
     </div>
   </aside>
 
@@ -269,7 +305,7 @@ main { padding: 24px 28px 40px; max-width: 1240px; width: 100%; }
 <section class="chat" id="chat" role="dialog" aria-labelledby="chatTitre" hidden>
   <div class="c-h">
     <div class="av" aria-hidden="true"><svg class="i"><use href="#i-sparkle" /></svg></div>
-    <div style="flex:1;min-width:0"><div class="t" id="chatTitre">Assistant SamaBoutik</div><div class="s">Répond avec les chiffres d’Awa Beauté</div></div>
+    <div style="flex:1;min-width:0"><div class="t" id="chatTitre">Assistant SamaBoutik</div><div class="s" id="chatSous">Répond avec les chiffres de votre boutique</div></div>
     <button type="button" id="effacer">Effacer</button>
     <button type="button" id="fermerChat" aria-label="Fermer l’assistant"><svg class="i s"><use href="#i-x" /></svg></button>
   </div>
@@ -295,6 +331,14 @@ main { padding: 24px 28px 40px; max-width: 1240px; width: 100%; }
   <symbol id="i-alert" viewBox="0 0 24 24"><path d="M12 9v4M12 17h.01M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z" /></symbol>
   <symbol id="i-trend" viewBox="0 0 24 24"><path d="m3 17 6-6 4 4 8-8M15 7h6v6" /></symbol>
   <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" /><path d="M12 8h.01M11 12h1v5h1" /></symbol>
+  <symbol id="i-gear" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3" /><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z" /></symbol>
+  <symbol id="i-palette" viewBox="0 0 24 24"><path d="M12 3a9 9 0 0 0 0 18c1 0 1.5-.7 1.5-1.5 0-.4-.2-.8-.4-1.1-.3-.3-.4-.6-.4-1 0-.8.7-1.5 1.5-1.5H16a5 5 0 0 0 5-5c0-4.4-4-7.9-9-7.9z" /><circle cx="7.5" cy="11.5" r="1" /><circle cx="10.5" cy="7.5" r="1" /><circle cx="15.5" cy="8.5" r="1" /></symbol>
+  <symbol id="i-globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" /><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18" /></symbol>
+  <symbol id="i-cloud" viewBox="0 0 24 24"><path d="M17.5 19a4.5 4.5 0 0 0 .5-9 6 6 0 0 0-11.6 1.5A4 4 0 0 0 7 19z" /><path d="m9.5 14 2 2 3.5-3.5" /></symbol>
+  <symbol id="i-lock" viewBox="0 0 24 24"><rect x="4" y="11" width="16" height="10" rx="2" /><path d="M8 11V7a4 4 0 0 1 8 0v4" /></symbol>
+  <symbol id="i-logout" viewBox="0 0 24 24"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9" /></symbol>
+  <symbol id="i-card" viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="14" rx="2" /><path d="M2 10h20" /></symbol>
+  <symbol id="i-image" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2" /><circle cx="9" cy="9" r="2" /><path d="m21 15-5-5L5 21" /></symbol>
   <symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16" /></symbol>
 </svg>
 
@@ -330,7 +374,8 @@ function donneesDeDepart() {
     { id: 'o4', h: '15:12', type: 'vente', titre: 'Vente • Savon Noir Pur', sous: 'Espèces • 2× Savon Noir Pur', montant: 4500, caisse: true },
     { id: 'o5', h: '16:40', type: 'pay', titre: 'Paiement • Moussa Ndiaye', sous: 'Reçu par Wave', montant: 10000, caisse: true },
   ];
-  return { produits, clients, ops, vue: 'accueil', filtre: 'tout', recu: 1047 };
+  const boutique = { nom: 'Awa Beauté', patron: 'Awa Diagne', ville: 'Diourbel', tel: '77 450 12 88', logo: null, theme: 'kola' };
+  return { produits, clients, ops, boutique, vue: 'accueil', filtre: 'tout', recu: 1047 };
 }
 
 let S = donneesDeDepart();
@@ -341,6 +386,9 @@ const totalAvoirs = () => S.clients.reduce((t, c) => t + c.avoir, 0);
 const presqueFinis = () => S.produits.filter((p) => p.stock <= p.seuil);
 const produit = (id) => S.produits.find((p) => p.id === id);
 const client = (id) => S.clients.find((c) => c.id === id);
+const B = () => S.boutique;
+const prenom = () => B().patron.trim().split(/\s+/)[0] || 'Patron';
+const logoHtml = () => (B().logo ? `<img src="${B().logo}" alt="" />` : esc(initiales(B().nom || 'S')));
 const initiales = (nom) => nom.split(/\s+/).slice(0, 2).map((m) => m[0]).join('').toUpperCase();
 
 function toast(texte) {
@@ -353,10 +401,11 @@ function toast(texte) {
 
 // ===================== Navigation et écrans =====================
 const VUES = {
-  accueil: { titre: 'Tableau de bord & Caisse', sous: 'Awa Beauté • Activité du jour en direct', nav: 'Accueil & Caisse', court: 'Accueil', ic: 'home' },
+  accueil: { titre: 'Tableau de bord & Caisse', sous: '', nav: 'Accueil & Caisse', court: 'Accueil', ic: 'home' },
   fil: { titre: 'Fil du jour', sous: 'Toutes les ventes, crédits et paiements', nav: 'Fil du jour', court: 'Fil du jour', ic: 'list' },
   dettes: { titre: 'Qui me doit ?', sous: 'Dettes, numéros et argent laissé (avoir)', nav: 'Qui me doit ?', court: 'Dettes', ic: 'user' },
   stock: { titre: 'Mon Stock', sous: 'Ajuster les quantités, ajouter des produits', nav: 'Mon Stock', court: 'Stock', ic: 'box' },
+  menu: { titre: 'Menu & Réglages', sous: '', nav: 'Menu & Réglages', court: 'Menu', ic: 'gear' },
 };
 
 function aller(vue) {
@@ -366,7 +415,14 @@ function aller(vue) {
 }
 
 function rendre() {
-  const v = VUES[S.vue];
+  const v = { ...VUES[S.vue] };
+  if (S.vue === 'accueil') v.sous = `${B().nom} • Activité du jour en direct`;
+  if (S.vue === 'menu') v.sous = `${B().nom} • ${B().ville} • Patron : ${B().patron}`;
+  document.documentElement.dataset.theme = B().theme;
+  document.getElementById('brandLogo').innerHTML = logoHtml();
+  document.getElementById('brandSous').textContent = `${B().nom} • ${B().ville}`;
+  document.getElementById('patron').textContent = 'Patron : ' + B().patron;
+  document.getElementById('chatSous').textContent = 'Répond avec les chiffres de ' + B().nom;
   document.getElementById('titre').textContent = v.titre;
   document.getElementById('sousTitre').textContent = v.sous;
   document.getElementById('caissePill').textContent = 'Caisse : ' + F(caisse());
@@ -374,15 +430,15 @@ function rendre() {
     const badge = id === 'dettes' ? S.clients.filter((c) => c.dette > 0).length : id === 'stock' ? presqueFinis().length : 0;
     return `<button type="button" class="${S.vue === id ? 'on' : ''}" data-nav="${id}">${ico(x.ic)} ${x.nav}${badge ? `<span class="badge">${badge}</span>` : ''}</button>`;
   }).join('') + `<button type="button" data-ouvrir-chat>${ico('sparkle')} Assistant</button>`;
-  const nb = (id) => `<button type="button" class="${S.vue === id ? 'on' : ''}" data-nav="${id}" ${S.vue === id ? 'aria-current="page"' : ''}>${ico(VUES[id].ic)}<span>${VUES[id].court}</span></button>`;
+  const nb = (id, actif = S.vue === id) => `<button type="button" class="${actif ? 'on' : ''}" data-nav="${id}" ${S.vue === id ? 'aria-current="page"' : ''}>${ico(VUES[id].ic)}<span>${VUES[id].court}</span></button>`;
   document.getElementById('navMobile').innerHTML = nb('accueil') + nb('fil') +
-    `<button type="button" class="plus-btn" data-caisse="vente" aria-label="Caisse rapide">${ico('plus')}</button>` + nb('dettes') + nb('stock');
+    `<button type="button" class="plus-btn" data-caisse="vente" aria-label="Caisse rapide">${ico('plus')}</button>` + nb('dettes') + nb('menu', S.vue === 'menu' || S.vue === 'stock');
   document.getElementById('mtop').innerHTML = S.vue === 'accueil'
-    ? `<div class="r"><div><div class="n">Awa Beauté</div><div class="s">SamaBoutik • Diourbel</div></div><span class="pill" style="background:rgba(255,255,255,.15);color:#fff;border-color:rgba(255,255,255,.3)">En ligne</span></div>
+    ? `<div class="r"><div><div class="n">${esc(B().nom)}</div><div class="s">SamaBoutik • ${esc(B().ville)}</div></div><span class="pill" style="background:rgba(255,255,255,.15);color:#fff;border-color:rgba(255,255,255,.3)">En ligne</span></div>
        <div class="kpis"><div class="k"><div class="l">Caisse du jour</div><div class="v num">${F(caisse())}</div><div class="d">Entrées du jour</div></div>
        <div class="k"><div class="l">Total des dettes</div><div class="v num">${F(totalDettes())}</div><div class="d">${S.clients.filter((c) => c.dette > 0).length} doivent • ${S.clients.filter((c) => c.avoir > 0).length} avoir</div></div></div>`
     : `<div class="r"><div><div class="n">${v.titre}</div><div class="s">${v.sous}</div></div></div>`;
-  document.getElementById('vue').innerHTML = { accueil: vueAccueil, fil: vueFil, dettes: vueDettes, stock: vueStock }[S.vue]();
+  document.getElementById('vue').innerHTML = { accueil: vueAccueil, fil: vueFil, dettes: vueDettes, stock: vueStock, menu: vueMenu }[S.vue]();
 }
 
 const ligneOp = (o) => {
@@ -430,7 +486,7 @@ function vueDettes() {
 
 function lienRelance(c) {
   const numero = '221' + c.tel.replace(/\D/g, '');
-  const texte = `Bonjour ${c.nom}, c’est Awa Beauté. Petit rappel : il reste ${F(c.dette)} à régler. Vous pouvez payer par Wave ou Orange Money. Merci !`;
+  const texte = `Bonjour ${c.nom}, c’est ${B().nom}. Petit rappel : il reste ${F(c.dette)} à régler. Vous pouvez payer par Wave ou Orange Money. Merci !`;
   return `https://wa.me/${numero}?text=${encodeURIComponent(texte)}`;
 }
 
@@ -444,6 +500,71 @@ function vueStock() {
       <div class="txt"><div class="n">${esc(p.nom)}</div><div class="s num">${F(p.prix)} • ${p.stock <= 0 ? 'Rupture' : bas ? 'Presque fini' : 'En rayon'}</div></div>
       <div class="stepper"><button type="button" data-moins="${p.id}" aria-label="Retirer un ${esc(p.nom)}">–</button><span class="q num ${bas ? 'bas' : ''}">${p.stock}</span><button type="button" data-plus="${p.id}" aria-label="Ajouter un ${esc(p.nom)}">+</button></div></div>`;
     }).join('')}</div>`;
+}
+
+const THEMES = [['kola', 'Kola', '#45210D'], ['bleu', 'Bleu', '#0F2357'], ['mauve', 'Mauve', '#3B0764'], ['terrecuite', 'Terre cuite', '#7C2D12'],
+  ['rose', 'Rose', '#831843'], ['indigo', 'Indigo', '#312E81'], ['noir', 'Noir', '#1F2937'], ['turquoise', 'Turquoise', '#134E4A']];
+const finDuMois = () => { const d = new Date(); return new Date(d.getFullYear(), d.getMonth() + 1, 0).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' }); };
+
+function vueMenu() {
+  const b = B();
+  const champ = (id, nom, label, val, extra = '') => `<div class="champ"><label for="${id}">${label}</label><input id="${id}" name="${nom}" value="${esc(val)}" ${extra} /></div>`;
+  return `
+  <div class="titre-section">Ma boutique</div>
+  <section class="card profil" aria-labelledby="profilTitre">
+    <div class="logo-zone">
+      <div class="gros-logo" aria-hidden="true">${logoHtml()}</div>
+      <div style="display:flex;flex-direction:column;gap:6px;align-items:inherit">
+        <label class="btn" for="logoFichier" style="cursor:pointer">${ico('image', true)} ${b.logo ? 'Changer le logo' : 'Ajouter un logo'}</label>
+        <input id="logoFichier" type="file" accept="image/*" class="sr" data-logo />
+        ${b.logo ? '<button type="button" class="link" style="color:var(--red)" data-retirer-logo>Retirer le logo</button>' : ''}
+        <span style="font-size:11.5px;color:var(--muted)">Il apparaît sur vos reçus et dans le menu.</span>
+      </div>
+    </div>
+    <form data-form="boutique" style="display:flex;flex-direction:column;gap:14px;min-width:0">
+      <h2 id="profilTitre" style="font-size:16px">Informations de la boutique</h2>
+      <div class="form-grille">
+        ${champ('bNom', 'nom', 'Nom de la boutique', b.nom, 'required maxlength="80"')}
+        ${champ('bPatron', 'patron', 'Patron / Gérant', b.patron, 'required maxlength="80"')}
+        ${champ('bVille', 'ville', 'Ville / Quartier', b.ville, 'maxlength="80"')}
+        ${champ('bTel', 'tel', 'Téléphone', b.tel, 'inputmode="tel"')}
+      </div>
+      <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap"><button class="btn" type="submit">${ico('check', true)} Enregistrer</button><p class="ok-msg" id="boutiqueMsg" role="status"></p></div>
+    </form>
+  </section>
+
+  <div class="titre-section">Raccourcis</div>
+  <div class="liste">
+    <button type="button" class="card reglage" data-ouvrir-chat style="border-color:var(--secondary)"><span class="ic" style="background:var(--primary);color:#fff">${ico('sparkle')}</span><span class="txt"><span class="n" style="display:block">Assistant</span><span class="s">Ventes, dettes, ce qui va manquer : posez la question</span></span></button>
+    <button type="button" class="card reglage" data-nav="stock"><span class="ic">${ico('box')}</span><span class="txt"><span class="n" style="display:block">Mon Stock</span><span class="s">Voir et modifier les produits</span></span><span class="tag amber">${presqueFinis().length} presque finis</span></button>
+    <button type="button" class="card reglage" data-nav="dettes"><span class="ic">${ico('user')}</span><span class="txt"><span class="n" style="display:block">Qui me doit ?</span><span class="s">Dettes et argent laissé</span></span><span class="tag red">${F(totalDettes())}</span></button>
+    <button type="button" class="card reglage" data-nav="fil"><span class="ic">${ico('list')}</span><span class="txt"><span class="n" style="display:block">Fil du jour</span><span class="s">Toutes les opérations d’aujourd’hui</span></span></button>
+  </div>
+
+  <div class="titre-section">Réglages</div>
+  <div class="card" style="padding:14px 16px">
+    <div style="display:flex;align-items:center;gap:12px"><span class="reglage" style="padding:0"><span class="ic">${ico('palette')}</span></span><div><div style="font:700 15px var(--display)">Couleur de l’application</div><div style="font-size:12.5px;color:var(--muted)">Choisissez la couleur de votre boutique</div></div></div>
+    <div class="couleurs" role="group" aria-label="Couleur de l’application">${THEMES.map(([id, l, c]) => `<button type="button" class="couleur ${b.theme === id ? 'on' : ''}" data-theme-choix="${id}" aria-pressed="${b.theme === id}"><span class="pt" style="background:${c}"></span>${l}</button>`).join('')}</div>
+  </div>
+  <div class="liste" style="margin-top:12px">
+    <div class="card reglage"><span class="ic">${ico('globe')}</span><div class="txt"><div class="n">Langue</div><div class="s">Français (Wolof bientôt)</div></div></div>
+    <div class="card reglage"><span class="ic">${ico('cloud')}</span><div class="txt"><div class="n">Sauvegarde</div><div class="s">Vos données sont enregistrées sur le serveur SamaBoutik, même sans réseau elles partent au retour de la connexion</div></div></div>
+  </div>
+
+  <div class="titre-section">Mon compte</div>
+  <div class="liste">
+    <div class="card reglage"><span class="ic">${ico('card')}</span><div class="txt"><div class="n">Abonnement : offre Boutique</div><div class="s">${F(5000)} par mois • payé par Wave • valable jusqu’au ${finDuMois()}</div></div><span class="tag green">Actif</span></div>
+    <form class="card reglage" data-form="code" style="flex-wrap:wrap">
+      <span class="ic">${ico('lock')}</span><div class="txt"><div class="n">Code secret</div><div class="s">4 à 6 chiffres, demandé à chaque connexion.</div></div>
+      <div style="display:flex;gap:8px;width:100%;flex-wrap:wrap">
+        <input name="actuel" inputmode="numeric" type="password" maxlength="6" placeholder="Code actuel" aria-label="Code actuel" style="flex:1;min-width:110px;height:42px;border-radius:9px;border:2px solid var(--border);background:var(--bg);padding:0 10px" />
+        <input name="nouveau" inputmode="numeric" type="password" maxlength="6" placeholder="Nouveau code" aria-label="Nouveau code" style="flex:1;min-width:110px;height:42px;border-radius:9px;border:2px solid var(--border);background:var(--bg);padding:0 10px" />
+        <button class="btn" type="submit" style="flex:1 0 auto">Changer le code</button>
+      </div>
+      <p id="codeMsg" role="status" style="margin:0;font-size:13px;font-weight:700"></p>
+    </form>
+    <div class="card reglage"><span class="ic" style="background:var(--red-bg);color:var(--red)">${ico('logout')}</span><div class="txt"><div class="n">Se déconnecter</div><div class="s">Vos données restent enregistrées sur le serveur.</div></div><button class="btn light" type="button" data-deconnexion style="color:var(--red)">Se déconnecter</button></div>
+  </div>`;
 }
 
 // ===================== Caisse =====================
@@ -506,10 +627,10 @@ function validerCaisse() {
 
 function montrerRecu(r) {
   const lignes = r.lignes.length ? r.lignes.map((l) => `<div class="r"><span>${l.q}× ${esc(l.nom)}</span><span>${F(l.q * l.prix)}</span></div>`).join('') : `<div class="r"><span>${esc(r.op.titre)}</span><span>${F(r.op.montant)}</span></div>`;
-  const texte = `Awa Beauté — Reçu n° ${r.numero}\n${r.lignes.map((l) => `${l.q}× ${l.nom} : ${F(l.q * l.prix)}`).join('\n') || r.op.titre}\nTotal : ${F(r.op.montant)}${r.op.type === 'credit' ? ' (à crédit)' : ' — ' + r.moyen}\nMerci et à bientôt !`;
+  const texte = `${B().nom} — Reçu n° ${r.numero}\n${r.lignes.map((l) => `${l.q}× ${l.nom} : ${F(l.q * l.prix)}`).join('\n') || r.op.titre}\nTotal : ${F(r.op.montant)}${r.op.type === 'credit' ? ' (à crédit)' : ' — ' + r.moyen}\nMerci et à bientôt !`;
   ouvrirFeuille(`
     <div class="f-h"><h2 id="feuilleTitre">${r.op.type === 'credit' ? 'Crédit noté' : 'Opération enregistrée'}</h2><button class="x" type="button" data-fermer aria-label="Fermer">${ico('x', true)}</button></div>
-    <div class="f-c"><div class="recu num"><div class="c"><b>AWA BEAUTÉ</b><br>Diourbel • 77 450 12 88</div><hr><div class="r"><span>Reçu n° ${r.numero}</span><span>${new Date().toLocaleDateString('fr-FR')} ${r.op.h}</span></div>${r.client ? `<div>Client : ${esc(r.client.nom)}</div>` : ''}<hr>${lignes}<hr>
+    <div class="f-c"><div class="recu num"><div class="c"><b>${esc(B().nom.toUpperCase())}</b><br>${esc(B().ville)} • ${esc(B().tel)}</div><hr><div class="r"><span>Reçu n° ${r.numero}</span><span>${new Date().toLocaleDateString('fr-FR')} ${r.op.h}</span></div>${r.client ? `<div>Client : ${esc(r.client.nom)}</div>` : ''}<hr>${lignes}<hr>
       <div class="r"><b>TOTAL</b><b>${F(r.op.montant)}</b></div><div>${r.op.type === 'credit' ? 'À crédit' : 'Payé par ' + r.moyen}</div><hr><div class="c">Merci et à bientôt !</div></div>
       <a class="btn wa" target="_blank" rel="noopener" href="https://wa.me/${r.client?.tel ? '221' + r.client.tel.replace(/\D/g, '') : ''}?text=${encodeURIComponent(texte)}" style="padding:12px">${ico('send', true)} Partager le reçu sur WhatsApp</a>
       <button class="btn ghost" type="button" data-caisse="vente" style="padding:12px">Nouvelle vente</button></div>`, 'petite');
@@ -567,7 +688,6 @@ const joursRestants = (p) => (parJour(p) > 0 ? Math.floor(Math.max(0, p.stock) /
 const dans = (j) => (j < 1 ? 'dans moins d’un jour' : 'dans environ ' + plur(j, 'jour', 'jours'));
 const aRacheter = () => S.produits.map((p) => ({ p, j: joursRestants(p) })).filter((x) => x.p.stock <= x.p.seuil || (x.j !== null && x.j <= 7))
   .sort((a, b) => (a.p.stock > 0) - (b.p.stock > 0) || (a.j ?? 1e9) - (b.j ?? 1e9));
-const PRENOM = 'Awa';
 
 function repondre(cle) {
   const hier = 54000, avantHier = 61500;
@@ -614,7 +734,7 @@ function repondre(cle) {
       if (!l.length) return { ch: '0 produit', t: 'Rien à racheter pour le moment.', ecran: 'stock' };
       return { ch: plur(l.length, 'produit', 'produits'), t: 'Voici quoi racheter pour tenir environ 14 jours. Vous pouvez envoyer la liste à votre fournisseur sur WhatsApp.',
         els: l.map((x) => el(x.p.nom, 'Reste ' + x.p.stock, 'Racheter ' + x.n, x.p.stock <= 0)), note: 'Quantités estimées avec vos ventes des 30 derniers jours, et au moins deux fois le seuil d’alerte.',
-        partage: `Commande pour Awa Beauté :\n${l.map((x) => `- ${x.p.nom} : ${x.n}`).join('\n')}\nMerci !`, ecran: 'stock' };
+        partage: `Commande pour ${B().nom} :\n${l.map((x) => `- ${x.p.nom} : ${x.n}`).join('\n')}\nMerci !`, ecran: 'stock' };
     }
     case 'dorment': {
       const l = S.produits.filter((p) => p.v30 === 0 && p.stock > 0);
@@ -691,7 +811,7 @@ function comprendre(texte) {
   if (/ (ca va|cv|comment allez vous|vous allez bien) /.test(phrase)) pol.push('cava');
   if (/ (nanga def|na nga def|naka nga def) /.test(phrase)) pol.push('nangadef');
   const bonsoir = contient(ms, ['bonsoir']) || new Date().getHours() >= 18;
-  const salut = pol.includes('salam') ? `Malekum salam ${PRENOM} !` : pol.includes('salut') ? `${bonsoir ? 'Bonsoir' : 'Bonjour'} ${PRENOM} !` : null;
+  const salut = pol.includes('salam') ? `Malekum salam ${prenom()} !` : pol.includes('salut') ? `${bonsoir ? 'Bonsoir' : 'Bonjour'} ${prenom()} !` : null;
   const produits = retrouver(S.produits, ms);
   const clients = retrouver(S.clients, ms);
   const ns = nombres(texte);
@@ -742,12 +862,12 @@ function comprendre(texte) {
 
   if (rep) { if (salut) rep.t = salut + ' ' + rep.t; return rep; }
   if (pol.length) {
-    if (pol.includes('revoir')) return { t: `${pol.includes('merci') || pol.includes('jerejef') ? 'Avec plaisir ! ' : ''}Au revoir ${PRENOM}, et bonnes ventes !` };
+    if (pol.includes('revoir')) return { t: `${pol.includes('merci') || pol.includes('jerejef') ? 'Avec plaisir ! ' : ''}Au revoir ${prenom()}, et bonnes ventes !` };
     const parts = salut ? [salut] : [];
-    if (pol.includes('nangadef')) parts.push(`Maa ngi fi rekk, jërëjëf ! Et vous${salut ? '' : ', ' + PRENOM} ?`);
-    else if (pol.includes('cava')) parts.push(`Ça va très bien, merci ! Et vous${salut ? '' : ', ' + PRENOM} ?`);
-    if (pol.includes('jerejef')) parts.push(`Ñoo ko bokk${salut ? '' : ', ' + PRENOM} ! Autre chose ?`);
-    else if (pol.includes('merci')) parts.push(`Avec plaisir${salut ? '' : ', ' + PRENOM} ! Autre chose ?`);
+    if (pol.includes('nangadef')) parts.push(`Maa ngi fi rekk, jërëjëf ! Et vous${salut ? '' : ', ' + prenom()} ?`);
+    else if (pol.includes('cava')) parts.push(`Ça va très bien, merci ! Et vous${salut ? '' : ', ' + prenom()} ?`);
+    if (pol.includes('jerejef')) parts.push(`Ñoo ko bokk${salut ? '' : ', ' + prenom()} ! Autre chose ?`);
+    else if (pol.includes('merci')) parts.push(`Avec plaisir${salut ? '' : ', ' + prenom()} ! Autre chose ?`);
     else parts.push('Que voulez-vous savoir sur votre boutique ? Par exemple « ventes d’hier », « qui me doit » ou « il reste combien de savon ».');
     return { t: parts.join(' ') };
   }
@@ -831,7 +951,7 @@ function bulle(r, e) {
 function rendreChat(descendre) {
   const fil = document.getElementById('fil');
   const av = `<span class="av" aria-hidden="true">${ico('sparkle', true)}</span>`;
-  fil.innerHTML = `<div class="lui">${av}<div class="bulle">Bonjour ${PRENOM} Diagne ! Écrivez votre question ou choisissez-en une en bas : je réponds avec les vrais chiffres de votre boutique.</div></div>
+  fil.innerHTML = `<div class="lui">${av}<div class="bulle">Bonjour ${esc(B().patron)} ! Écrivez votre question ou choisissez-en une en bas : je réponds avec les vrais chiffres de votre boutique.</div></div>
     <div class="conseils"><div class="tt">À regarder aujourd’hui</div>${conseils().map(([ton, t, q, l]) => `<button type="button" class="conseil ${ton}" data-q="${q}">${ico(ton === 'alerte' ? 'alert' : ton === 'bien' ? 'trend' : 'info', true)}<span>${esc(t)}<small>${l} →</small></span></button>`).join('')}</div>
     ${A.echanges.map((e) => `${e.moi ? `<div class="moi">${esc(e.moi)}</div>` : ''}<div class="lui">${av}<div class="bulle">${bulle(e.rep, e)}</div></div>`).join('')}`;
   const bas = document.getElementById('chatBas');
@@ -883,6 +1003,9 @@ document.addEventListener('click', (ev) => {
   if ('nouveauProduit' in d) return formulaireProduit();
   if ('nouveauClient' in d) return formulaireClient();
   if ('ouvrirChat' in d) return ouvrirChat();
+  if (d.themeChoix) { B().theme = d.themeChoix; rendre(); return toast('Couleur changée'); }
+  if ('retirerLogo' in d) { B().logo = null; return rendre(); }
+  if ('deconnexion' in d) return toast('Dans la démo, la déconnexion est désactivée.');
   if (d.groupe) { A.groupe = Number(d.groupe); return rendreChat(); }
   if (d.q) {
     const k = d.q;
@@ -896,7 +1019,14 @@ document.addEventListener('click', (ev) => {
   if (d.ecran) { aller(d.ecran); if (matchMedia('(max-width: 1023px)').matches) fermerChat(); }
 });
 
-document.addEventListener('change', (ev) => { if (ev.target.dataset.champ === 'client' && C) { C.client = ev.target.value; C.erreur = ''; } });
+document.addEventListener('change', (ev) => {
+  if (ev.target.dataset.champ === 'client' && C) { C.client = ev.target.value; C.erreur = ''; }
+  if ('logo' in ev.target.dataset && ev.target.files[0]) {
+    const lecteur = new FileReader();
+    lecteur.onload = () => { B().logo = lecteur.result; rendre(); toast('Logo ajouté'); };
+    lecteur.readAsDataURL(ev.target.files[0]);
+  }
+});
 document.addEventListener('input', (ev) => { if (ev.target.dataset.champ === 'montant' && C) C.montant = ev.target.value; });
 
 document.addEventListener('submit', (ev) => {
@@ -909,6 +1039,20 @@ document.addEventListener('submit', (ev) => {
     if (!v('nom') || !prix) { document.getElementById('pErreur').textContent = 'Écrivez le nom et le prix.'; return; }
     S.produits.push({ id: 'p' + Date.now(), nom: v('nom'), prix, stock: Number(v('qte').replace(/\D/g, '')) || 0, seuil: 3, v30: 0, couleur: COULEURS[S.produits.length % COULEURS.length] });
     fermerFeuille(); rendre(); toast('Produit ajouté');
+  }
+  if (f.dataset.form === 'boutique') {
+    if (!v('nom') || !v('patron')) { document.getElementById('boutiqueMsg').textContent = 'Le nom de la boutique et du patron sont obligatoires.'; return; }
+    Object.assign(B(), { nom: v('nom'), patron: v('patron'), ville: v('ville'), tel: v('tel') });
+    rendre();
+    if (A.ouvert) rendreChat();
+    document.getElementById('boutiqueMsg').textContent = 'Enregistré ✓';
+  }
+  if (f.dataset.form === 'code') {
+    const msg = document.getElementById('codeMsg');
+    const ok = /^\d{4,6}$/.test(v('nouveau'));
+    msg.style.color = ok && v('actuel') ? 'var(--green)' : 'var(--red)';
+    msg.textContent = !v('actuel') ? 'Écrivez votre code actuel.' : ok ? 'Code changé ✓ (démo : rien n’est enregistré)' : 'Le nouveau code doit avoir 4 à 6 chiffres.';
+    if (ok && v('actuel')) f.reset();
   }
   if (f.dataset.form === 'client') {
     if (!v('nom')) { document.getElementById('kErreur').textContent = 'Écrivez le nom du client.'; return; }
