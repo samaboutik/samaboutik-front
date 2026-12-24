@@ -13,7 +13,7 @@ import {
   viewChild,
 } from '@angular/core';
 import { MatIconModule } from '@angular/material/icon';
-import { AssistantService, QUESTIONS, QuestionAssistant, libelleEcran } from '../assistant';
+import { AssistantService, Echange, QUESTIONS, QuestionAssistant, libelleEcran } from '../assistant';
 import { ViewId } from '../models';
 import { BoutikStore } from '../store';
 
@@ -67,9 +67,41 @@ import { BoutikStore } from '../store';
               <mat-icon class="mat-icon-xs">auto_awesome</mat-icon>
             </span>
             <div class="bg-[var(--surface)] border-2 border-[var(--border)] rounded-xl rounded-tl-sm px-3 py-2.5 text-[14px] text-[var(--ink)]">
-              Bonjour {{ store.shop().owner }} ! Choisissez une question en bas : je réponds avec les vrais chiffres de votre boutique.
+              Bonjour {{ store.shop().owner }} ! Écrivez votre question ou choisissez-en une en bas : je réponds avec les vrais chiffres de votre boutique.
             </div>
           </div>
+
+          @if (assistant.conseils().length) {
+            <div class="flex flex-col gap-1.5 pl-10" role="group" aria-label="Conseils du jour">
+              <div class="text-[11px] font-extrabold uppercase tracking-[0.05em] text-[var(--ink-muted)]">À regarder aujourd’hui</div>
+              @for (c of assistant.conseils(); track c.texte) {
+                <button
+                  type="button"
+                  class="flex items-start gap-2 text-left rounded-xl border-2 px-3 py-2.5 text-[13px] font-semibold text-[var(--ink)] hover:brightness-[0.98] disabled:pointer-events-none transition-all"
+                  [class.border-[var(--red-border)]]="c.ton === 'alerte'"
+                  [class.bg-[var(--red-bg)]]="c.ton === 'alerte'"
+                  [class.border-[var(--amber-border)]]="c.ton === 'info'"
+                  [class.bg-[var(--amber-bg)]]="c.ton === 'info'"
+                  [class.border-[var(--green-border)]]="c.ton === 'bien'"
+                  [class.bg-[var(--green-bg)]]="c.ton === 'bien'"
+                  [disabled]="!store.enLigne()"
+                  (click)="demander(c.question)"
+                >
+                  <mat-icon
+                    class="mat-icon-sm shrink-0 mt-px"
+                    [class.text-[var(--red-ink)]]="c.ton === 'alerte'"
+                    [class.text-[var(--amber-ink)]]="c.ton === 'info'"
+                    [class.text-[var(--green-ink)]]="c.ton === 'bien'"
+                    aria-hidden="true"
+                  >{{ c.ton === 'alerte' ? 'error' : c.ton === 'bien' ? 'trending_up' : 'info' }}</mat-icon>
+                  <span class="flex-1 min-w-0">
+                    {{ c.texte }}
+                    <span class="block mt-0.5 text-[12px] font-bold text-[var(--secondary)]">{{ c.libelle }} →</span>
+                  </span>
+                </button>
+              }
+            </div>
+          }
 
           @for (e of assistant.echanges(); track e.id) {
             <div class="self-end max-w-[85%] bg-[var(--secondary)] text-white rounded-xl rounded-tr-sm px-3 py-2 text-[14px] font-bold">
@@ -128,12 +160,27 @@ import { BoutikStore } from '../store';
                       <mat-icon class="mat-icon-xs" aria-hidden="true">arrow_forward</mat-icon>
                     </button>
                   }
+                } @else if (e.suggestions.length) {
+                  <p class="m-0 text-[14px] text-[var(--ink)]">Je n’ai pas bien compris. Vous vouliez peut-être :</p>
+                  <div class="flex flex-wrap gap-1.5">
+                    @for (s of e.suggestions; track s.id) {
+                      <button
+                        type="button"
+                        class="min-h-9 px-3 py-1.5 rounded-full border-2 border-[var(--secondary)] text-[13px] font-bold text-[var(--secondary)] hover:bg-[var(--secondary-soft)] disabled:opacity-50 disabled:pointer-events-none transition-colors"
+                        [disabled]="!store.enLigne()"
+                        (click)="demander(s.id)"
+                      >
+                        {{ s.libelle }}
+                      </button>
+                    }
+                  </div>
+                  <p class="m-0 text-[11.5px] text-[var(--ink-muted)]">Essayez avec des mots simples : « ventes d’hier », « qui me doit », « il reste combien de savon ».</p>
                 } @else if (e.erreur) {
                   <p class="m-0 text-[14px] font-semibold text-[var(--red)]" role="alert">{{ e.erreur }}</p>
                   <button
                     type="button"
                     class="self-start h-9 px-3 rounded-lg border-2 border-[var(--red)] text-[var(--red)] font-display font-bold text-[13px]"
-                    (click)="demander(e.question)"
+                    (click)="reposer(e)"
                   >
                     Redemander
                   </button>
@@ -182,6 +229,31 @@ import { BoutikStore } from '../store';
               </button>
             }
           </div>
+
+          <form class="flex items-center gap-2 pt-1" (submit)="envoyer($event)">
+            <label for="assistantTexte" class="sr-only">Votre question</label>
+            <input
+              #champ
+              id="assistantTexte"
+              type="text"
+              autocomplete="off"
+              maxlength="200"
+              enterkeyhint="send"
+              placeholder="Écrivez votre question…"
+              class="flex-1 min-w-0 h-11 px-3.5 rounded-full border-2 border-[var(--border)] bg-[var(--bg)] text-[15px] text-[var(--ink)] focus:border-[var(--secondary)] focus:outline-none disabled:opacity-60"
+              [value]="texte()"
+              [disabled]="!store.enLigne()"
+              (input)="texte.set(champ.value)"
+            />
+            <button
+              type="submit"
+              class="w-11 h-11 rounded-full bg-[var(--secondary)] text-white border-2 border-[var(--secondary-dark)] grid place-items-center shrink-0 hover:brightness-110 disabled:opacity-40 disabled:pointer-events-none transition-all"
+              aria-label="Envoyer la question"
+              [disabled]="!store.enLigne() || !texte().trim()"
+            >
+              <mat-icon class="mat-icon-sm" aria-hidden="true">send</mat-icon>
+            </button>
+          </form>
         </div>
       </section>
     } @else if (boutonVisible()) {
@@ -210,6 +282,7 @@ export class AssistantChat {
   readonly questions = QUESTIONS;
   readonly ecran = libelleEcran;
   readonly groupe = signal(0);
+  readonly texte = signal('');
   readonly questionsDuGroupe = computed(() => QUESTIONS[this.groupe()].questions);
 
   /** Sur la caisse du téléphone, le bouton cacherait « Encaisser » : on le retire. */
@@ -247,8 +320,24 @@ export class AssistantChat {
     });
   }
 
-  async demander(question: QuestionAssistant): Promise<void> {
-    const reponse = this.assistant.poser(question);
+  demander(question: QuestionAssistant): Promise<void> {
+    return this.suivre(this.assistant.poser(question));
+  }
+
+  envoyer(evenement: Event): Promise<void> {
+    evenement.preventDefault();
+    const texte = this.texte().trim();
+    if (!texte) return Promise.resolve();
+    this.texte.set('');
+    return this.suivre(this.assistant.ecrire(texte));
+  }
+
+  reposer(echange: Echange): Promise<void> {
+    return this.suivre(this.assistant.reposer(echange));
+  }
+
+  /** Fait défiler jusqu'à la question posée, puis jusqu'à la réponse quand elle arrive. */
+  private async suivre(reponse: Promise<void>): Promise<void> {
     this.apresAffichage(() => this.descendre());
     await reponse;
     this.apresAffichage(() => this.descendre());

@@ -35,7 +35,7 @@ describe('AssistantService', () => {
 
   it('montre la question tout de suite, puis la réponse calculée par l’API', async () => {
     const question = assistant.poser('a-racheter');
-    expect(assistant.echanges()).toEqual([{ id: 1, question: 'a-racheter', libelle: 'Ce qui va manquer', reponse: null, erreur: null }]);
+    expect(assistant.echanges()).toEqual([{ id: 1, question: 'a-racheter', libelle: 'Ce qui va manquer', reponse: null, suggestions: [], erreur: null }]);
 
     const reponse = {
       question: 'a-racheter', titre: 'Ce qui va manquer', reponse: '2 produits sont à racheter.', chiffre: '2 produits', note: null,
@@ -57,5 +57,31 @@ describe('AssistantService', () => {
     expect(assistant.echanges()[0].erreur).toContain('Impossible de joindre le serveur');
     assistant.effacer();
     expect(assistant.echanges()).toEqual([]);
+  });
+
+  it('envoie une question écrite et propose des questions proches si elle n’est pas comprise', async () => {
+    const question = assistant.ecrire('la météo de demain');
+    const requete = serveur.expectOne(`${API}/boutiques/7/assistant/question`);
+    expect(requete.request.body).toEqual({ texte: 'la météo de demain' });
+    requete.flush({ data: { compris: false, reponse: null, suggestions: [{ id: 'dettes', libelle: 'Qui me doit ?' }] } });
+    await question;
+
+    expect(assistant.echanges()[0]).toMatchObject({ question: null, libelle: 'la météo de demain', reponse: null });
+    expect(assistant.echanges()[0].suggestions.map((s) => s.id)).toEqual(['dettes']);
+  });
+
+  it('charge les conseils du jour à l’ouverture, sans bloquer si le réseau manque', async () => {
+    assistant.ouvrir();
+    serveur.expectOne(`${API}/boutiques/7/assistant/conseils`).flush({
+      data: [{ ton: 'alerte', texte: 'Savon Noir Pur sera fini dans environ 2 jours.', question: 'a-racheter', libelle: 'Ce qui va manquer' }],
+    });
+    await new Promise((fin) => setTimeout(fin));
+    expect(assistant.ouvert()).toBe(true);
+    expect(assistant.conseils()[0].question).toBe('a-racheter');
+
+    const rechargement = assistant.chargerConseils();
+    serveur.expectOne(`${API}/boutiques/7/assistant/conseils`).error(new ProgressEvent('error'), { status: 0 });
+    await rechargement;
+    expect(assistant.conseils().length).toBe(1);
   });
 });
