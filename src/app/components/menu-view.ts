@@ -151,6 +151,22 @@ function resizeLogo(file: File): Promise<string> {
         </div>
 
         <div class="grid grid-cols-1 lg:grid-cols-2 gap-2.5 lg:gap-3">
+          @if (estGerant()) {
+            <button
+              type="button"
+              class="bg-[var(--surface)] border-2 border-[var(--secondary)] rounded-[10px] lg:rounded-xl px-3.5 py-3 lg:p-4 flex items-center gap-3 text-left hover:bg-[var(--secondary-soft)] active:scale-[0.99] transition-all"
+              (click)="store.switchView('assistant')"
+            >
+              <span class="w-[38px] h-[38px] lg:w-[42px] lg:h-[42px] rounded-lg lg:rounded-[10px] bg-[var(--primary)] text-white flex items-center justify-center shrink-0">
+                <mat-icon class="mat-icon-md" aria-hidden="true">auto_awesome</mat-icon>
+              </span>
+              <span class="flex-1 min-w-0">
+                <span class="block font-display font-bold text-[15px] text-[var(--ink)]">Assistant</span>
+                <span class="block text-xs text-[var(--ink-muted)] mt-0.5">Ventes, dettes, ce qui va manquer : posez la question</span>
+              </span>
+              <mat-icon class="mat-icon-sm text-[var(--ink-muted)]" aria-hidden="true">chevron_right</mat-icon>
+            </button>
+          }
           <button
             type="button"
             class="bg-[var(--surface)] border-2 border-[var(--border)] rounded-[10px] lg:rounded-xl px-3.5 py-3 lg:p-4 flex items-center gap-3 text-left hover:border-[var(--secondary)] active:scale-[0.99] transition-all"
@@ -312,6 +328,7 @@ function resizeLogo(file: File): Promise<string> {
 export class MenuView {
   readonly store = inject(BoutikStore);
   private readonly auth = inject(AuthService);
+  readonly estGerant = this.auth.estGerant;
   private readonly router = inject(Router);
   readonly themeOptions = THEME_OPTIONS;
 

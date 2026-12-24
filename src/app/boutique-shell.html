@@ -20,7 +20,7 @@
     </a>
 
     <nav class="flex flex-col gap-1.5 flex-1" aria-label="Navigation principale">
-      @for (item of navItems; track item.id) {
+      @for (item of navItems(); track item.id) {
         <button
           type="button"
           class="flex items-center gap-2.5 w-full px-3 py-3 rounded-[10px] border-[1.5px] font-display font-bold text-sm text-left transition-colors whitespace-nowrap"
@@ -142,6 +142,9 @@
         @case ('stock') {
           <app-stock-view />
         }
+        @case ('assistant') {
+          <app-assistant-view />
+        }
         @case ('menu') {
           <app-menu-view />
         }
@@ -204,8 +207,8 @@
         <button
           type="button"
           class="flex flex-col items-center justify-center gap-0.5 min-h-[48px] border-0 bg-transparent text-[11px] font-bold transition-colors"
-          [class.text-[var(--primary)]]="store.activeView() === 'menu' || store.activeView() === 'stock'"
-          [class.text-[var(--ink-muted)]]="store.activeView() !== 'menu' && store.activeView() !== 'stock'"
+          [class.text-[var(--primary)]]="store.activeView() === 'menu' || store.activeView() === 'stock' || store.activeView() === 'assistant'"
+          [class.text-[var(--ink-muted)]]="store.activeView() !== 'menu' && store.activeView() !== 'stock' && store.activeView() !== 'assistant'"
           [attr.aria-current]="store.activeView() === 'menu' ? 'page' : null"
           (click)="store.switchView('menu')"
         >

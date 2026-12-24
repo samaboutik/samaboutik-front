@@ -3,6 +3,7 @@ import { MatIconModule } from '@angular/material/icon';
 import { RouterLink } from '@angular/router';
 import { BrandLogo } from './components/brand-logo';
 import { AccueilView } from './components/accueil-view';
+import { AssistantView } from './components/assistant-view';
 import { CaisseView } from './components/caisse-view';
 import { DettesView } from './components/dettes-view';
 import { FilView } from './components/fil-view';
@@ -16,12 +17,14 @@ import {
 import { StockView } from './components/stock-view';
 import { ViewId, formatFcfa } from './models';
 import { BoutikStore } from './store';
+import { AuthService } from './auth';
 
 interface NavItem {
   id: ViewId;
   label: string;
   icon: string;
   badgeType?: 'debt' | 'stock';
+  gerantSeulement?: boolean;
 }
 
 const NAV_ITEMS: readonly NavItem[] = [
@@ -29,6 +32,7 @@ const NAV_ITEMS: readonly NavItem[] = [
   { id: 'fil', label: 'Fil du jour', icon: 'format_list_bulleted' },
   { id: 'dettes', label: 'Qui me doit ?', icon: 'person', badgeType: 'debt' },
   { id: 'stock', label: 'Mon Stock', icon: 'inventory_2', badgeType: 'stock' },
+  { id: 'assistant', label: 'Assistant', icon: 'auto_awesome', gerantSeulement: true },
   { id: 'menu', label: 'Menu & Réglages', icon: 'settings' },
 ];
 
@@ -39,6 +43,7 @@ const NAV_ITEMS: readonly NavItem[] = [
     RouterLink,
     BrandLogo,
     AccueilView,
+    AssistantView,
     CaisseView,
     FilView,
     DettesView,
@@ -57,7 +62,8 @@ const NAV_ITEMS: readonly NavItem[] = [
 })
 export class BoutiqueShell {
   readonly store = inject(BoutikStore);
-  readonly navItems = NAV_ITEMS;
+  private readonly auth = inject(AuthService);
+  readonly navItems = computed(() => NAV_ITEMS.filter((item) => !item.gerantSeulement || this.auth.estGerant()));
 
   readonly topCashText = computed(() => `Caisse : ${formatFcfa(this.store.cashTotal())}`);
 

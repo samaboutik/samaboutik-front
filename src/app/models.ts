@@ -87,7 +87,7 @@ export const THEME_OPTIONS: readonly ThemeOption[] = [
   { id: 'turquoise', label: 'Turquoise', dotColor: '#134E4A' },
 ];
 
-export type ViewId = 'accueil' | 'fil' | 'caisse' | 'dettes' | 'stock' | 'menu';
+export type ViewId = 'accueil' | 'fil' | 'caisse' | 'dettes' | 'stock' | 'assistant' | 'menu';
 
 export type CaisseMode = 'sale' | 'credit' | 'pay' | 'avoir';
 
@@ -123,6 +123,10 @@ export const VIEW_META: Record<ViewId, ViewMeta> = {
   caisse: {
     title: 'Caisse rapide',
     sub: 'Saisie directe',
+  },
+  assistant: {
+    title: 'Assistant',
+    sub: 'Posez une question : la réponse vient des chiffres de votre boutique',
   },
   dettes: {
     title: 'Qui me doit ?',
