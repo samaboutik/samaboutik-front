@@ -68,8 +68,8 @@ export interface ElementReponse {
 }
 
 export interface ReponseAssistant {
-  /** Question toute prête, ou « produit » / « client » quand la question écrite cite un produit ou un client. */
-  question: QuestionAssistant | 'produit' | 'client';
+  /** Question toute prête, « produit » / « client » si la question écrite en cite un, « politesse » pour une salutation. */
+  question: QuestionAssistant | 'produit' | 'client' | 'politesse';
   titre: string;
   reponse: string;
   chiffre: string | null;
