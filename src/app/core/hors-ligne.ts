@@ -50,18 +50,18 @@ export function cleStockage(type: 'donnees' | 'file', utilisateurId: number, bou
   return `${PREFIXE}_${type}_${utilisateurId}_${boutiqueId}`;
 }
 
-export function lire<T>(cle: string): T | null {
+export function lire<T>(cle: string, stockage: Storage = localStorage): T | null {
   try {
-    const brut = localStorage.getItem(cle);
+    const brut = stockage.getItem(cle);
     return brut ? (JSON.parse(brut) as T) : null;
   } catch {
     return null;
   }
 }
 
-export function ecrire(cle: string, valeur: unknown): void {
+export function ecrire(cle: string, valeur: unknown, stockage: Storage = localStorage): void {
   try {
-    localStorage.setItem(cle, JSON.stringify(valeur));
+    stockage.setItem(cle, JSON.stringify(valeur));
   } catch {
     // Stockage plein ou bloqué : le travail continue, seule la copie hors-ligne manque.
   }
@@ -77,12 +77,14 @@ export function effacer(cle: string): void {
 
 /** Efface les copies de données de l'appareil (pas les files d'attente : elles contiennent des ventes). */
 export function effacerToutesLesDonnees(): void {
-  try {
-    Object.keys(localStorage)
-      .filter((cle) => cle.startsWith(`${PREFIXE}_donnees_`))
-      .forEach((cle) => localStorage.removeItem(cle));
-  } catch {
-    // Stockage indisponible.
+  for (const stockage of [localStorage, sessionStorage]) {
+    try {
+      Object.keys(stockage)
+        .filter((cle) => cle.startsWith(`${PREFIXE}_donnees_`))
+        .forEach((cle) => stockage.removeItem(cle));
+    } catch {
+      // Stockage indisponible.
+    }
   }
 }
 

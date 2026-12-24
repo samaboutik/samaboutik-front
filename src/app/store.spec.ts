@@ -118,4 +118,24 @@ describe('BoutikStore', () => {
     expect(store.enAttente()).toBe(0);
     expect(store.rejets()[0].message).toContain('suspendue');
   });
+  it('efface la copie des données à la fin de la session mais garde les ventes à envoyer', async () => {
+    const store = TestBed.inject(BoutikStore);
+    TestBed.tick();
+    const chargement = store.charger();
+    repondreAuChargement();
+    await chargement;
+
+    store.addToCart('p1');
+    const vente = store.validateOperation();
+    serveur.expectOne(`${API}/boutiques/7/operations`).error(new ProgressEvent('error'), { status: 0 });
+    await vente;
+    const cles = () => [...Object.keys(localStorage), ...Object.keys(sessionStorage)];
+    expect(cles().some((cle) => cle.includes('_donnees_1_7'))).toBe(true);
+
+    auth.oublierSession();
+    TestBed.tick();
+
+    expect(cles().some((cle) => cle.includes('_donnees_'))).toBe(false);
+    expect(cles().some((cle) => cle.includes('_file_1_7'))).toBe(true);
+  });
 });

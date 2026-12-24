@@ -38,6 +38,11 @@ export class AuthService {
   readonly estGerant = computed(() => this.boutique()?.role === 'gerant');
   readonly doitChangerCode = computed(() => this.utilisateur()?.doit_changer_code === true);
 
+  /** Vrai si la session est gardée sur l'appareil (« Rester connecté »), faux si seulement pour l'onglet. */
+  surAppareil(): boolean {
+    return this.stockage === 'local';
+  }
+
   jeton(): string | null {
     return this.session()?.jeton ?? null;
   }

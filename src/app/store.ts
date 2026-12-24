@@ -226,6 +226,9 @@ export class BoutikStore {
       untracked(() => {
         if (boutiqueId !== this.boutiqueCourante) {
           this.boutiqueCourante = boutiqueId;
+          // Fin de session (déconnexion, jeton expiré, autre compte) : la copie des données est effacée.
+          // Les ventes pas encore envoyées restent, rangées par compte et par boutique.
+          if (this.isBrowser) effacerToutesLesDonnees();
           this.reinitialiser();
         }
       });
@@ -287,8 +290,13 @@ export class BoutikStore {
     return cleStockage(type, this.auth.utilisateur()?.id ?? 0, this.auth.boutiqueId() ?? 0);
   }
 
+  /** La copie suit le choix « Rester connecté » : sur l'appareil, ou seulement le temps de l'onglet. */
+  private stockageCopie(): Storage {
+    return this.auth.surAppareil() ? localStorage : sessionStorage;
+  }
+
   private restaurerCopieLocale(): boolean {
-    const copie = lire<DonneesLocales>(this.cle('donnees'));
+    const copie = lire<DonneesLocales>(this.cle('donnees'), this.stockageCopie());
     if (copie === null) return false;
     const memeJour = copie.jour === todayKey();
     this.shop.set(copie.shop);
@@ -309,7 +317,7 @@ export class BoutikStore {
       caisseDuJour: this.caisseDuJour(),
       jour: todayKey(),
     };
-    ecrire(this.cle('donnees'), copie);
+    ecrire(this.cle('donnees'), copie, this.stockageCopie());
   }
 
   private sauvegarderFile(): void {
