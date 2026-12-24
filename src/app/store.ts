@@ -714,9 +714,9 @@ export class BoutikStore {
 
       const reponse = await this.api.post<Donnees<ApiOperation>>(this.chemin('operations'), corps);
       if (!valide()) return;
-      await this.rafraichir();
-      if (!valide()) return;
+      // La vente est enregistrée : elle est terminée tout de suite, la mise à jour de l'écran suit à part.
       this.terminerLaVente(versOperation(reponse.data), 'Opération enregistrée');
+      void this.rafraichirSansBloquer();
     } catch (erreur) {
       if (!valide()) return;
       if (this.estHorsLigne(erreur)) {
@@ -731,6 +731,18 @@ export class BoutikStore {
       }
     } finally {
       if (valide()) this.envoiEnCours.set(false);
+    }
+  }
+
+  /**
+   * Met l'écran à jour après une action déjà enregistrée par le serveur. Un échec ici (réseau coupé juste
+   * après) ne doit jamais faire croire que l'action a échoué : on garde l'affichage et on réessaiera plus tard.
+   */
+  private async rafraichirSansBloquer(): Promise<void> {
+    try {
+      await this.rafraichir();
+    } catch (erreur) {
+      if (this.estHorsLigne(erreur)) this.enLigne.set(false);
     }
   }
 
@@ -828,9 +840,9 @@ export class BoutikStore {
       if (soldeDeDepart) {
         await this.api.post(this.chemin('operations'), soldeDeDepart);
       }
-      await this.rafraichir();
       if (!valide()) return;
       terminer('Client ajouté');
+      void this.rafraichirSansBloquer();
     } catch (erreur) {
       if (!valide()) return;
       if (this.estHorsLigne(erreur)) {

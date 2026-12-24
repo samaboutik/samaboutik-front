@@ -138,4 +138,30 @@ describe('BoutikStore', () => {
     expect(cles().some((cle) => cle.includes('_donnees_'))).toBe(false);
     expect(cles().some((cle) => cle.includes('_file_1_7'))).toBe(true);
   });
+  it('termine une vente acceptée même si la mise à jour qui suit échoue', async () => {
+    const store = TestBed.inject(BoutikStore);
+    const chargement = store.charger();
+    repondreAuChargement();
+    await chargement;
+
+    store.addToCart('p1');
+    const vente = store.validateOperation();
+    serveur.expectOne(`${API}/boutiques/7/operations`).flush({
+      data: { id: '01JFZ0000000000000000000AA', numero_recu: 'SB-1', type: 'vente_comptant', montant: 2250, moyen_paiement: 'especes', variation_dette: 0, variation_avoir: 0, client: null, lignes: [], annule_operation_id: null, annulee: false, effectuee_le: new Date().toISOString(), synchronisee_le: new Date().toISOString() },
+    }, { status: 201, statusText: 'Created' });
+    await vente;
+
+    expect(store.cart()).toEqual([]);
+    expect(store.lcdAmount()).toBe(0);
+    expect(store.enAttente()).toBe(0);
+    expect(store.lastSavedMessage()).toBe('Opération enregistrée');
+
+    for (const chemin of ['', '/produits', '/clients', '/operations', '/tableau-de-bord']) {
+      serveur.expectOne(`${API}/boutiques/7${chemin}`).error(new ProgressEvent('error'), { status: 0 });
+    }
+    await new Promise((fin) => setTimeout(fin));
+
+    expect(store.enAttente()).toBe(0);
+    expect(store.lastSavedMessage()).toBe('Opération enregistrée');
+  });
 });
