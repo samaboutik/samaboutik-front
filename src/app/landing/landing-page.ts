@@ -202,12 +202,27 @@ export class LandingPage {
     void this.offers.chargerPublic();
     if (!this.isBrowser) return;
 
-    const nettoyages: (() => void)[] = [];
+    let nettoyages: (() => void)[] = [];
+    const arreter = (): void => {
+      nettoyages.forEach((f) => f());
+      nettoyages = [];
+    };
+    // Branche tout sur le contenu affiché. Si la page est redessinée (le serveur de dev le fait au
+    // chargement), les anciens éléments ne sont plus à l'écran : on débranche et on rebranche.
+    const brancher = (): void => {
+      arreter();
+      if (!this.detruit && this.hote.nativeElement.querySelector('.piste')) nettoyages = this.demarrer();
+    };
+    const redessin = new MutationObserver(brancher);
     inject(DestroyRef).onDestroy(() => {
       this.detruit = true;
-      nettoyages.forEach((f) => f());
+      redessin.disconnect();
+      arreter();
     });
-    afterNextRender(() => nettoyages.push(...this.demarrer()));
+    afterNextRender(() => {
+      redessin.observe(this.hote.nativeElement, { childList: true });
+      brancher();
+    });
   }
 
   // ===== Caisse du téléphone =====
@@ -508,10 +523,13 @@ export class LandingPage {
     ecoute(document, 'pointerdown', prendLaMain, { capture: true });
     ecoute(document, 'keydown', prendLaMain, { capture: true });
 
+    let branche = true;
+    nettoyages.push(() => (branche = false));
+    const fini = (): boolean => this.touche || this.detruit || !branche;
     const attendre = (ms: number): Promise<void> => new Promise((fin) => setTimeout(fin, ms));
     const pas = async (ms: number, f: () => void): Promise<void> => {
       await attendre(ms);
-      if (this.touche || this.detruit) throw ARRET;
+      if (fini()) throw ARRET;
       f();
     };
     const joue = (f: () => Promise<void>): void => {
@@ -604,7 +622,7 @@ export class LandingPage {
     const doigt = async (selecteur: string): Promise<void> => {
       while (!telVisible || document.hidden) {
         await attendre(400);
-        if (this.touche || this.detruit) throw ARRET;
+        if (fini()) throw ARRET;
       }
       const main = $('.doigt');
       await pas(0, () => {
@@ -621,16 +639,16 @@ export class LandingPage {
       await pas(170, () => main?.classList.remove('tap'));
     };
     joue(async () => {
-      await attendre(2300);
+      await pas(2300, () => undefined);
       for (const [a, b, m] of [[0, 2, 'Wave'], [2, 0, 'Orange Money'], [0, 0, 'Espèces'], [2, 2, 'Wave']] as const) {
         await doigt(`.art[data-k="${a}"]`);
         await doigt(`.art[data-k="${b}"]`);
         await doigt(`.pays [data-p="${m}"]`);
         await doigt('.encaisser');
         await pas(200, () => $('.doigt')?.classList.remove('on'));
-        await attendre(2900);
+        await pas(2900, () => undefined);
         await doigt('.encore');
-        await attendre(700);
+        await pas(700, () => undefined);
       }
       $('.doigt')?.classList.remove('on');
     });
