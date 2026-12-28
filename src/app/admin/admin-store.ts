@@ -191,6 +191,20 @@ export interface DroitsBoutiqueAdmin {
   fin_essai_le: string | null;
 }
 
+/** Demande d'un gérant (changement d'offre, paiement) ou de la page de connexion (code oublié, activation). */
+export interface DemandeBoutique {
+  id: number;
+  type: 'changement_offre' | 'paiement' | 'code_oublie' | 'activation';
+  libelle: string;
+  statut: 'en_attente' | 'traitee' | 'refusee';
+  boutique: { id: number; nom: string; offre: string | null; offre_id: number } | null;
+  demandeur: string | null;
+  telephone: string | null;
+  offre: { id: number; nom: string; prix_mensuel: number } | null;
+  note: string | null;
+  cree_le: string;
+}
+
 export interface LigneJournal {
   id: number;
   action: string;
@@ -250,6 +264,9 @@ export class AdminStore {
 
   readonly shops = signal<AdminShop[]>([]);
   readonly requests = signal<ShopRequest[]>([]);
+  readonly demandesBoutiques = signal<DemandeBoutique[]>([]);
+  /** Tout ce qui attend une réponse : demandes de démo et demandes des gérants. */
+  readonly nombreDemandes = computed(() => this.requests().length + this.demandesBoutiques().length);
   readonly payments = signal<SubscriptionPayment[]>([]);
   readonly settings = signal<PlatformSettings>({ adminName: '', waveNumber: '', orangeMoneyNumber: '' });
   private readonly chiffres = signal<ApiChiffres | null>(null);
@@ -356,6 +373,7 @@ export class AdminStore {
         this.chargerChiffres(valide),
         this.chargerBoutiques(valide),
         this.chargerDemandes(valide),
+        this.chargerDemandesBoutiques(valide),
         this.chargerPaiements(valide),
         this.chargerParametres(valide),
         this.offers.chargerAdmin(),
@@ -373,6 +391,7 @@ export class AdminStore {
     this.generation++;
     this.shops.set([]);
     this.requests.set([]);
+    this.demandesBoutiques.set([]);
     this.payments.set([]);
     this.chiffres.set(null);
     this.statistiques.set(null);
@@ -402,6 +421,30 @@ export class AdminStore {
   private async chargerBoutiques(valide = this.garde()): Promise<void> {
     const boutiques = (await this.api.get<{ data: ApiAdminBoutique[] }>('admin/boutiques')).data;
     if (valide()) this.shops.set(boutiques.map(versBoutique));
+  }
+
+  /** Un échec ici (serveur pas encore à jour) ne doit pas empêcher le reste du Super Admin de s'ouvrir. */
+  async chargerDemandesBoutiques(valide = this.garde()): Promise<void> {
+    try {
+      const demandes = (await this.api.get<{ data: DemandeBoutique[] }>('admin/demandes-boutiques')).data;
+      if (valide()) this.demandesBoutiques.set(demandes);
+    } catch {
+      if (valide()) this.demandesBoutiques.set([]);
+    }
+  }
+
+  /** Marque une demande traitée (ou refusée). Renvoie null si c'est fait, sinon le message d'erreur. */
+  async cloturerDemande(id: number, decision: 'traiter' | 'refuser', note = ''): Promise<string | null> {
+    const valide = this.garde();
+    try {
+      await this.api.post(`admin/demandes-boutiques/${id}/${decision}`, { note: note.trim() || null });
+      if (!valide()) return null;
+      this.demandesBoutiques.update((liste) => liste.filter((d) => d.id !== id));
+      this.notify(decision === 'traiter' ? 'Demande traitée' : 'Demande refusée');
+      return null;
+    } catch (erreur) {
+      return messageErreur(erreur);
+    }
   }
 
   private async chargerDemandes(valide = this.garde()): Promise<void> {

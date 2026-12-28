@@ -3,6 +3,7 @@ import { ChangeDetectionStrategy, Component, PLATFORM_ID, inject, signal } from 
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { AuthService } from '../auth';
+import { ApiService } from '../core/api';
 import { RolePlateforme } from '../core/api-types';
 import { BrandLogo } from '../components/brand-logo';
 import { whatsAppUrl } from '../contact';
@@ -215,6 +216,7 @@ type HelpMode = 'reset' | 'create';
 })
 export class LoginPage {
   private readonly auth = inject(AuthService);
+  private readonly api = inject(ApiService);
   private readonly router = inject(Router);
   private readonly isBrowser = isPlatformBrowser(inject(PLATFORM_ID));
   // Charge les données de la boutique et applique sa couleur
@@ -320,7 +322,15 @@ export class LoginPage {
       mode === 'create'
         ? ['Bonjour, je souhaite activer une boutique SamaBoutik.', `Mon WhatsApp : ${phone}`]
         : ['Bonjour, j’ai oublié mon code secret SamaBoutik.', `Mon WhatsApp : ${phone}`];
-    window.open(whatsAppUrl(lines), '_blank', 'noopener');
+    // La demande est aussi enregistrée pour le Super Admin ; WhatsApp s'ouvre même si l'envoi échoue
+    const fenetre = window.open('', '_blank');
+    void this.api
+      .post('demandes-acces', { type: mode === 'create' ? 'activation' : 'code_oublie', telephone: phone })
+      .catch(() => undefined)
+      .finally(() => {
+        if (fenetre) fenetre.location.href = whatsAppUrl(lines);
+        else window.open(whatsAppUrl(lines), '_blank', 'noopener');
+      });
     this.helpSent.set(true);
   }
 }

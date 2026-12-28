@@ -2,7 +2,7 @@ import { DOCUMENT, isPlatformBrowser } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
 import { Injectable, PLATFORM_ID, computed, effect, inject, signal, untracked } from '@angular/core';
 import { AuthService } from './auth';
-import { lienWhatsApp, numeroWhatsApp } from './contact';
+import { lienWhatsApp, numeroWhatsApp, whatsAppUrl } from './contact';
 import { ApiService } from './core/api';
 import {
   ApiBoutique,
@@ -104,6 +104,37 @@ export class BoutikStore {
    * Si elle était quand même arrivée au serveur, il la reconnaîtra au lieu de la compter deux fois.
    */
   private venteNonEnvoyee: { signature: string; id: string } | null = null;
+
+  /**
+   * Demande à l'équipe SamaBoutik (changement d'offre ou paiement), enregistrée pour le Super Admin.
+   * Renvoie null si c'est enregistré, sinon le message à montrer.
+   */
+  async envoyerDemande(type: 'changement_offre' | 'paiement', offreSlug?: string): Promise<string | null> {
+    try {
+      await this.api.post(this.chemin('demandes'), { type, ...(offreSlug ? { offre_slug: offreSlug } : {}) });
+      return null;
+    } catch (erreur) {
+      return messageErreur(erreur);
+    }
+  }
+
+  /**
+   * Enregistre la demande pour le Super Admin, puis ouvre WhatsApp vers SamaBoutik avec le message prêt.
+   * La fenêtre est ouverte tout de suite (sinon le téléphone la bloque après l'attente du serveur).
+   * Renvoie null si la demande est enregistrée, sinon le message à montrer (WhatsApp s'ouvre quand même).
+   */
+  async demanderAvecWhatsApp(type: 'changement_offre' | 'paiement', offre: { slug: string; nom: string }): Promise<string | null> {
+    const fenetre = window.open('', '_blank');
+    const erreur = await this.envoyerDemande(type, type === 'changement_offre' ? offre.slug : undefined);
+    const shop = this.shop();
+    const lien = whatsAppUrl([
+      `Bonjour SamaBoutik, je suis ${shop.owner} de la boutique ${shop.name}.`,
+      type === 'paiement' ? `Je voudrais payer mon abonnement ${offre.nom}.` : `Je voudrais passer à l’offre ${offre.nom}.`,
+    ]);
+    if (fenetre) fenetre.location.href = lien;
+    else window.open(lien, '_blank', 'noopener');
+    return erreur;
+  }
 
   /** Lien WhatsApp vers le client avec un rappel poli de ce qu'il doit, ou null s'il n'a pas de numéro valable. */
   lienRelance(client: Client): string | null {

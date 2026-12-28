@@ -1,9 +1,9 @@
-import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { MatIconModule } from '@angular/material/icon';
-import { whatsAppUrl } from '../contact';
 import { FONCTIONS } from '../droits';
 import { ApiDroits } from '../core/api-types';
 import { formatFcfa } from '../models';
+import { OffersStore, offerPriceLabel } from '../offers';
 import { BoutikStore } from '../store';
 
 const SOURCES: Record<ApiDroits['source'], { badge: string; classes: string }> = {
@@ -60,16 +60,40 @@ function joursAvant(date: string): number {
               <p class="m-0 mt-0.5 text-[13px] text-[var(--ink-muted)]">{{ p }}</p>
             }
           </div>
-          <a
-            class="h-10 px-4 rounded-[10px] border-2 border-[var(--secondary-dark)] bg-[var(--secondary)] text-white font-display font-extrabold text-[13px] inline-flex items-center gap-1.5 hover:brightness-110 transition-all whitespace-nowrap"
-            [href]="lienContact()"
-            target="_blank"
-            rel="noopener"
-          >
-            <mat-icon class="mat-icon-sm" aria-hidden="true">workspace_premium</mat-icon>
-            <span>{{ d.offre.prix_mensuel > 0 ? 'Payer ou changer d’offre' : 'Choisir une offre' }}</span>
-          </a>
+          @if (d.offre.prix_mensuel > 0 && d.source !== 'essai') {
+            <button
+              type="button"
+              class="h-10 px-4 rounded-[10px] border-2 border-[var(--secondary-dark)] bg-[var(--secondary)] text-white font-display font-extrabold text-[13px] inline-flex items-center gap-1.5 hover:brightness-110 transition-all whitespace-nowrap disabled:opacity-60"
+              [disabled]="enCours()"
+              (click)="demander('paiement', d.offre.slug, d.offre.nom)"
+            >
+              <mat-icon class="mat-icon-sm" aria-hidden="true">payments</mat-icon>
+              <span>Payer mon abonnement</span>
+            </button>
+          }
         </div>
+
+        @if (autresOffres().length) {
+          <div class="flex flex-col gap-2">
+            <h3 class="m-0 text-[13px] font-extrabold text-[var(--ink)]">Changer d’offre</h3>
+            <div class="flex flex-wrap gap-2">
+              @for (o of autresOffres(); track o.id) {
+                <button
+                  type="button"
+                  class="h-10 px-3.5 rounded-[10px] border-2 border-[var(--secondary)] bg-[var(--surface)] text-[var(--secondary)] font-display font-bold text-[13px] inline-flex items-center gap-1.5 hover:bg-[var(--secondary-soft)] transition-colors disabled:opacity-60"
+                  [disabled]="enCours()"
+                  (click)="demander('changement_offre', o.slug, o.name)"
+                >
+                  <span>Passer à {{ o.name }}</span>
+                  <span class="text-[12px] font-semibold opacity-80">({{ prixOffre(o.price) }})</span>
+                </button>
+              }
+            </div>
+          </div>
+        }
+        @if (retour(); as r) {
+          <p class="m-0 text-[13px] font-semibold" [class.text-[var(--green-ink)]]="r.ok" [class.text-[var(--red)]]="!r.ok" role="status">{{ r.texte }}</p>
+        }
 
         @if (d.source === 'grace' || (d.source === 'essai' && joursRestants() !== null && joursRestants()! <= 3)) {
           <p class="m-0 rounded-[10px] border-2 border-[var(--amber-border)] bg-[var(--amber-bg)] px-3 py-2.5 text-[13px] font-semibold text-[var(--amber-ink)]" role="status">
@@ -139,6 +163,7 @@ function joursAvant(date: string): number {
 })
 export class MonAbonnement {
   private readonly store = inject(BoutikStore);
+  private readonly offres = inject(OffersStore);
   readonly droits = this.store.droits;
 
   readonly source = computed(() => SOURCES[this.droits()?.source ?? 'gratuit']);
@@ -215,12 +240,20 @@ export class MonAbonnement {
     return d ? FONCTIONS.map((f) => ({ ...f, incluse: d.fonctions[f.cle] === true })) : [];
   });
 
-  readonly lienContact = computed(() => {
-    const shop = this.store.shop();
-    const offre = this.droits()?.offre.nom ?? '';
-    return whatsAppUrl([
-      `Bonjour SamaBoutik, je suis ${shop.owner} de la boutique ${shop.name}.`,
-      `Je voudrais payer mon abonnement ou changer d’offre (offre actuelle : ${offre}).`,
-    ]);
-  });
+  readonly autresOffres = computed(() => this.offres.enVente().filter((o) => o.slug !== this.droits()?.offre.slug));
+  readonly prixOffre = offerPriceLabel;
+  readonly enCours = signal(false);
+  readonly retour = signal<{ ok: boolean; texte: string } | null>(null);
+
+  constructor() {
+    void this.offres.chargerPublic();
+  }
+
+  /** La demande est enregistrée pour l'équipe SamaBoutik, puis WhatsApp s'ouvre avec le message prêt. */
+  async demander(type: 'changement_offre' | 'paiement', slug: string, nom: string): Promise<void> {
+    this.enCours.set(true);
+    const erreur = await this.store.demanderAvecWhatsApp(type, { slug, nom });
+    this.enCours.set(false);
+    this.retour.set(erreur ? { ok: false, texte: erreur } : { ok: true, texte: 'Demande envoyée : l’équipe SamaBoutik vous recontacte sur WhatsApp.' });
+  }
 }

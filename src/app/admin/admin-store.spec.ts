@@ -30,6 +30,7 @@ describe('AdminStore', () => {
     serveur.expectOne(`${API}/admin/statistiques`).flush({ data: { ventes_par_jour: [{ date: '2026-12-24', montant: 68500, ventes: 4 }], inscriptions_par_mois: [{ mois: '2026-12', boutiques: 6 }] } });
     serveur.expectOne(`${API}/admin/boutiques`).flush({ data: boutiques });
     serveur.expectOne(`${API}/admin/demandes`).flush({ data: [] });
+    serveur.expectOne(`${API}/admin/demandes-boutiques`).flush({ data: [] });
     serveur.expectOne(`${API}/admin/paiements`).flush({ data: [] });
     serveur.expectOne(`${API}/admin/parametres`).flush({ data: { nom_admin: 'Cheikh Ndiaye', numero_wave: '77 000 00 00', numero_orange_money: '77 111 22 33' } });
     serveur.expectOne(`${API}/admin/offres`).flush({ data: [] });

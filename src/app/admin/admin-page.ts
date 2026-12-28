@@ -6,6 +6,7 @@ import { AuthService } from '../auth';
 import { BrandLogo } from '../components/brand-logo';
 import { Colonnes } from './graphiques/colonnes';
 import { Courbe } from './graphiques/courbe';
+import { DemandesBoutiques } from './demandes-boutiques';
 import { DroitsOffres } from './droits-offres';
 import { FicheBoutique } from './fiche-boutique';
 import { JournalAdmin } from './journal';
@@ -67,7 +68,7 @@ const INPUT =
 
 @Component({
   selector: 'app-admin-page',
-  imports: [NgTemplateOutlet, ReactiveFormsModule, RouterLink, BrandLogo, Courbe, Colonnes, FicheBoutique, DroitsOffres, JournalAdmin],
+  imports: [NgTemplateOutlet, ReactiveFormsModule, RouterLink, BrandLogo, Courbe, Colonnes, FicheBoutique, DroitsOffres, JournalAdmin, DemandesBoutiques],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: {
     class: 'min-h-screen flex font-display bg-[var(--bg)] text-[var(--ink)]',
@@ -102,8 +103,8 @@ const INPUT =
               </span>
               @if (item.badge === 'shops') {
                 <span class="px-2 py-0.5 rounded-full bg-[var(--muted-bg)] border border-[var(--border)] text-xs font-bold tabular">{{ admin.shops().length }}</span>
-              } @else if (item.badge === 'requests' && admin.requests().length) {
-                <span class="px-2 py-0.5 rounded-full bg-[var(--amber-bg)] text-[var(--amber-ink)] text-xs font-bold tabular">{{ admin.requests().length }}</span>
+              } @else if (item.badge === 'requests' && admin.nombreDemandes()) {
+                <span class="px-2 py-0.5 rounded-full bg-[var(--amber-bg)] text-[var(--amber-ink)] text-xs font-bold tabular">{{ admin.nombreDemandes() }}</span>
               } @else if (item.badge === 'offers') {
                 <span class="px-2 py-0.5 rounded-full bg-[var(--muted-bg)] border border-[var(--border)] text-xs font-bold tabular">{{ admin.offers.offers().length }}</span>
               }
@@ -176,8 +177,8 @@ const INPUT =
               (click)="admin.showTab(item.id)"
             >
               {{ item.label }}
-              @if (item.badge === 'requests' && admin.requests().length) {
-                ({{ admin.requests().length }})
+              @if (item.badge === 'requests' && admin.nombreDemandes()) {
+                ({{ admin.nombreDemandes() }})
               }
             </button>
           }
@@ -406,6 +407,7 @@ const INPUT =
 
           <!-- ===== Demandes ===== -->
           @case ('demandes') {
+            <app-demandes-boutiques />
             <section class="bg-[var(--surface)] border border-[var(--border)] rounded-[20px] p-5 flex flex-col gap-4">
               <div>
                 <h2 class="text-base font-extrabold m-0">Demandes reçues depuis le site</h2>

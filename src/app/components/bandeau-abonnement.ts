@@ -1,7 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { MatIconModule } from '@angular/material/icon';
 import { AuthService } from '../auth';
-import { whatsAppUrl } from '../contact';
 import { BoutikStore } from '../store';
 
 /** Le bandeau apparaît à partir de 3 jours avant la fin de l'essai. */
@@ -46,18 +45,20 @@ function aujourdhuiCle(): string {
           {{ m.texte }}
         </p>
         <div class="flex flex-wrap items-center gap-2">
-          <a
-            class="h-9 px-3.5 rounded-lg bg-[var(--secondary)] text-white border-2 border-[var(--secondary-dark)] font-display font-bold text-[13px] inline-flex items-center gap-1.5 hover:brightness-110"
-            [href]="lienContact()"
-            target="_blank"
-            rel="noopener"
-          >
-            <mat-icon class="mat-icon-xs" aria-hidden="true">workspace_premium</mat-icon>
-            {{ m.ton === 'essai' ? 'Choisir une offre' : 'Payer mon abonnement' }}
-          </a>
-          <button type="button" class="h-9 px-3 rounded-lg border-2 border-[var(--border)] bg-[var(--surface)] text-[13px] font-bold text-[var(--ink)]" (click)="store.switchView('menu')">
-            Mon abonnement
-          </button>
+          @if (m.ton === 'essai') {
+            <button type="button" class="h-9 px-3.5 rounded-lg bg-[var(--secondary)] text-white border-2 border-[var(--secondary-dark)] font-display font-bold text-[13px] inline-flex items-center gap-1.5 hover:brightness-110" (click)="store.switchView('menu')">
+              <mat-icon class="mat-icon-xs" aria-hidden="true">workspace_premium</mat-icon>
+              Choisir une offre
+            </button>
+          } @else {
+            <button type="button" class="h-9 px-3.5 rounded-lg bg-[var(--secondary)] text-white border-2 border-[var(--secondary-dark)] font-display font-bold text-[13px] inline-flex items-center gap-1.5 hover:brightness-110 disabled:opacity-60" [disabled]="enCours()" (click)="payer()">
+              <mat-icon class="mat-icon-xs" aria-hidden="true">payments</mat-icon>
+              {{ envoye() ? 'Demande envoyée' : 'Payer mon abonnement' }}
+            </button>
+            <button type="button" class="h-9 px-3 rounded-lg border-2 border-[var(--border)] bg-[var(--surface)] text-[13px] font-bold text-[var(--ink)]" (click)="store.switchView('menu')">
+              Mon abonnement
+            </button>
+          }
           <button type="button" class="w-9 h-9 rounded-lg grid place-items-center text-[var(--ink-muted)] hover:bg-black/5" aria-label="Masquer pour aujourd’hui" (click)="masquer(m.cle)">
             <mat-icon class="mat-icon-sm" aria-hidden="true">close</mat-icon>
           </button>
@@ -97,14 +98,18 @@ export class BandeauAbonnement {
     return null;
   });
 
-  readonly lienContact = computed(() => {
-    const shop = this.store.shop();
+  readonly enCours = signal(false);
+  readonly envoye = signal(false);
+
+  /** Période de grâce : la demande de paiement est enregistrée pour l'équipe SamaBoutik, puis WhatsApp s'ouvre. */
+  async payer(): Promise<void> {
     const d = this.store.droits();
-    return whatsAppUrl([
-      `Bonjour SamaBoutik, je suis ${shop.owner} de la boutique ${shop.name}.`,
-      d?.source === 'grace' ? `Je voudrais payer mon abonnement ${d.offre.nom}.` : 'Mon essai se termine bientôt, je voudrais choisir une offre.',
-    ]);
-  });
+    if (!d) return;
+    this.enCours.set(true);
+    const erreur = await this.store.demanderAvecWhatsApp('paiement', { slug: d.offre.slug, nom: d.offre.nom });
+    this.enCours.set(false);
+    this.envoye.set(erreur === null);
+  }
 
   masquer(cle: string): void {
     const liste = [...this.masques().filter((c) => c.endsWith(aujourdhuiCle())), cle];
