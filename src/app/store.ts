@@ -96,6 +96,14 @@ export class BoutikStore {
   readonly logoInclus = computed(() => this.droits()?.fonctions['logo_recus'] !== false);
   readonly recuWhatsAppInclus = computed(() => this.droits()?.fonctions['recu_whatsapp'] !== false);
   readonly relanceIncluse = computed(() => this.droits()?.fonctions['relance_dettes'] !== false);
+  readonly horsLigneInclus = computed(() => this.droits()?.fonctions['hors_ligne'] !== false);
+  readonly assistantCompletInclus = computed(() => this.droits()?.fonctions['assistant_complet'] !== false);
+
+  /**
+   * Vente refusée faute de réseau (offre sans vente hors ligne) : on garde son identifiant pour la renvoyer telle quelle.
+   * Si elle était quand même arrivée au serveur, il la reconnaîtra au lieu de la compter deux fois.
+   */
+  private venteNonEnvoyee: { signature: string; id: string } | null = null;
 
   /** Lien WhatsApp vers le client avec un rappel poli de ce qu'il doit, ou null s'il n'a pas de numéro valable. */
   lienRelance(client: Client): string | null {
@@ -328,6 +336,7 @@ export class BoutikStore {
     this.clients.set(copie.clients);
     this.operations.set(memeJour ? copie.operations : copie.operations.filter((o) => o.enAttente));
     this.caisseDuJour.set(memeJour ? copie.caisseDuJour : 0);
+    this.droits.set(copie.droits ?? null);
     return true;
   }
 
@@ -340,6 +349,7 @@ export class BoutikStore {
       operations: this.operations(),
       caisseDuJour: this.caisseDuJour(),
       jour: todayKey(),
+      droits: this.droits(),
     };
     ecrire(this.cle('donnees'), copie, this.stockageCopie());
   }
@@ -732,11 +742,19 @@ export class BoutikStore {
       corps.lignes = this.cartDetailedItems().map((item) => ({ produit_id: item.productId, quantite: item.qty }));
     }
 
+    const signature = JSON.stringify([corps.type, corps.montant, corps.client_id, corps.moyen_paiement, corps.lignes]);
+    if (this.venteNonEnvoyee?.signature === signature) corps.id = this.venteNonEnvoyee.id;
+
     const libelle = `${this.lcdLabel()} de ${amount.toLocaleString('fr-FR')} F`;
     const valide = this.garde();
     this.envoiEnCours.set(true);
     try {
       // Des ventes attendent déjà : celle-ci passe derrière, pour garder l'ordre des opérations.
+      if (this.fileAttente().length > 0 && !this.horsLigneInclus()) {
+        this.triggerToast('Des opérations attendent encore d’être envoyées : réessayez dans un instant.');
+        void this.synchroniser().then(() => this.rafraichir()).catch(() => undefined);
+        return;
+      }
       if (this.fileAttente().length > 0) {
         this.mettreEnAttente({ genre: 'operation', corps, libelle });
         this.terminerLaVente(operationEnAttente(corps, this.products(), this.clients()), 'Vente gardée sur le téléphone : elle part juste après les précédentes.');
@@ -747,11 +765,17 @@ export class BoutikStore {
       const reponse = await this.api.post<Donnees<ApiOperation>>(this.chemin('operations'), corps);
       if (!valide()) return;
       // La vente est enregistrée : elle est terminée tout de suite, la mise à jour de l'écran suit à part.
+      this.venteNonEnvoyee = null;
       this.terminerLaVente(versOperation(reponse.data), 'Opération enregistrée');
       void this.rafraichirSansBloquer();
     } catch (erreur) {
       if (!valide()) return;
-      if (this.estHorsLigne(erreur)) {
+      if (this.estHorsLigne(erreur) && !this.horsLigneInclus()) {
+        // Sans vente hors ligne dans l'offre : rien n'est gardé, le panier reste pour réessayer
+        this.enLigne.set(false);
+        this.venteNonEnvoyee = { signature, id: corps.id };
+        this.triggerToast('Pas de réseau. La vente sans réseau est incluse dans l’offre Boutique : votre panier est gardé, réessayez dès que le réseau revient.');
+      } else if (this.estHorsLigne(erreur)) {
         this.enLigne.set(false);
         this.mettreEnAttente({ genre: 'operation', corps, libelle });
         this.terminerLaVente(
@@ -908,7 +932,10 @@ export class BoutikStore {
       void this.rafraichirSansBloquer();
     } catch (erreur) {
       if (!valide()) return;
-      if (this.estHorsLigne(erreur)) {
+      if (this.estHorsLigne(erreur) && !this.horsLigneInclus()) {
+        this.enLigne.set(false);
+        this.triggerToast('Pas de réseau. Ajouter un client sans réseau est inclus dans l’offre Boutique : réessayez dès que le réseau revient.');
+      } else if (this.estHorsLigne(erreur)) {
         this.enLigne.set(false);
         // Ce qui est déjà arrivé au serveur sera reconnu grâce aux identifiants : rien n'est doublé.
         elements.forEach((element) => this.mettreEnAttente(element));

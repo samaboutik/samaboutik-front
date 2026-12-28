@@ -67,7 +67,7 @@ import { BoutikStore } from '../store';
               <mat-icon class="mat-icon-xs">auto_awesome</mat-icon>
             </span>
             <div class="bg-[var(--surface)] border-2 border-[var(--border)] rounded-xl rounded-tl-sm px-3 py-2.5 text-[14px] text-[var(--ink)]">
-              Bonjour {{ store.shop().owner }} ! Écrivez votre question ou choisissez-en une en bas : je réponds avec les vrais chiffres de votre boutique.
+              Bonjour {{ store.shop().owner }} ! {{ store.assistantCompletInclus() ? 'Écrivez votre question ou choisissez-en une en bas' : 'Choisissez une question en bas' }} : je réponds avec les vrais chiffres de votre boutique.
             </div>
           </div>
 
@@ -269,8 +269,8 @@ import { BoutikStore } from '../store';
               </button>
             </div>
           } @else {
-          <div class="grid grid-cols-4 gap-1 p-1 rounded-[10px] bg-[var(--muted-bg)]" role="group" aria-label="Thème des questions">
-            @for (g of questions; track g.titre; let i = $index) {
+          <div class="grid gap-1 p-1 rounded-[10px] bg-[var(--muted-bg)]" [class.grid-cols-4]="groupes().length === 4" [class.grid-cols-3]="groupes().length === 3" role="group" aria-label="Thème des questions">
+            @for (g of groupes(); track g.titre; let i = $index) {
               <button
                 type="button"
                 class="h-8 rounded-lg text-[12.5px] font-bold inline-flex items-center justify-center gap-1 transition-colors"
@@ -301,6 +301,12 @@ import { BoutikStore } from '../store';
           </div>
           }
 
+          @if (!store.assistantCompletInclus()) {
+            <p class="m-0 pt-1 flex items-center gap-2 text-[12.5px] font-semibold text-[var(--ink-muted)]">
+              <mat-icon class="mat-icon-sm shrink-0" aria-hidden="true">lock</mat-icon>
+              Écrire vos questions et faire des actions avec l’assistant est inclus dans l’offre Boutique.
+            </p>
+          } @else {
           <form class="flex items-center gap-2 pt-1" (submit)="envoyer($event)">
             <label for="assistantTexte" class="sr-only">Votre question</label>
             <input
@@ -326,6 +332,7 @@ import { BoutikStore } from '../store';
               <mat-icon class="mat-icon-sm" aria-hidden="true">send</mat-icon>
             </button>
           </form>
+          }
         </div>
       </section>
     } @else if (boutonVisible()) {
@@ -351,11 +358,12 @@ export class AssistantChat {
   private readonly boutonFermer = viewChild<ElementRef<HTMLButtonElement>>('boutonFermer');
   private readonly boutonOuvrir = viewChild<ElementRef<HTMLButtonElement>>('boutonOuvrir');
 
-  readonly questions = QUESTIONS;
+  /** Sans l'assistant complet (offre gratuite), l'onglet « Gérer » (actions) n'est pas proposé. */
+  readonly groupes = computed(() => (this.store.assistantCompletInclus() ? QUESTIONS : QUESTIONS.filter((g) => g.court !== 'Gérer')));
   readonly ecran = libelleEcran;
   readonly groupe = signal(0);
   readonly texte = signal('');
-  readonly questionsDuGroupe = computed(() => QUESTIONS[this.groupe()].questions);
+  readonly questionsDuGroupe = computed(() => (this.groupes()[this.groupe()] ?? this.groupes()[0]).questions);
   readonly seuilParDefaut = SEUIL_PAR_DEFAUT;
   private readonly champ = viewChild<ElementRef<HTMLInputElement>>('champ');
 

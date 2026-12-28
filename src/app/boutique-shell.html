@@ -123,6 +123,9 @@
           </button>
         </div>
       }
+      @if (estGerant()) {
+        <app-bandeau-abonnement />
+      }
       @if (store.rejets().length > 0) {
         <div class="m-4 lg:m-0 lg:mb-4 rounded-[10px] border-2 border-[var(--amber-border)] bg-[var(--amber-bg)] px-4 py-3 flex flex-col gap-2" role="alert">
           <div class="text-sm font-bold text-[var(--amber)]">Le serveur a refusé des opérations faites sans réseau :</div>

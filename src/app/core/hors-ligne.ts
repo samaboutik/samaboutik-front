@@ -1,5 +1,5 @@
 import { Client, Operation, Product, ShopProfile } from '../models';
-import { ApiOperation, TypeOperationApi } from './api-types';
+import { ApiDroits, ApiOperation, TypeOperationApi } from './api-types';
 import { versOperation } from './mappers';
 
 /** Opération de caisse telle qu'elle est envoyée à l'API. */
@@ -41,6 +41,8 @@ export interface DonneesLocales {
   caisseDuJour: number;
   /** Jour de la copie (YYYY-MM-DD) : le Fil du jour et la caisse ne valent que pour ce jour-là. */
   jour: string;
+  /** Droits de l'offre, pour les connaître même quand l'app s'ouvre sans réseau. */
+  droits?: ApiDroits | null;
 }
 
 const PREFIXE = 'samaboutik_hors_ligne_v1';

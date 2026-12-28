@@ -106,6 +106,31 @@ describe('BoutikStore', () => {
     expect(store.enAttente()).toBe(0);
   });
 
+  it('sans la vente hors ligne dans l’offre, refuse la vente sans réseau, garde le panier et la renvoie avec le même identifiant', async () => {
+    const store = TestBed.inject(BoutikStore);
+    const chargement = store.charger();
+    repondreAuChargement();
+    await chargement;
+    store.droits.set({ ...store.droits()!, fonctions: { ...store.droits()!.fonctions, hors_ligne: false } });
+
+    store.addToCart('p1');
+    const vente = store.validateOperation();
+    const envoi = serveur.expectOne(`${API}/boutiques/7/operations`);
+    envoi.error(new ProgressEvent('error'), { status: 0 });
+    await vente;
+
+    expect(store.enAttente()).toBe(0);
+    expect(store.cart().length).toBe(1);
+    expect(store.products()[0].qty).toBe(18);
+
+    const nouvelEssai = store.validateOperation();
+    const renvoi = serveur.expectOne(`${API}/boutiques/7/operations`);
+    expect((renvoi.request.body as { id: string }).id).toBe((envoi.request.body as { id: string }).id);
+    renvoi.flush({ data: { id: 'x', numero_recu: 'SB-1', type: 'vente_comptant', montant: 2250, moyen_paiement: 'especes', variation_dette: 0, variation_avoir: 0, client: null, lignes: [], annule_operation_id: null, effectuee_le: new Date().toISOString(), synchronisee_le: new Date().toISOString() } }, { status: 201, statusText: 'Created' });
+    await nouvelEssai;
+    serveur.match(() => true).forEach((r) => r.flush({ data: [] }));
+  });
+
   it('met de côté une vente refusée par le serveur au moment de l’envoi', async () => {
     const store = TestBed.inject(BoutikStore);
     const chargement = store.charger();

@@ -5,6 +5,7 @@ import { BrandLogo } from './components/brand-logo';
 import { ShopAvatar } from './components/shop-avatar';
 import { AccueilView } from './components/accueil-view';
 import { AssistantChat } from './components/assistant-chat';
+import { BandeauAbonnement } from './components/bandeau-abonnement';
 import { CaisseView } from './components/caisse-view';
 import { DettesView } from './components/dettes-view';
 import { EditClientModal } from './components/edit-client-modal';
@@ -46,6 +47,7 @@ const NAV_ITEMS: readonly NavItem[] = [
     ShopAvatar,
     AccueilView,
     AssistantChat,
+    BandeauAbonnement,
     CaisseView,
     FilView,
     DettesView,
