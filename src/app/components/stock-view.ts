@@ -16,7 +16,7 @@ import { BoutikStore } from '../store';
           <div class="text-xs text-white/80 truncate">Ajuster les quantités</div>
         </div>
         <div class="inline-flex items-center bg-white/15 border border-white/30 rounded-lg px-2.5 py-1.5 text-[11px] font-bold tabular shrink-0 whitespace-nowrap">
-          {{ store.lowStockCount() }} presque finis
+          {{ store.lowStockCount() }} {{ store.lowStockCount() > 1 ? 'presque finis' : 'presque fini' }}
         </div>
       </header>
 
