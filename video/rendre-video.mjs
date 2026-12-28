@@ -1,6 +1,7 @@
 // Fabrique le MP4 de presentation-gerants.html, image par image, avec Chrome sans fenêtre et ffmpeg.
 //   node video/rendre-video.mjs                 → video/presentation-gerants.mp4 (30 images/s, toute la durée de la page)
 //   node video/rendre-video.mjs 3 28 40 57      → captures PNG à ces secondes (pour vérifier une scène)
+//   PAGE=presentation-courte node video/rendre-video.mjs   → une autre page du dossier (ici la version de 40 s)
 import { spawn } from 'node:child_process';
 import { mkdtempSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -8,7 +9,8 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const dossier = dirname(fileURLToPath(import.meta.url));
-const page = pathToFileURL(join(dossier, 'presentation-gerants.html')).href + '?rendu=1';
+const nom = process.env.PAGE || 'presentation-gerants';
+const page = pathToFileURL(join(dossier, `${nom}.html`)).href + '?rendu=1';
 const CHROME = process.env.CHROME || 'C:/Program Files/Google/Chrome/Application/chrome.exe';
 const PORT = 9411;
 const IPS = 30;
@@ -47,9 +49,9 @@ if (instants.length) {
   for (const t of instants) writeFileSync(join(dossier, `apercu-${t}s.png`), await capture(t, 'png'));
   console.log(`${instants.length} aperçu(s) dans ${dossier}`);
 } else {
-  const sortie = join(dossier, 'presentation-gerants.mp4');
+  const sortie = join(dossier, `${nom}.mp4`);
   // On écrit d'abord dans un fichier à part : l'ancienne vidéo reste lisible pendant le rendu
-  const enCours = join(dossier, 'presentation-gerants.en-cours.mp4');
+  const enCours = join(dossier, `${nom}.en-cours.mp4`);
   const ffmpeg = spawn('ffmpeg', ['-y', '-loglevel', 'error', '-f', 'image2pipe', '-framerate', String(IPS), '-c:v', 'mjpeg', '-i', '-', '-c:v', 'libx264', '-pix_fmt', 'yuv420p', '-crf', '20', '-movflags', '+faststart', enCours], { stdio: ['pipe', 'inherit', 'inherit'] });
   const total = DUREE * IPS;
   for (let i = 0; i < total; i++) {

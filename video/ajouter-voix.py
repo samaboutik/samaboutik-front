@@ -1,15 +1,18 @@
 # Ajoute une voix off à la vidéo, lue par la voix française de Windows (Hortense), à partir des sous-titres.
-#   python video/ajouter-voix.py   → video/presentation-gerants-voix.mp4
+#   python video/ajouter-voix.py                        → video/presentation-gerants-voix.mp4
+#   python video/ajouter-voix.py presentation-courte    → video/presentation-courte-voix.mp4
 # Chaque sous-titre est lu à son moment ; s'il est trop long pour sa place, il est un peu accéléré.
 import html
 import json
 import re
 import subprocess
+import sys
 import tempfile
 from pathlib import Path
 
 dossier = Path(__file__).resolve().parent
-page = (dossier / 'presentation-gerants.html').read_text(encoding='utf-8')
+nom = sys.argv[1] if len(sys.argv) > 1 else 'presentation-gerants'
+page = (dossier / f'{nom}.html').read_text(encoding='utf-8')
 
 # Mots que la voix lit mal
 PRONONCIATION = [
@@ -73,8 +76,8 @@ filtres.append(''.join(f'[v{i}]' for i in range(len(repliques))) + f'amix=inputs
 
 script = travail / 'filtres.txt'
 script.write_text(';\n'.join(filtres), encoding='utf-8')
-sortie = dossier / 'presentation-gerants-voix.mp4'
-subprocess.run(['ffmpeg', '-y', '-loglevel', 'error', '-i', str(dossier / 'presentation-gerants.mp4'), *entrees,
+sortie = dossier / f'{nom}-voix.mp4'
+subprocess.run(['ffmpeg', '-y', '-loglevel', 'error', '-i', str(dossier / f'{nom}.mp4'), *entrees,
                 '-/filter_complex', str(script), '-map', '0:v', '-map', '[voix]',
                 '-c:v', 'copy', '-c:a', 'aac', '-b:a', '160k', '-movflags', '+faststart', str(sortie)], check=True)
 print(f'{len(repliques)} répliques. Vidéo avec la voix : {sortie}')
