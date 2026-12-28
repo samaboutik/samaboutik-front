@@ -69,12 +69,12 @@ for i, r in enumerate(repliques):
         print(f'Accéléré x{vitesse:.2f} ({duree:.1f} s pour {place:.1f} s) : {r["texte"]}')
     entrees += ['-i', str(wav)]
     filtres.append(f'[{i + 1}:a]atempo={vitesse:.3f},adelay={int(r["debut"] * 1000)}:all=1[v{i}]')
-filtres.append(''.join(f'[v{i}]' for i in range(len(repliques))) + f'amix=inputs={len(repliques)}:normalize=0,volume=1.2,apad[voix]')
+filtres.append(''.join(f'[v{i}]' for i in range(len(repliques))) + f'amix=inputs={len(repliques)}:normalize=0,volume=1.2,apad=whole_dur={DUREE}[voix]')
 
 script = travail / 'filtres.txt'
 script.write_text(';\n'.join(filtres), encoding='utf-8')
 sortie = dossier / 'presentation-gerants-voix.mp4'
 subprocess.run(['ffmpeg', '-y', '-loglevel', 'error', '-i', str(dossier / 'presentation-gerants.mp4'), *entrees,
                 '-/filter_complex', str(script), '-map', '0:v', '-map', '[voix]',
-                '-c:v', 'copy', '-c:a', 'aac', '-b:a', '160k', '-shortest', '-movflags', '+faststart', str(sortie)], check=True)
+                '-c:v', 'copy', '-c:a', 'aac', '-b:a', '160k', '-movflags', '+faststart', str(sortie)], check=True)
 print(f'{len(repliques)} répliques. Vidéo avec la voix : {sortie}')
