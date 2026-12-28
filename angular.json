@@ -34,6 +34,19 @@
               }
             ],
             "styles": [
+              "@fontsource/material-icons/index.css",
+              "@fontsource/dm-sans/latin-400.css",
+              "@fontsource/dm-sans/latin-500.css",
+              "@fontsource/dm-sans/latin-600.css",
+              "@fontsource/dm-sans/latin-700.css",
+              "@fontsource/plus-jakarta-sans/latin-400.css",
+              "@fontsource/plus-jakarta-sans/latin-500.css",
+              "@fontsource/plus-jakarta-sans/latin-600.css",
+              "@fontsource/plus-jakarta-sans/latin-700.css",
+              "@fontsource/plus-jakarta-sans/latin-800.css",
+              "@fontsource/gabarito/latin-600.css",
+              "@fontsource/gabarito/latin-700.css",
+              "@fontsource/gabarito/latin-800.css",
               "src/styles.css"
             ],
             "server": "src/main.server.ts",
