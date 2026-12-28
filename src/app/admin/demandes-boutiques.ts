@@ -57,12 +57,26 @@ const TYPES: Record<DemandeBoutique['type'], string> = {
               }
             </div>
 
+            @if (d.type === 'code_oublie') {
+              <p class="m-0 text-xs font-semibold text-[var(--amber-ink)] bg-[var(--amber-bg)] rounded-[10px] px-2.5 py-1.5">
+                Non vérifiée : n’importe qui peut taper un numéro. Ne créez un code que si ce numéro vous a écrit sur WhatsApp, et envoyez-le uniquement à ce numéro.
+              </p>
+            }
+            @if (confirmation() === d.id) {
+              <div class="rounded-[12px] border-2 border-[var(--amber-border)] p-3 flex flex-col gap-2 text-xs" role="alertdialog" [attr.aria-label]="'Confirmer le nouveau code pour ' + d.telephone">
+                <span class="font-bold">Avez-vous reçu un message WhatsApp du {{ d.telephone }} demandant un nouveau code ? L’ancien code ne marchera plus.</span>
+                <span class="flex gap-2">
+                  <button type="button" [class]="principal" [disabled]="enCours()" (click)="nouveauCode(d)">Oui, créer le code</button>
+                  <button type="button" [class]="secondaire" [disabled]="enCours()" (click)="confirmation.set(null)">Annuler</button>
+                </span>
+              </div>
+            }
             <div class="flex flex-wrap gap-2">
               @if (d.type === 'changement_offre' && d.boutique && d.offre) {
                 <button type="button" [class]="principal" [disabled]="enCours()" (click)="passerALOffre(d)">Passer à {{ d.offre.nom }}</button>
               }
-              @if (d.type === 'code_oublie' && d.boutique) {
-                <button type="button" [class]="principal" [disabled]="enCours()" (click)="nouveauCode(d)">Créer un nouveau code</button>
+              @if (d.type === 'code_oublie' && d.boutique && confirmation() !== d.id) {
+                <button type="button" [class]="principal" [disabled]="enCours()" (click)="confirmation.set(d.id)">Créer un nouveau code</button>
               }
               <button type="button" [class]="secondaire" [disabled]="enCours()" (click)="cloturer(d, 'traiter')">Marquer traitée</button>
               <button type="button" class="px-3 py-2 rounded-[12px] border border-[var(--red-border)] bg-[var(--red-bg)] text-[var(--red-ink)] text-xs font-bold disabled:opacity-50" [disabled]="enCours()" (click)="cloturer(d, 'refuser')">Refuser</button>
@@ -82,6 +96,8 @@ export class DemandesBoutiques {
   readonly secondaire = 'px-3 py-2 rounded-[12px] border border-[var(--border)] bg-[var(--surface)] text-xs font-bold disabled:opacity-50';
   readonly enCours = signal(false);
   readonly erreur = signal<string | null>(null);
+  /** Demande « code oublié » dont la création du code attend la confirmation du Super Admin. */
+  readonly confirmation = signal<number | null>(null);
 
   prix(montant: number): string {
     return montant > 0 ? `${formatFcfa(montant)}/mois` : 'Gratuit';
@@ -103,18 +119,20 @@ export class DemandesBoutiques {
 
   async passerALOffre(d: DemandeBoutique): Promise<void> {
     if (!d.boutique || !d.offre) return;
+    // La demande n'est close que si le changement d'offre a réussi
     await this.agir(async () => {
-      await this.admin.setPlan(d.boutique!.id, String(d.offre!.id));
-      return this.admin.cloturerDemande(d.id, 'traiter', `Passée à l’offre ${d.offre!.nom}`);
+      const erreur = await this.admin.setPlan(d.boutique!.id, String(d.offre!.id));
+      return erreur ?? this.admin.cloturerDemande(d.id, 'traiter', `Passée à l’offre ${d.offre!.nom}`);
     });
   }
 
   /** Le nouveau code s'affiche en haut de l'écran pour être transmis au gérant, puis la demande est close. */
   async nouveauCode(d: DemandeBoutique): Promise<void> {
     if (!d.boutique) return;
+    this.confirmation.set(null);
     await this.agir(async () => {
-      await this.admin.nouveauCode(d.boutique!.id);
-      return this.admin.cloturerDemande(d.id, 'traiter', 'Nouveau code créé');
+      const erreur = await this.admin.nouveauCode(d.boutique!.id);
+      return erreur ?? this.admin.cloturerDemande(d.id, 'traiter', 'Nouveau code créé après message WhatsApp du numéro');
     });
   }
 

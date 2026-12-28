@@ -164,6 +164,9 @@ export const STATUS_LABELS: Record<ShopStatus, string> = {
   suspendu: 'Suspendu',
 };
 
+/** L'action a été faite mais le Super Admin s'est déconnecté ou a changé de compte entre-temps. */
+const SESSION_CHANGEE = 'La session a changé pendant l’opération : rechargez la page.';
+
 export const TAB_TITLES: Record<AdminTab, string> = {
   overview: 'Vue d’ensemble de la plateforme',
   boutiques: 'Gestion des boutiques',
@@ -518,19 +521,23 @@ export class AdminStore {
   }
 
   /** Code oublié : un nouveau code provisoire est créé pour le gérant, à lui transmettre. */
-  async nouveauCode(id: number): Promise<void> {
+  /** Renvoie null si le nouveau code est créé, sinon le message d'erreur. */
+  async nouveauCode(id: number): Promise<string | null> {
     const valide = this.garde();
     try {
       const reponse = await this.api.post<{ data: { nom: string; telephone: string | null }; code_provisoire: string }>(
         `admin/boutiques/${id}/nouveau-code`,
         {},
       );
-      if (!valide()) return;
+      if (!valide()) return SESSION_CHANGEE;
       const boutique = this.shops().find((s) => s.id === id)?.name ?? reponse.data.nom;
       this.codeAAnnoncer.set({ boutique, telephone: reponse.data.telephone ?? '', code: reponse.code_provisoire });
       if (this.detailShopId() === id) void this.chargerFiche(id);
+      return null;
     } catch (erreur) {
-      if (valide()) this.notify(messageErreur(erreur));
+      const message = messageErreur(erreur);
+      if (valide()) this.notify(message);
+      return message;
     }
   }
 
@@ -610,8 +617,9 @@ export class AdminStore {
     this.ficheErreur.set(null);
   }
 
-  async setPlan(id: number, plan: PlanId): Promise<void> {
-    await this.modifierBoutique(id, { offre_id: Number(plan) }, (nom) => `Offre mise à jour pour ${nom}`);
+  /** Renvoie null si l'offre est changée, sinon le message d'erreur. */
+  setPlan(id: number, plan: PlanId): Promise<string | null> {
+    return this.modifierBoutique(id, { offre_id: Number(plan) }, (nom) => `Offre mise à jour pour ${nom}`);
   }
 
   async toggleSuspended(id: number): Promise<void> {
@@ -623,19 +631,24 @@ export class AdminStore {
     );
   }
 
-  private async modifierBoutique(id: number, corps: object, message: (nom: string) => string): Promise<void> {
+  private async modifierBoutique(id: number, corps: object, message: (nom: string) => string): Promise<string | null> {
     const valide = this.garde();
+    let reponse: { data: ApiAdminBoutique };
     try {
-      const reponse = await this.api.patch<{ data: ApiAdminBoutique }>(`admin/boutiques/${id}`, corps);
-      if (!valide()) return;
-      const boutique = versBoutique(reponse.data);
-      this.shops.update((liste) => liste.map((s) => (s.id === id ? { ...boutique, cashToday: s.cashToday } : s)));
-      if (this.detailShopId() === id) void this.chargerFiche(id);
-      this.notify(message(boutique.name));
-      await this.chargerChiffres();
+      reponse = await this.api.patch<{ data: ApiAdminBoutique }>(`admin/boutiques/${id}`, corps);
     } catch (erreur) {
-      if (valide()) this.notify(messageErreur(erreur));
+      const texte = messageErreur(erreur);
+      if (valide()) this.notify(texte);
+      return texte;
     }
+    if (!valide()) return SESSION_CHANGEE;
+    const boutique = versBoutique(reponse.data);
+    this.shops.update((liste) => liste.map((s) => (s.id === id ? { ...boutique, cashToday: s.cashToday } : s)));
+    if (this.detailShopId() === id) void this.chargerFiche(id);
+    this.notify(message(boutique.name));
+    // Le changement est fait : un échec du recalcul des chiffres ne doit pas le faire passer pour raté
+    void this.chargerChiffres().catch(() => undefined);
+    return null;
   }
 
   async addShop(input: { name: string; city: string; manager: string; phone: string; plan: PlanId }): Promise<void> {
