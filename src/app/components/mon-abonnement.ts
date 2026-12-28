@@ -13,12 +13,14 @@ const SOURCES: Record<ApiDroits['source'], { badge: string; classes: string }> =
   manuel: { badge: 'Actif', classes: 'bg-[var(--green-bg)] text-[var(--green-ink)]' },
 };
 
-/** « alerte » : approcher de la limite gêne le travail de tous les jours (produits, crédits), on le signale. */
+/**
+ * « alerte » : approcher de la limite gêne le travail de tous les jours (produits, crédits), on le signale.
+ * Pas de compteur de caissiers pour le moment : le gérant gère seul sa boutique.
+ */
 const COMPTEURS: readonly { cle: string; libelle: string; alerte: boolean }[] = [
   { cle: 'produits', libelle: 'Produits', alerte: true },
   { cle: 'clients_avec_dette', libelle: 'Clients avec une dette', alerte: true },
   { cle: 'appareils', libelle: 'Appareils connectés', alerte: false },
-  { cle: 'caissiers', libelle: 'Caissiers', alerte: false },
   { cle: 'boutiques', libelle: 'Boutiques', alerte: false },
 ];
 
