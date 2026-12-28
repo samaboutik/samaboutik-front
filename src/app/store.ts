@@ -829,6 +829,27 @@ export class BoutikStore {
         void this.charger();
       }
     }, 30_000);
+    // L'offre peut changer pendant que l'app est ouverte (Super Admin, fin d'essai) : on relit les droits
+    // au retour sur l'onglet et chaque minute, pour que la vente sans réseau suive toujours l'offre du moment.
+    this.document.addEventListener('visibilitychange', () => {
+      if (this.document.visibilityState === 'visible') void this.rafraichirDroits();
+    });
+    setInterval(() => void this.rafraichirDroits(), 60_000);
+  }
+
+  /** Relit la boutique et ses droits auprès du serveur, sans gêner l'écran si le réseau manque. */
+  private async rafraichirDroits(): Promise<void> {
+    if (!navigator.onLine || this.etat() !== 'pret' || this.auth.boutiqueId() === null) return;
+    const valide = this.garde();
+    try {
+      const reponse = await this.api.get<Donnees<ApiBoutique> & { droits?: ApiDroits }>(this.chemin());
+      if (!valide()) return;
+      this.appliquerBoutique(reponse.data);
+      this.droits.set(reponse.droits ?? null);
+      this.sauvegarderCopieLocale();
+    } catch (erreur) {
+      if (valide() && this.estHorsLigne(erreur)) this.enLigne.set(false);
+    }
   }
 
   private triggerToast(message: string): void {
