@@ -228,4 +228,24 @@ describe('BoutikStore', () => {
     expect(store.lienRelance({ id: 'c2', name: 'Sans numéro', phone: '', note: '', debt: 5000, avoir: 0 })).toBeNull();
     expect(store.lienRelance({ id: 'c3', name: 'Rien à payer', phone: '77 000 11 22', note: '', debt: 0, avoir: 0 })).toBeNull();
   });
+
+  it('télécharge le fichier Excel, ou lit le message du serveur quand l’offre ne l’inclut pas', async () => {
+    const store = TestBed.inject(BoutikStore);
+    const clic = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => undefined);
+
+    const export1 = store.exporterExcel('2026-12-01', '2026-12-28');
+    const requete = serveur.expectOne(`${API}/boutiques/7/export?du=2026-12-01&au=2026-12-28`);
+    expect(requete.request.responseType).toBe('blob');
+    requete.flush(new Blob(['xlsx']));
+    expect(await export1).toBeNull();
+    expect(clic).toHaveBeenCalled();
+
+    const export2 = store.exporterExcel('2026-12-01', '2026-12-28');
+    serveur.expectOne(`${API}/boutiques/7/export?du=2026-12-01&au=2026-12-28`).flush(
+      new Blob([JSON.stringify({ message: 'L’export Excel : non inclus dans l’offre Découverte.' })]),
+      { status: 422, statusText: 'Unprocessable Content' },
+    );
+    expect(await export2).toBe('L’export Excel : non inclus dans l’offre Découverte.');
+    clic.mockRestore();
+  });
 });

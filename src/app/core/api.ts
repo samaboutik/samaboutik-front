@@ -52,4 +52,9 @@ export class ApiService {
   delete<T>(chemin: string): Promise<T> {
     return firstValueFrom(this.http.delete<T>(this.url(chemin)));
   }
+
+  /** Fichier à télécharger (export Excel…), reçu tel quel. */
+  fichier(chemin: string): Promise<Blob> {
+    return firstValueFrom(this.http.get(this.url(chemin), { responseType: 'blob' }));
+  }
 }

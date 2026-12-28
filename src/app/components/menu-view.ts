@@ -7,6 +7,7 @@ import { AssistantService } from '../assistant';
 import { AuthService } from '../auth';
 import { THEME_OPTIONS } from '../models';
 import { BoutikStore } from '../store';
+import { ExportExcel } from './export-excel';
 import { MonAbonnement } from './mon-abonnement';
 import { ShopAvatar } from './shop-avatar';
 
@@ -53,7 +54,7 @@ function resizeLogo(file: File): Promise<string> {
 
 @Component({
   selector: 'app-menu-view',
-  imports: [MatIconModule, ReactiveFormsModule, ShopAvatar, MonAbonnement],
+  imports: [MatIconModule, ReactiveFormsModule, ShopAvatar, MonAbonnement, ExportExcel],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="sb-enter">
@@ -157,6 +158,7 @@ function resizeLogo(file: File): Promise<string> {
 
         @if (estGerant()) {
           <app-mon-abonnement />
+          <app-export-excel />
         }
 
         <div class="lg:hidden text-xs font-extrabold uppercase tracking-[0.05em] text-[var(--ink-muted)] mt-1">

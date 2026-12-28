@@ -98,6 +98,7 @@ export class BoutikStore {
   readonly relanceIncluse = computed(() => this.droits()?.fonctions['relance_dettes'] !== false);
   readonly horsLigneInclus = computed(() => this.droits()?.fonctions['hors_ligne'] !== false);
   readonly assistantCompletInclus = computed(() => this.droits()?.fonctions['assistant_complet'] !== false);
+  readonly exportInclus = computed(() => this.droits()?.fonctions['export_excel'] !== false);
 
   /**
    * Vente refusée faute de réseau (offre sans vente hors ligne) : on garde son identifiant pour la renvoyer telle quelle.
@@ -134,6 +135,39 @@ export class BoutikStore {
     if (fenetre) fenetre.location.href = lien;
     else window.open(lien, '_blank', 'noopener');
     return erreur;
+  }
+
+  /**
+   * Télécharge le fichier Excel de la boutique (résumé, ventes de la période, clients, stock).
+   * Renvoie null si le téléchargement a commencé, sinon le message à montrer.
+   */
+  async exporterExcel(du: string, au: string): Promise<string | null> {
+    try {
+      const fichier = await this.api.fichier(this.chemin(`export?du=${du}&au=${au}`));
+      const lien = this.document.createElement('a');
+      lien.href = URL.createObjectURL(fichier);
+      lien.download = `samaboutik-${du}-au-${au}.xlsx`;
+      lien.click();
+      setTimeout(() => URL.revokeObjectURL(lien.href), 10_000);
+      return null;
+    } catch (erreur) {
+      // Le refus du serveur arrive lui aussi comme un fichier : on y lit le message
+      if (erreur instanceof HttpErrorResponse && erreur.error instanceof Blob) {
+        try {
+          const texte = await new Promise<string>((fin, echec) => {
+            const lecteur = new FileReader();
+            lecteur.onload = () => fin(String(lecteur.result));
+            lecteur.onerror = () => echec(lecteur.error);
+            lecteur.readAsText(erreur.error as Blob);
+          });
+          const corps = JSON.parse(texte) as { message?: string; errors?: Record<string, string[]> };
+          return Object.values(corps.errors ?? {})[0]?.[0] ?? corps.message ?? messageErreur(erreur);
+        } catch {
+          return messageErreur(erreur);
+        }
+      }
+      return messageErreur(erreur);
+    }
   }
 
   /** Lien WhatsApp vers le client avec un rappel poli de ce qu'il doit, ou null s'il n'a pas de numéro valable. */
