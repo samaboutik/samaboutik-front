@@ -102,8 +102,9 @@ export interface ApiDroits {
   /** null = illimité */
   limites: Record<string, number | null>;
   consommation: Record<string, number>;
-  abonnement: { offre: string; prix: number; debut_le: string | null; fin_le: string | null } | null;
-  dernier_paiement: { montant: number; canal: 'wave' | 'orange_money' | 'especes'; paye_le: string | null } | null;
+  /** Absents pour le caissier : le prix et les paiements ne regardent que le gérant. */
+  abonnement?: { offre: string; prix: number; debut_le: string | null; fin_le: string | null } | null;
+  dernier_paiement?: { montant: number; canal: 'wave' | 'orange_money' | 'especes'; paye_le: string | null } | null;
 }
 
 /** Réponse standard d'une ressource Laravel. */
