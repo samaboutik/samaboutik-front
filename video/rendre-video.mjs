@@ -2,7 +2,7 @@
 //   node video/rendre-video.mjs                 → video/presentation-gerants.mp4 (30 images/s, toute la durée de la page)
 //   node video/rendre-video.mjs 3 28 40 57      → captures PNG à ces secondes (pour vérifier une scène)
 import { spawn } from 'node:child_process';
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -48,7 +48,9 @@ if (instants.length) {
   console.log(`${instants.length} aperçu(s) dans ${dossier}`);
 } else {
   const sortie = join(dossier, 'presentation-gerants.mp4');
-  const ffmpeg = spawn('ffmpeg', ['-y', '-loglevel', 'error', '-f', 'image2pipe', '-framerate', String(IPS), '-c:v', 'mjpeg', '-i', '-', '-c:v', 'libx264', '-pix_fmt', 'yuv420p', '-crf', '20', '-movflags', '+faststart', sortie], { stdio: ['pipe', 'inherit', 'inherit'] });
+  // On écrit d'abord dans un fichier à part : l'ancienne vidéo reste lisible pendant le rendu
+  const enCours = join(dossier, 'presentation-gerants.en-cours.mp4');
+  const ffmpeg = spawn('ffmpeg', ['-y', '-loglevel', 'error', '-f', 'image2pipe', '-framerate', String(IPS), '-c:v', 'mjpeg', '-i', '-', '-c:v', 'libx264', '-pix_fmt', 'yuv420p', '-crf', '20', '-movflags', '+faststart', enCours], { stdio: ['pipe', 'inherit', 'inherit'] });
   const total = DUREE * IPS;
   for (let i = 0; i < total; i++) {
     const image = await capture(i / IPS);
@@ -57,6 +59,7 @@ if (instants.length) {
   }
   ffmpeg.stdin.end();
   await new Promise((f) => ffmpeg.on('close', f));
+  renameSync(enCours, sortie);
   console.log(`Vidéo prête : ${sortie}`);
 }
 

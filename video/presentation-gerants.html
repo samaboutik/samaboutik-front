@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Présentation aux gérants</title>
 <!--
-  Vidéo de présentation pour les gérants : le problème, l'accueil, la caisse, « Qui me doit ? », le stock, puis l'assistant.
+  Vidéo de présentation pour les gérants : le problème, l'accueil, la caisse, « Qui me doit ? », le stock, l'assistant, puis Menu & Réglages.
   Ouvrir ce fichier dans Chrome pour la voir. Le fichier MP4 est fabriqué par rendre-video.mjs.
   Toutes les animations sont en CSS, avec des délais en secondes depuis le début de la vidéo :
   --a / --b = apparition / disparition d'une scène ou d'un sous-titre, --d = apparition d'un élément.
@@ -141,6 +141,21 @@
   .cache { position: absolute; background: #FAF7F2; animation: sort .35s ease var(--d) forwards; }
   .champ-saisie { position: absolute; left: 3.6%; top: 93.3%; width: 81%; height: 4.4%; background: #FAF7F2; display: flex; align-items: center; padding-left: 3%; font: 500 15px 'DM Sans', sans-serif; color: var(--encre); opacity: 0; animation: entre .1s linear var(--d) both, sort .2s linear var(--f) forwards; }
   .champ-saisie span::after { content: '|'; margin-left: 1px; color: var(--turquoise); }
+  .ecran-suite { position: absolute; left: 0; top: 0; width: 100%; }
+  .classeur { position: absolute; right: 110px; top: 150px; width: 900px; border-radius: 20px; overflow: hidden; background: #fff; box-shadow: 0 50px 100px rgba(69,33,13,.3), 0 0 0 2px #E6DCCF; }
+  .classeur-barre { display: flex; align-items: center; gap: 12px; height: 64px; padding: 0 24px; background: #1D6F42; color: #fff; font: 700 19px 'DM Sans', sans-serif; }
+  .classeur-barre .mi { font-size: 28px; }
+  .feuille { position: relative; height: 620px; background: #fff; opacity: 0; animation: entre .3s ease var(--d) both, sort .2s ease var(--f, 999s) forwards; }
+  .feuille + .feuille { position: absolute; left: 0; right: 0; top: 64px; }
+  .feuille table { width: 100%; border-collapse: collapse; font: 400 19px 'DM Sans', sans-serif; color: var(--encre); }
+  .feuille th { background: #F2F2F2; font-weight: 700; text-align: left; }
+  .feuille th, .feuille td { height: 54px; padding: 0 14px; border: 1px solid #E2E2E2; white-space: nowrap; }
+  .feuille td:last-child { text-align: right; font-weight: 700; }
+  .classeur-onglets { position: absolute; left: 0; right: 0; bottom: 0; display: flex; gap: 4px; padding: 0 16px; height: 52px; background: #F2F2F2; border-top: 1px solid #DADADA; }
+  .classeur-onglets span { padding: 12px 22px; font: 500 18px 'DM Sans', sans-serif; color: var(--encre-douce); }
+  .classeur-onglets .actif { background: #fff; color: #1D6F42; font-weight: 700; border-bottom: 4px solid #1D6F42; }
+  .contact { display: inline-flex; align-items: center; gap: 14px; padding: 18px 34px; border-radius: 999px; background: var(--or); color: var(--kola-fonce); font: 800 38px 'Plus Jakarta Sans', sans-serif; }
+  .contact .mi { font-size: 40px; }
   .toast { position: absolute; left: 8%; right: 8%; top: 38%; padding: 30px 26px; border-radius: 26px; background: #fff; text-align: center; box-shadow: 0 30px 60px rgba(0,0,0,.35); z-index: 6; }
   .toast .mi { font-size: 60px; color: var(--vert); }
   .toast b { display: block; font-family: 'Plus Jakarta Sans'; font-weight: 800; font-size: 28px; margin-top: 8px; }
@@ -531,11 +546,137 @@
     </div>
   </section>
 
-  <!-- Fin (159 → 165 s) -->
-  <section class="sc" style="--a:158.9s; background: var(--kola); color: var(--creme)">
-    <div style="position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:44px; padding-bottom:120px; text-align:center">
-      <h2 class="titre up" style="--d:159.2s; font-size:104px; color:#fff">Plus de cahier.<br><span style="color:var(--or)">Plus d’oubli.</span></h2>
-      <p class="up" style="--d:160.4s; font-size:40px; opacity:.85">À suivre : Menu &amp; Réglages</p>
+  <!-- ===== MENU & RÉGLAGES ===== -->
+
+  <!-- M1 : ma boutique, le logo et les informations (159 → 169 s) -->
+  <section class="sc clair" style="--a:158.9s; --b:168.8s">
+    <div class="gauche">
+      <p class="etiquette up" style="--d:159.2s"><span class="mi">menu</span> Menu &amp; Réglages</p>
+      <h2 class="titre up" style="--d:159.6s">Votre boutique, à votre image</h2>
+      <div class="points">
+        <div class="point" style="--d:160.2s; --f:163.8s"><span class="rond"><span class="mi">add_photo_alternate</span></span><div><h3>Votre logo</h3><p>Sur vos reçus et dans le menu.</p></div></div>
+        <div class="point" style="--d:164.0s"><span class="rond"><span class="mi">storefront</span></span><div><h3>Vos informations</h3><p>Le nom, le gérant, le quartier, le téléphone.</p></div></div>
+      </div>
+    </div>
+    <div class="telephone up" style="--d:159.2s">
+      <div class="ecran">
+        <img src="images/menu-boutique.png" alt="Menu de SamaBoutik : le logo et les informations de la boutique">
+        <div class="anneau" style="--d:160.2s; --f:163.8s; left:5.5%; top:16.2%; width:69%; height:14.6%"></div>
+        <div class="anneau" style="--d:164.0s; --f:168.8s; left:5.5%; top:33%; width:89%; height:47%"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- M2 : mon abonnement (169 → 181 s) -->
+  <section class="sc clair" style="--a:168.9s; --b:180.8s">
+    <div class="gauche">
+      <p class="etiquette up" style="--d:169.2s"><span class="mi">workspace_premium</span> Mon abonnement</p>
+      <h2 class="titre up" style="--d:169.6s">Votre offre, en clair</h2>
+      <div class="points">
+        <div class="point" style="--d:170.2s; --f:173.4s"><span class="rond"><span class="mi">event_available</span></span><div><h3>Payé jusqu’au…</h3><p>Le prix de votre offre et la date de fin.</p></div></div>
+        <div class="point" style="--d:173.6s; --f:177.0s"><span class="rond"><span class="mi">swap_horiz</span></span><div><h3>Changer d’offre</h3><p>Quand vous voulez. Vos données restent gardées.</p></div></div>
+        <div class="point" style="--d:177.2s"><span class="rond"><span class="mi">data_usage</span></span><div><h3>Ce que vous utilisez</h3><p>Produits, appareils connectés, boutiques.</p></div></div>
+      </div>
+    </div>
+    <div class="telephone up" style="--d:169.2s">
+      <div class="ecran">
+        <img src="images/abonnement.png" alt="Mon abonnement : offre Boutique, payée jusqu’au 31 décembre">
+        <div class="anneau" style="--d:170.2s; --f:173.4s; left:5.5%; top:7.5%; width:89%; height:21.5%"></div>
+        <div class="anneau" style="--d:173.6s; --f:177.0s; left:5.5%; top:29.8%; width:89%; height:16.8%"></div>
+        <div class="anneau" style="--d:177.2s; --f:180.8s; left:5.5%; top:47.2%; width:89%; height:27.6%"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- M3 : exporter mes données (181 → 191 s) -->
+  <section class="sc clair" style="--a:180.9s; --b:190.8s">
+    <div class="gauche">
+      <p class="etiquette up" style="--d:181.2s"><span class="mi">table_view</span> Export Excel</p>
+      <h2 class="titre up" style="--d:181.6s">Tous vos chiffres dans un fichier</h2>
+      <div class="points">
+        <div class="point" style="--d:182.2s; --f:185.6s"><span class="rond"><span class="mi">date_range</span></span><div><h3>Choisissez la période</h3><p>Ce mois-ci, le mois dernier, ou vos dates.</p></div></div>
+        <div class="point" style="--d:185.8s"><span class="rond"><span class="mi">download</span></span><div><h3>Un fichier Excel</h3><p>Il s’ouvre sur le téléphone ou l’ordinateur.</p></div></div>
+      </div>
+    </div>
+    <div class="telephone up" style="--d:181.2s">
+      <div class="ecran">
+        <img src="images/export.png" alt="Exporter mes données : la période et le bouton Télécharger le fichier Excel">
+        <div class="anneau" style="--d:182.2s; --f:190.8s; left:3%; top:10.2%; width:94%; height:31.4%"></div>
+        <div class="doigt" style="--d:186.4s; left:30.1%; top:35.8%"></div>
+        <div class="toast pop" style="--d:187.0s"><span class="mi">download_done</span><b>Fichier Excel prêt</b><span>Awa Beauté, du 1er au 28 décembre</span></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- M4 : ce qu'il y a dans le fichier (191 → 201 s) -->
+  <section class="sc clair" style="--a:190.9s; --b:200.8s">
+    <div class="gauche" style="width:700px">
+      <p class="etiquette up" style="--d:191.2s"><span class="mi">table_view</span> Le fichier</p>
+      <h2 class="titre up" style="--d:191.6s">Prêt pour votre comptable</h2>
+      <div class="points">
+        <div class="point" style="--d:192.2s; --f:195.4s"><span class="rond"><span class="mi">summarize</span></span><div><h3>Le résumé</h3><p>Encaissé, crédits, dettes, avoirs.</p></div></div>
+        <div class="point" style="--d:195.6s"><span class="rond"><span class="mi">receipt_long</span></span><div><h3>Le détail</h3><p>Chaque vente, vos clients et votre stock.</p></div></div>
+      </div>
+    </div>
+    <div class="classeur up" style="--d:191.4s">
+      <div class="classeur-barre"><span class="mi">grid_on</span> samaboutik-awa-beaute-2026-12-01-au-2026-12-28.xlsx</div>
+      <div class="feuille" style="--d:191.4s; --f:195.6s">
+        <table><thead><tr><th>Indicateur</th><th>Valeur</th></tr></thead><tbody><tr><td>Boutique</td><td>Awa Beauté</td></tr><tr><td>Période</td><td>01/12/2026 au 28/12/2026</td></tr><tr><td>Argent encaissé</td><td>119&nbsp;750 F</td></tr><tr><td>Nombre de ventes</td><td>10</td></tr><tr><td>Ventes à crédit (montant)</td><td>90&nbsp;000 F</td></tr><tr><td>Dettes remboursées</td><td>20&nbsp;000 F</td></tr><tr><td>Dettes en cours (aujourd’hui)</td><td>80&nbsp;000 F</td></tr><tr><td>Avoirs des clients (aujourd’hui)</td><td>5&nbsp;000 F</td></tr></tbody></table>
+        <div class="classeur-onglets"><span class="actif">Résumé</span><span>Ventes</span><span>Clients</span><span>Stock</span></div>
+      </div>
+      <div class="feuille" style="--d:195.6s">
+        <table><thead><tr><th>Date</th><th>Reçu</th><th>Type</th><th>Client / articles</th><th>Paiement</th><th>Montant</th></tr></thead><tbody><tr><td>21/12</td><td>SB-2</td><td>Vente à crédit</td><td>Moussa Ndiaye</td><td></td><td>40&nbsp;000 F</td></tr><tr><td>23/12</td><td>SB-3</td><td>Vente à crédit</td><td>Fatou Sarr</td><td></td><td>14&nbsp;000 F</td></tr><tr><td>23/12</td><td>SB-4</td><td>Avoir</td><td>Khady Ndiaye</td><td>Espèces</td><td>5&nbsp;000 F</td></tr><tr><td>24/12</td><td>SB-5</td><td>Comptant</td><td>8× Lait Corps Doux</td><td>Orange Money</td><td>40&nbsp;000 F</td></tr><tr><td>24/12</td><td>SB-6</td><td>Comptant</td><td>1× Parfum Oud Royal</td><td>Wave</td><td>14&nbsp;000 F</td></tr><tr><td>24/12</td><td>SB-7</td><td>Vente à crédit</td><td>Aminata Diop</td><td></td><td>18&nbsp;500 F</td></tr><tr><td>24/12</td><td>SB-8</td><td>Comptant</td><td>2× Savon Noir Pur</td><td>Espèces</td><td>4&nbsp;500 F</td></tr><tr><td>24/12</td><td>SB-9</td><td>Paiement de dette</td><td>Moussa Ndiaye</td><td>Wave</td><td>10&nbsp;000 F</td></tr></tbody></table>
+        <div class="classeur-onglets"><span>Résumé</span><span class="actif">Ventes</span><span>Clients</span><span>Stock</span></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- M5 : la couleur de l'application (201 → 213 s) -->
+  <section class="sc clair" style="--a:200.9s; --b:212.8s">
+    <div class="gauche">
+      <p class="etiquette up" style="--d:201.2s"><span class="mi">palette</span> Réglages</p>
+      <h2 class="titre up" style="--d:201.6s">Choisissez votre couleur</h2>
+      <div class="points">
+        <div class="point" style="--d:202.2s; --f:205.6s"><span class="rond"><span class="mi">format_paint</span></span><div><h3>Huit couleurs</h3><p>Kola, bleu, terre cuite, turquoise…</p></div></div>
+        <div class="point" style="--d:205.8s"><span class="rond"><span class="mi">brush</span></span><div><h3>Partout dans l’app</h3><p>Toute l’application prend votre couleur.</p></div></div>
+      </div>
+    </div>
+    <div class="telephone up" style="--d:201.2s">
+      <div class="ecran">
+        <img src="images/couleurs.png" alt="Réglages : les huit couleurs de l’application">
+        <div class="anneau" style="--d:202.2s; --f:205.4s; left:3%; top:6.4%; width:94%; height:24.4%"></div>
+        <div class="doigt" style="--d:204.6s; left:83.2%; top:18.8%"></div>
+        <img class="ecran-suite fondu" style="--d:205.3s" src="images/accueil-terrecuite.png" alt="L’accueil en couleur terre cuite">
+        <img class="ecran-suite fondu" style="--d:209.0s" src="images/accueil-indigo.png" alt="L’accueil en couleur indigo">
+      </div>
+    </div>
+  </section>
+
+  <!-- M6 : sauvegarde et code secret (213 → 223 s) -->
+  <section class="sc clair" style="--a:212.9s; --b:222.8s">
+    <div class="gauche">
+      <p class="etiquette up" style="--d:213.2s"><span class="mi">verified_user</span> Sécurité</p>
+      <h2 class="titre up" style="--d:213.6s">Rien ne se perd</h2>
+      <div class="points">
+        <div class="point" style="--d:214.2s; --f:217.8s"><span class="rond"><span class="mi">cloud_done</span></span><div><h3>Toujours sauvegardé</h3><p>Même si vous changez de téléphone.</p></div></div>
+        <div class="point" style="--d:218.0s"><span class="rond"><span class="mi">lock</span></span><div><h3>Votre code secret</h3><p>Demandé à chaque connexion.</p></div></div>
+      </div>
+    </div>
+    <div class="telephone up" style="--d:213.2s">
+      <div class="ecran">
+        <img src="images/couleurs.png" alt="Réglages : la sauvegarde et le code secret">
+        <div class="anneau" style="--d:214.2s; --f:217.8s; left:3%; top:41.9%; width:94%; height:11.7%"></div>
+        <div class="anneau" style="--d:218.0s; --f:222.8s; left:3%; top:59%; width:94%; height:31.5%"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Fin (223 → 232 s) -->
+  <section class="sc" style="--a:222.9s; background: var(--kola); color: var(--creme)">
+    <div style="position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:40px; padding-bottom:130px; text-align:center">
+      <h2 class="titre up" style="--d:223.2s; font-size:104px; color:#fff">Plus de cahier.<br><span style="color:var(--or)">Plus d’oubli.</span></h2>
+      <p class="up" style="--d:224.6s; font-size:44px; font-weight:700">SamaBoutik : commencez gratuitement avec l’offre Découverte.</p>
+      <p class="up contact" style="--d:225.8s"><span class="mi">chat</span> Une question&nbsp;? WhatsApp 78 583 04 19</p>
     </div>
   </section>
 
@@ -574,13 +715,26 @@
   <p class="st" style="--a:140.2s; --b:147.6s">Il répond avec les vrais chiffres de votre boutique : ce que vous avez encaissé, et le détail.</p>
   <p class="st" style="--a:148.2s; --b:152.0s">Vous pouvez aussi écrire, comme vous parlez : «&nbsp;J’ai reçu 20 Crème Karité&nbsp;».</p>
   <p class="st" style="--a:152.2s; --b:158.6s">Il prépare le changement et attend votre accord. Un geste, et le stock est à jour.</p>
-  <p class="st" style="--a:159.3s; --b:164.6s">Plus de cahier, plus d’oubli. À suivre&nbsp;: Menu et Réglages.</p>
+  <p class="st" style="--a:159.4s; --b:163.8s">Dans le Menu, votre boutique : touchez «&nbsp;Changer le logo&nbsp;» pour mettre le vôtre.</p>
+  <p class="st" style="--a:164.0s; --b:168.6s">Il apparaît sur vos reçus. Juste en dessous, le nom, le quartier et le téléphone.</p>
+  <p class="st" style="--a:169.4s; --b:173.4s">«&nbsp;Mon abonnement&nbsp;» : votre offre, et jusqu’à quand elle est payée.</p>
+  <p class="st" style="--a:173.6s; --b:177.0s">Vous pouvez changer d’offre quand vous voulez. Vos données restent gardées.</p>
+  <p class="st" style="--a:177.2s; --b:180.6s">Et vous voyez ce que vous utilisez : produits, appareils, boutiques.</p>
+  <p class="st" style="--a:181.4s; --b:185.6s">Besoin de vos chiffres&nbsp;? Choisissez une période…</p>
+  <p class="st" style="--a:185.8s; --b:190.6s">… et téléchargez un fichier Excel.</p>
+  <p class="st" style="--a:191.4s; --b:195.4s">Dedans : le résumé de la période, avec l’argent encaissé et les dettes…</p>
+  <p class="st" style="--a:195.6s; --b:200.6s">… puis chaque vente, vos clients et votre stock. Pratique pour votre comptable.</p>
+  <p class="st" style="--a:201.4s; --b:205.6s">Dans les réglages, choisissez la couleur de votre boutique, parmi huit.</p>
+  <p class="st" style="--a:205.8s; --b:212.6s">Toute l’application prend votre couleur.</p>
+  <p class="st" style="--a:213.4s; --b:217.8s">Vos données sont sauvegardées sur le serveur SamaBoutik, même si vous changez de téléphone.</p>
+  <p class="st" style="--a:218.0s; --b:222.6s">Et votre code secret protège votre boutique à chaque connexion.</p>
+  <p class="st" style="--a:223.4s; --b:231.6s">SamaBoutik : plus de cahier, plus d’oubli. Commencez gratuitement dès aujourd’hui.</p>
 </div>
 
 <div id="commandes"><button type="button" id="rejouer">Rejouer</button><div id="progression"><div></div></div><span id="temps">0 s</span></div>
 
 <script>
-  const DUREE = 165;
+  const DUREE = 232;
   const scene = document.getElementById('scene');
   const ajuster = () => scene.style.transform = `scale(${Math.min(innerWidth / 1920, innerHeight / 1080)})`;
   addEventListener('resize', ajuster);
