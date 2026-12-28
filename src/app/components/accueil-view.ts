@@ -104,7 +104,7 @@ import { OpRow } from './op-row';
           >
             <span class="inline-flex items-center gap-1.5 tabular">
               <mat-icon class="mat-icon-sm" aria-hidden="true">warning_amber</mat-icon>
-              <span>{{ store.lowStockCount() }} produits presque finis</span>
+              <span>{{ store.lowStockCount() }} {{ store.lowStockCount() > 1 ? 'produits presque finis' : 'produit presque fini' }}</span>
             </span>
             <span class="whitespace-nowrap">Voir stock →</span>
           </button>
