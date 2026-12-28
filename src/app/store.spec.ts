@@ -33,7 +33,14 @@ describe('BoutikStore', () => {
   afterEach(() => serveur.verify());
 
   function repondreAuChargement(): void {
-    serveur.expectOne(`${API}/boutiques/7`).flush({ data: auth.boutique() });
+    serveur.expectOne(`${API}/boutiques/7`).flush({
+      data: auth.boutique(),
+      droits: {
+        offre: { slug: 'boutique', nom: 'Boutique', prix_mensuel: 5000 }, source: 'abonnement', fin_le: '2026-12-31',
+        fonctions: { export_excel: true }, limites: { produits: null }, consommation: { produits: 1 },
+        abonnement: null, dernier_paiement: null,
+      },
+    });
     serveur.expectOne(`${API}/boutiques/7/produits`).flush({
       data: [{ id: 'p1', nom: 'Savon Noir Pur', prix: 2250, photo_url: null, quantite_stock: 18, nombre_vendus: 34, seuil_alerte: 3, presque_fini: false, actif: true }],
     });
@@ -53,6 +60,8 @@ describe('BoutikStore', () => {
     expect(store.products()[0].name).toBe('Savon Noir Pur');
     expect(store.cashTotal()).toBe(68500);
     expect(store.shop().name).toBe('Awa Beauté');
+    expect(store.droits()?.offre.nom).toBe('Boutique');
+    expect(store.droits()?.source).toBe('abonnement');
   });
 
   it('ignore les réponses arrivées après une déconnexion et vide les données', async () => {

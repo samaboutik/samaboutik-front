@@ -5,6 +5,7 @@ import { AuthService } from './auth';
 import { ApiService } from './core/api';
 import {
   ApiBoutique,
+  ApiDroits,
   ApiClient,
   ApiOperation,
   ApiProduit,
@@ -86,6 +87,8 @@ export class BoutikStore {
   readonly theme = signal<ThemeId>(this.lireTheme());
   readonly shop = signal<ShopProfile>({ ...BOUTIQUE_VIDE });
   readonly caisseDuJour = signal(0);
+  /** Droits de l'offre du moment (null tant qu'ils n'ont pas été reçus du serveur). */
+  readonly droits = signal<ApiDroits | null>(null);
 
   // Échanges avec l'API
   readonly etat = signal<EtatChargement>('vide');
@@ -407,6 +410,7 @@ export class BoutikStore {
     this.products.set([]);
     this.shop.set({ ...BOUTIQUE_VIDE });
     this.caisseDuJour.set(0);
+    this.droits.set(null);
     this.clearCart();
     this.prodSearchQuery.set('');
     this.caisseMode.set('sale');
@@ -436,7 +440,7 @@ export class BoutikStore {
   private async rafraichir(): Promise<void> {
     const valide = this.garde();
     const [boutique, produits, clients, operations, tableau] = await Promise.all([
-      this.api.get<Donnees<ApiBoutique>>(this.chemin()),
+      this.api.get<Donnees<ApiBoutique> & { droits?: ApiDroits }>(this.chemin()),
       this.api.get<Donnees<ApiProduit[]>>(this.chemin('produits')),
       this.api.get<Donnees<ApiClient[]>>(this.chemin('clients')),
       this.api.get<Donnees<ApiOperation[]>>(this.chemin('operations')),
@@ -446,6 +450,7 @@ export class BoutikStore {
     if (!valide()) return;
     this.enLigne.set(true);
     this.appliquerBoutique(boutique.data);
+    this.droits.set(boutique.droits ?? null);
     this.products.set(produits.data.map(versProduit));
     this.clients.set(clients.data.map(versClient));
     this.operations.set(operations.data.map(versOperation));

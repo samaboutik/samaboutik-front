@@ -92,6 +92,20 @@ export interface ApiTableauDeBord {
   produits_presque_finis: number;
 }
 
+/** Droits de la boutique selon son offre du moment, renvoyés avec la boutique. */
+export interface ApiDroits {
+  offre: { slug: string; nom: string; prix_mensuel: number };
+  /** essai gratuit, abonnement payé, période de grâce, offre gratuite, ou offre attribuée à la main */
+  source: 'essai' | 'abonnement' | 'grace' | 'gratuit' | 'manuel';
+  fin_le: string | null;
+  fonctions: Record<string, boolean>;
+  /** null = illimité */
+  limites: Record<string, number | null>;
+  consommation: Record<string, number>;
+  abonnement: { offre: string; prix: number; debut_le: string | null; fin_le: string | null } | null;
+  dernier_paiement: { montant: number; canal: 'wave' | 'orange_money' | 'especes'; paye_le: string | null } | null;
+}
+
 /** Réponse standard d'une ressource Laravel. */
 export interface Donnees<T> {
   data: T;
