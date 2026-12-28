@@ -2,6 +2,7 @@ import { DOCUMENT, isPlatformBrowser } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
 import { Injectable, PLATFORM_ID, computed, effect, inject, signal, untracked } from '@angular/core';
 import { AuthService } from './auth';
+import { lienWhatsApp, numeroWhatsApp } from './contact';
 import { ApiService } from './core/api';
 import {
   ApiBoutique,
@@ -42,6 +43,7 @@ import {
   ThemeId,
   VIEW_META,
   ViewId,
+  formatFcfa,
   todayKey,
 } from './models';
 
@@ -92,6 +94,20 @@ export class BoutikStore {
   /** Sans droits reçus (hors ligne au démarrage), on n'enlève rien à l'écran : c'est le serveur qui tranche. */
   readonly photosIncluses = computed(() => this.droits()?.fonctions['photos_produits'] !== false);
   readonly logoInclus = computed(() => this.droits()?.fonctions['logo_recus'] !== false);
+  readonly recuWhatsAppInclus = computed(() => this.droits()?.fonctions['recu_whatsapp'] !== false);
+  readonly relanceIncluse = computed(() => this.droits()?.fonctions['relance_dettes'] !== false);
+
+  /** Lien WhatsApp vers le client avec un rappel poli de ce qu'il doit, ou null s'il n'a pas de numéro valable. */
+  lienRelance(client: Client): string | null {
+    const numero = numeroWhatsApp(client.phone);
+    if (!numero || client.debt <= 0) return null;
+    const shop = this.shop();
+    return lienWhatsApp(
+      numero,
+      `Bonjour ${client.name}, c’est ${shop.name}. Petit rappel : il reste ${formatFcfa(client.debt)} à régler. ` +
+        'Vous pouvez payer en espèces, par Wave ou Orange Money. Merci et à bientôt !',
+    );
+  }
 
   // Échanges avec l'API
   readonly etat = signal<EtatChargement>('vide');

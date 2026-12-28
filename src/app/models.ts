@@ -15,6 +15,8 @@ export interface Operation {
   annulee?: boolean;
   /** Vrai si l'opération a été faite sans réseau et n'est pas encore arrivée au serveur */
   enAttente?: boolean;
+  /** Client concerné (crédit, paiement, avoir, ou vente au nom d'un client) */
+  clientId?: string | null;
 }
 
 export interface Client {

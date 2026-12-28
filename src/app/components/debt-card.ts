@@ -27,6 +27,25 @@ import { Client, formatFcfa } from '../models';
         <div class="text-xs text-[var(--ink-muted)] mt-0.5 truncate">
           {{ client().note }}
         </div>
+        @if (client().debt > 0 && relance() !== null) {
+          @if (relance() === 'verrou') {
+            <span class="mt-1.5 inline-flex items-center gap-1 text-xs font-bold text-[var(--ink-muted)]" title="La relance sur WhatsApp est incluse dans l’offre Boutique">
+              <mat-icon class="mat-icon-xs" aria-hidden="true">lock</mat-icon>
+              Relancer (offre Boutique)
+            </span>
+          } @else {
+            <a
+              class="mt-1.5 inline-flex items-center gap-1 h-8 px-2.5 rounded-lg bg-[#1F7A45] text-white text-xs font-bold hover:brightness-110 transition-all"
+              [href]="relance()"
+              target="_blank"
+              rel="noopener"
+              [attr.aria-label]="'Relancer ' + client().name + ' sur WhatsApp'"
+            >
+              <mat-icon class="mat-icon-xs" aria-hidden="true">send</mat-icon>
+              Relancer sur WhatsApp
+            </a>
+          }
+        }
       </div>
 
       <div class="flex items-center gap-3 shrink-0 ml-auto">
@@ -72,6 +91,8 @@ export class DebtCard {
   readonly client = input.required<Client>();
   readonly action = output<{ clientId: string; mode: 'pay' | 'credit' | 'avoir' }>();
   readonly modifier = output<string>();
+  /** Lien de relance WhatsApp, « verrou » si l'offre ne l'inclut pas, null s'il n'y a pas de numéro. */
+  readonly relance = input<string | 'verrou' | null>(null);
 
   readonly debtText = computed(() => formatFcfa(this.client().debt));
   readonly avoirText = computed(() => formatFcfa(this.client().avoir));

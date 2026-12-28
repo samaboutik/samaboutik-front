@@ -74,6 +74,7 @@ function simplifier(texte: string): string {
               [client]="client"
               (action)="store.prepareClientAction($event.clientId, $event.mode)"
               (modifier)="store.ouvrirModifClient($event)"
+              [relance]="!store.relanceIncluse() ? 'verrou' : store.lienRelance(client)"
             />
           } @empty {
             <div class="lg:col-span-2 bg-[var(--surface)] border-2 border-[var(--border)] rounded-xl py-10 text-center text-sm text-[var(--ink-muted)]">

@@ -1,8 +1,6 @@
-import { isPlatformBrowser } from '@angular/common';
 import {
   ChangeDetectionStrategy,
   Component,
-  PLATFORM_ID,
   computed,
   effect,
   inject,
@@ -10,6 +8,7 @@ import {
 } from '@angular/core';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { MatIconModule } from '@angular/material/icon';
+import { lienWhatsApp, numeroWhatsApp } from '../contact';
 import { PRESET_PRODUCT_PHOTOS, formatFcfa } from '../models';
 import { BoutikStore } from '../store';
 import { ShopAvatar } from './shop-avatar';
@@ -580,16 +579,52 @@ export class ProductDetailModal {
             </div>
           </div>
 
-          <button
-            type="button"
-            class="h-[46px] rounded-[10px] border-0 bg-[var(--green)] text-white font-display font-extrabold text-sm inline-flex items-center justify-center gap-2 hover:brightness-95 transition-all"
-            (click)="shareWhatsApp()"
-          >
-            <mat-icon class="mat-icon-sm" aria-hidden="true">
-              {{ copied() ? 'check_circle' : 'share' }}
-            </mat-icon>
-            <span>{{ copied() ? 'Reçu prêt pour WhatsApp (copié)' : 'Partager sur WhatsApp' }}</span>
-          </button>
+          @if (!store.recuWhatsAppInclus()) {
+            <p class="m-0 flex items-center gap-2 rounded-[10px] border-2 border-[var(--border)] bg-[var(--bg)] px-3 py-2.5 text-[13px] font-semibold text-[var(--ink-muted)]">
+              <mat-icon class="mat-icon-sm shrink-0" aria-hidden="true">lock</mat-icon>
+              L’envoi du reçu sur WhatsApp est inclus dans l’offre Boutique.
+            </p>
+          } @else {
+            @if (numeroClient(); as numero) {
+              <a
+                class="h-[46px] rounded-[10px] bg-[#1F7A45] text-white font-display font-extrabold text-sm inline-flex items-center justify-center gap-2 hover:brightness-110 transition-all"
+                [href]="lien(numero)"
+                target="_blank"
+                rel="noopener"
+              >
+                <mat-icon class="mat-icon-sm" aria-hidden="true">send</mat-icon>
+                <span>Envoyer à {{ client()?.name }} sur WhatsApp</span>
+              </a>
+            } @else {
+              <form class="flex flex-col gap-2" (submit)="envoyerAuNumero($event)">
+                <label for="recuNumero" class="text-xs font-extrabold uppercase text-[var(--ink-muted)]">
+                  {{ client() ? 'Numéro de ' + client()?.name : 'Numéro du client' }}
+                </label>
+                <div class="flex gap-2">
+                  <input
+                    id="recuNumero"
+                    type="tel"
+                    inputmode="tel"
+                    autocomplete="off"
+                    placeholder="Ex. 77 412 30 10"
+                    class="flex-1 min-w-0 h-11 px-3 rounded-[9px] border-2 border-[var(--border)] bg-[var(--bg)] text-[var(--ink)] text-[15px] font-semibold tabular focus:border-[var(--secondary)] focus:outline-none"
+                    [value]="numeroSaisi()"
+                    (input)="numeroSaisi.set($any($event.target).value); erreurNumero.set(false)"
+                  />
+                  <button type="submit" class="h-11 px-4 rounded-[10px] bg-[#1F7A45] text-white font-display font-extrabold text-sm inline-flex items-center gap-1.5 hover:brightness-110">
+                    <mat-icon class="mat-icon-sm" aria-hidden="true">send</mat-icon>
+                    <span>Envoyer</span>
+                  </button>
+                </div>
+                @if (erreurNumero()) {
+                  <p class="m-0 text-xs font-semibold text-[var(--red)]" role="alert">Écrivez un numéro sénégalais à 9 chiffres, par exemple 77 412 30 10.</p>
+                }
+              </form>
+              <a class="text-center text-[13px] font-bold text-[var(--secondary)] underline" [href]="lien(null)" target="_blank" rel="noopener">
+                Ou choisir le contact dans WhatsApp
+              </a>
+            }
+          }
         </div>
       </div>
     }
@@ -597,8 +632,36 @@ export class ProductDetailModal {
 })
 export class ReceiptModal {
   readonly store = inject(BoutikStore);
-  private readonly isBrowser = isPlatformBrowser(inject(PLATFORM_ID));
-  readonly copied = signal<boolean>(false);
+  readonly numeroSaisi = signal('');
+  readonly erreurNumero = signal(false);
+
+  /** Client de l'opération (crédit, paiement, avoir…), s'il est connu. */
+  readonly client = computed(() => {
+    const id = this.store.activeReceiptOp()?.clientId;
+    return id ? (this.store.clients().find((c) => c.id === id) ?? null) : null;
+  });
+  readonly numeroClient = computed(() => numeroWhatsApp(this.client()?.phone));
+
+  /** Texte du reçu, avec ce que le client doit encore ou son avoir quand il est connu. */
+  readonly texte = computed(() => {
+    const op = this.store.activeReceiptOp();
+    if (!op) return '';
+    const shop = this.store.shop();
+    const client = this.client();
+    const lignes = [
+      `*${shop.name}* • ${shop.city}`,
+      `Reçu${op.numeroRecu && op.numeroRecu !== 'En attente' ? ' n° ' + op.numeroRecu : ''} — ${op.date ? new Date(op.date + 'T12:00:00').toLocaleDateString('fr-FR') : 'aujourd’hui'} à ${op.time}`,
+      '',
+      op.title,
+      ...(op.sub ? [op.sub] : []),
+      `Montant : *${formatFcfa(op.amount)}*`,
+    ];
+    if (client && client.debt > 0) lignes.push(`Reste à payer : ${formatFcfa(client.debt)}`);
+    else if (client && op.type !== 'sale') lignes.push('Vous ne devez plus rien. Merci !');
+    if (client && client.avoir > 0) lignes.push(`Votre avoir : ${formatFcfa(client.avoir)}`);
+    lignes.push('', 'Merci pour votre confiance !');
+    return lignes.join('\n');
+  });
 
   readonly amountFormatted = computed(() => {
     const op = this.store.activeReceiptOp();
@@ -608,8 +671,24 @@ export class ReceiptModal {
   constructor() {
     effect(() => {
       this.store.activeReceiptOp();
-      this.copied.set(false);
+      this.numeroSaisi.set('');
+      this.erreurNumero.set(false);
     });
+  }
+
+  lien(numero: string | null): string {
+    return lienWhatsApp(numero, this.texte());
+  }
+
+  /** Vente sans client (ou client sans numéro) : le numéro tapé ouvre WhatsApp vers ce client. */
+  envoyerAuNumero(evenement: Event): void {
+    evenement.preventDefault();
+    const numero = numeroWhatsApp(this.numeroSaisi());
+    if (!numero) {
+      this.erreurNumero.set(true);
+      return;
+    }
+    window.open(this.lien(numero), '_blank', 'noopener');
   }
 
   onBackdropClick(event: MouseEvent): void {
@@ -622,16 +701,4 @@ export class ReceiptModal {
     this.store.closeReceipt();
   }
 
-  shareWhatsApp(): void {
-    const op = this.store.activeReceiptOp();
-    if (!op) return;
-    const shop = this.store.shop();
-    const text = `${shop.name} • ${shop.city}\nReçu — Aujourd’hui à ${op.time}\n${op.title}\n${op.sub}\nMontant : ${formatFcfa(op.amount)}`;
-    if (this.isBrowser && navigator?.clipboard?.writeText) {
-      navigator.clipboard.writeText(text).catch(() => {
-        // Ignore clipboard permission errors inside restricted iframes
-      });
-    }
-    this.copied.set(true);
-  }
 }

@@ -192,4 +192,15 @@ describe('BoutikStore', () => {
     expect(store.clients()[0]).toMatchObject({ name: 'Moussa Ndiaye Fall', phone: '77 412 30 99', debt: 30000 });
     expect(store.clientEnModification()).toBeNull();
   });
+
+  it('prépare la relance WhatsApp d’un client qui doit, seulement s’il a un numéro', () => {
+    const store = TestBed.inject(BoutikStore);
+    store.shop.set({ ...store.shop(), name: 'Awa Beauté' });
+
+    const lien = store.lienRelance({ id: 'c1', name: 'Moussa Ndiaye', phone: '77 412 30 10', note: '', debt: 30000, avoir: 0 });
+    expect(lien).toContain('https://wa.me/221774123010?text=');
+    expect(decodeURIComponent(lien!.split('text=')[1])).toContain('il reste 30');
+    expect(store.lienRelance({ id: 'c2', name: 'Sans numéro', phone: '', note: '', debt: 5000, avoir: 0 })).toBeNull();
+    expect(store.lienRelance({ id: 'c3', name: 'Rien à payer', phone: '77 000 11 22', note: '', debt: 0, avoir: 0 })).toBeNull();
+  });
 });

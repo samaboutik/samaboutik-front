@@ -94,5 +94,6 @@ export function versOperation(o: ApiOperation): Operation {
     amount: o.montant,
     numeroRecu: o.numero_recu,
     annulee: o.annulee ?? false,
+    clientId: o.client?.id ?? null,
   };
 }
