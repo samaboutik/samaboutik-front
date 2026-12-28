@@ -2,13 +2,13 @@ import { ChangeDetectionStrategy, Component, computed, inject, input } from '@an
 import { shopInitials } from '../models';
 import { BoutikStore } from '../store';
 
-/** Logo de la boutique, ou ses initiales tant qu'aucun logo n'a été ajouté. */
+/** Logo de la boutique, ou ses initiales tant qu'aucun logo n'a été ajouté ou que l'offre ne l'inclut pas. */
 @Component({
   selector: 'app-shop-avatar',
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'inline-block shrink-0 leading-none' },
   template: `
-    @if (store.shop().logo; as logo) {
+    @if (store.logoInclus() && store.shop().logo; as logo) {
       <img
         [src]="logo"
         [alt]="'Logo ' + store.shop().name"

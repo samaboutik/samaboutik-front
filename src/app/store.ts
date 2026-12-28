@@ -89,6 +89,9 @@ export class BoutikStore {
   readonly caisseDuJour = signal(0);
   /** Droits de l'offre du moment (null tant qu'ils n'ont pas été reçus du serveur). */
   readonly droits = signal<ApiDroits | null>(null);
+  /** Sans droits reçus (hors ligne au démarrage), on n'enlève rien à l'écran : c'est le serveur qui tranche. */
+  readonly photosIncluses = computed(() => this.droits()?.fonctions['photos_produits'] !== false);
+  readonly logoInclus = computed(() => this.droits()?.fonctions['logo_recus'] !== false);
 
   // Échanges avec l'API
   readonly etat = signal<EtatChargement>('vide');
@@ -529,6 +532,11 @@ export class BoutikStore {
     });
   }
 
+  /** La photo d'un produit s'affiche si l'offre inclut les photos et si l'image a pu être chargée. */
+  afficherPhoto(produitId: string): boolean {
+    return this.photosIncluses() && !this.failedImageIds().has(produitId);
+  }
+
   isImageFailed(key: string): boolean {
     return this.failedImageIds().has(key);
   }
@@ -886,7 +894,7 @@ export class BoutikStore {
         ...(input.seuil === undefined ? {} : { seuil_alerte: Math.max(0, Math.round(input.seuil)) }),
       });
 
-      if (input.img) {
+      if (input.img && this.photosIncluses()) {
         await this.envoyerPhoto(reponse.data.id, input.img);
       }
 

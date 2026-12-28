@@ -199,6 +199,12 @@ export class AddClientModal {
           </div>
 
           <form [formGroup]="form" (ngSubmit)="submit()" class="flex flex-col gap-3.5">
+            @if (!store.photosIncluses()) {
+              <p class="m-0 flex items-center gap-2 rounded-[10px] border-2 border-[var(--border)] bg-[var(--bg)] px-3 py-2.5 text-[13px] font-semibold text-[var(--ink-muted)]">
+                <mat-icon class="mat-icon-sm shrink-0" aria-hidden="true">lock</mat-icon>
+                Les photos des produits sont incluses dans l’offre Boutique.
+              </p>
+            } @else {
             <div class="flex flex-col gap-1.5">
               <span class="text-xs font-extrabold uppercase text-[var(--ink-muted)]">
                 Photo du produit
@@ -249,6 +255,7 @@ export class AddClientModal {
                 </div>
               }
             </div>
+            }
 
             <div class="flex flex-col gap-1">
               <label class="text-xs font-extrabold uppercase text-[var(--ink-muted)]" for="newProdName">
@@ -378,7 +385,7 @@ export class AddProductModal {
           <div class="w-10 h-1.5 rounded-full bg-[var(--border)] mx-auto sm:hidden shrink-0" aria-hidden="true"></div>
           <div class="flex items-center justify-between gap-3">
             <div class="flex items-center gap-3 min-w-0">
-              @if (!store.isImageFailed(product.id)) {
+              @if (store.afficherPhoto(product.id)) {
                 <img
                   class="w-16 h-16 rounded-xl object-cover border-2 border-[var(--border)] shrink-0 bg-[var(--bg)]"
                   [src]="product.img"

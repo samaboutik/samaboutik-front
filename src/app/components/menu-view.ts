@@ -85,6 +85,12 @@ function resizeLogo(file: File): Promise<string> {
           <div class="flex lg:flex-col items-center gap-4 lg:gap-3">
             <app-shop-avatar [size]="96" />
             <div class="flex flex-col gap-2 min-w-0 lg:items-center">
+              @if (!store.logoInclus()) {
+                <p class="m-0 flex items-center gap-1.5 text-[13px] font-bold text-[var(--ink-muted)]">
+                  <mat-icon class="mat-icon-sm" aria-hidden="true">lock</mat-icon>
+                  Le logo est inclus dans l’offre Boutique.
+                </p>
+              } @else {
               <label
                 for="shopLogoInput"
                 class="h-10 px-3.5 rounded-[10px] border-2 border-[var(--secondary-dark)] bg-[var(--secondary)] text-white font-display font-bold text-[13px] inline-flex items-center justify-center gap-1.5 cursor-pointer hover:brightness-110 transition-all whitespace-nowrap"
@@ -97,6 +103,7 @@ function resizeLogo(file: File): Promise<string> {
                 <button type="button" class="text-xs font-bold text-[var(--red)] hover:underline self-start lg:self-center" (click)="removeLogo()">
                   Retirer le logo
                 </button>
+              }
               }
               @if (logoError()) {
                 <p class="text-xs font-semibold text-[var(--red)] m-0" role="alert">{{ logoError() }}</p>

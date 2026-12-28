@@ -60,7 +60,7 @@ import { BoutikStore } from '../store';
                 class="flex-1 min-w-0 text-left bg-transparent border-0 p-0 flex items-center gap-2.5 lg:gap-3 group"
                 (click)="store.openProductDetail(p.id)"
               >
-                @if (!store.isImageFailed(p.id)) {
+                @if (store.afficherPhoto(p.id)) {
                   <img
                     class="w-11 h-11 lg:w-12 lg:h-12 rounded-[9px] lg:rounded-[10px] object-cover border-[1.5px] border-[var(--border)] shrink-0 bg-[var(--bg)]"
                     [src]="p.img"

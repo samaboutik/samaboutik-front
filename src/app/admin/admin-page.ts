@@ -1,7 +1,7 @@
 import { NgTemplateOutlet } from '@angular/common';
-import { ChangeDetectionStrategy, Component, computed, effect, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, effect, inject, signal, untracked } from '@angular/core';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
-import { Router, RouterLink } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { AuthService } from '../auth';
 import { BrandLogo } from '../components/brand-logo';
 import { Colonnes } from './graphiques/colonnes';
@@ -800,6 +800,26 @@ export class AdminPage {
 
   constructor() {
     void this.admin.charger();
+
+    // L'onglet et la fiche ouverts sont gardés dans l'adresse (/admin?onglet=boutiques&boutique=3)
+    const route = inject(ActivatedRoute);
+    const params = route.snapshot.queryParamMap;
+    const onglet = params.get('onglet');
+    if (onglet && onglet in TAB_TITLES) this.admin.showTab(onglet as AdminTab);
+    const boutique = Number(params.get('boutique'));
+    if (Number.isInteger(boutique) && boutique > 0) this.admin.openShop(boutique);
+    effect(() => {
+      const tab = this.admin.tab();
+      const fiche = this.admin.detailShopId();
+      untracked(() =>
+        void this.router.navigate([], {
+          relativeTo: route,
+          queryParams: { onglet: tab === 'overview' ? null : tab, boutique: fiche },
+          queryParamsHandling: 'merge',
+          replaceUrl: true,
+        }),
+      );
+    });
     // Le formulaire reprend les paramètres enregistrés (y compris après rechargement)
     effect(() => this.settingsForm.reset(this.admin.settings()));
   }

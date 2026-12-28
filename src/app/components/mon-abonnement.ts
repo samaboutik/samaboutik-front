@@ -173,9 +173,10 @@ export class MonAbonnement {
       case 'manuel':
         return `Offre ${d.offre.nom} attribuée par SamaBoutik.`;
       default:
-        return d.abonnement?.fin_le
-          ? `Votre abonnement ${d.abonnement.offre} s’est terminé le ${jourEtMois(d.abonnement.fin_le)} : vous êtes sur l’offre gratuite. Toutes vos données sont gardées.`
-          : `Vous êtes sur l’offre gratuite ${d.offre.nom}.`;
+        // Un abonnement fini est rappelé ; s'il court encore, c'est que l'offre a été changée à la main
+        return d.abonnement?.fin_le && joursAvant(d.abonnement.fin_le) < 0
+          ? `Votre abonnement ${d.abonnement.offre} s’est terminé le ${jourEtMois(d.abonnement.fin_le)} : vous êtes sur l’offre gratuite ${d.offre.nom}. Toutes vos données sont gardées.`
+          : `Vous êtes sur l’offre gratuite ${d.offre.nom}. Toutes vos données sont gardées.`;
     }
   });
 
@@ -205,7 +206,8 @@ export class MonAbonnement {
         limite,
         utilise,
         pourcentage,
-        plein: alerte && limite !== null && utilise >= limite,
+        // Au-delà de la limite (ex. un caissier gardé en passant à une offre qui n'en a pas), c'est toujours signalé
+        plein: limite !== null && (utilise > limite || (alerte && utilise >= limite)),
         proche: alerte && limite !== null && pourcentage >= 80,
       };
     });

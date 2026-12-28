@@ -1,6 +1,6 @@
-import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, effect, inject, untracked } from '@angular/core';
 import { MatIconModule } from '@angular/material/icon';
-import { RouterLink } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { BrandLogo } from './components/brand-logo';
 import { AccueilView } from './components/accueil-view';
 import { AssistantChat } from './components/assistant-chat';
@@ -15,7 +15,7 @@ import {
   ReceiptModal,
 } from './components/modals';
 import { StockView } from './components/stock-view';
-import { ViewId, formatFcfa } from './models';
+import { VIEW_META, ViewId, formatFcfa } from './models';
 import { BoutikStore } from './store';
 import { AuthService } from './auth';
 import { AssistantService } from './assistant';
@@ -69,6 +69,23 @@ export class BoutiqueShell {
 
   constructor() {
     void this.store.charger();
+
+    // L'écran ouvert est gardé dans l'adresse (/app?vue=stock) : une actualisation y revient
+    const router = inject(Router);
+    const route = inject(ActivatedRoute);
+    const demandee = route.snapshot.queryParamMap.get('vue');
+    if (demandee && demandee in VIEW_META) this.store.switchView(demandee as ViewId);
+    effect(() => {
+      const vue = this.store.activeView();
+      untracked(() =>
+        void router.navigate([], {
+          relativeTo: route,
+          queryParams: { vue: vue === 'accueil' ? null : vue },
+          queryParamsHandling: 'merge',
+          replaceUrl: true,
+        }),
+      );
+    });
   }
 
   getBadgeValue(type: 'debt' | 'stock' | undefined): number | null {
