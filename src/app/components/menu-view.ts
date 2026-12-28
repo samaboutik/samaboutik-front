@@ -195,7 +195,7 @@ function resizeLogo(file: File): Promise<string> {
               <span class="block text-xs text-[var(--ink-muted)] mt-0.5">Voir et modifier les produits</span>
             </span>
             <span class="px-2.5 py-1 rounded-md text-xs font-extrabold bg-[var(--amber-bg)] text-[var(--amber)] whitespace-nowrap tabular">
-              {{ store.lowStockCount() }} presque finis
+              {{ store.lowStockCount() }} {{ store.lowStockCount() > 1 ? 'presque finis' : 'presque fini' }}
             </span>
           </button>
 

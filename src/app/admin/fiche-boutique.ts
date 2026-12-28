@@ -102,7 +102,7 @@ const CARTE = 'bg-[var(--surface)] border border-[var(--border)] rounded-[20px] 
             <div class="text-xs font-bold text-[var(--ink-muted)]">Produits</div>
             <div class="text-2xl font-extrabold mt-1.5">{{ s.products }}</div>
             <div class="text-xs mt-1" [class]="f.chiffres.produits_stock_bas ? 'font-bold text-[var(--amber-ink)]' : 'text-[var(--ink-muted)]'">
-              {{ f.chiffres.produits_stock_bas ? f.chiffres.produits_stock_bas + ' presque finis' : 'Stock correct' }}
+              {{ f.chiffres.produits_stock_bas ? f.chiffres.produits_stock_bas + (f.chiffres.produits_stock_bas > 1 ? ' presque finis' : ' presque fini') : 'Stock correct' }}
             </div>
           </div>
         </div>
