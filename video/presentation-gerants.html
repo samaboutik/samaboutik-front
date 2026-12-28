@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Présentation aux gérants</title>
 <!--
-  Vidéo de présentation pour les gérants : le problème, l'accueil, la caisse, « Qui me doit ? », puis le stock.
+  Vidéo de présentation pour les gérants : le problème, l'accueil, la caisse, « Qui me doit ? », le stock, puis l'assistant.
   Ouvrir ce fichier dans Chrome pour la voir. Le fichier MP4 est fabriqué par rendre-video.mjs.
   Toutes les animations sont en CSS, avec des délais en secondes depuis le début de la vidéo :
   --a / --b = apparition / disparition d'une scène ou d'un sous-titre, --d = apparition d'un élément.
@@ -138,6 +138,9 @@
   .saisie { position: absolute; background: #F8F4EE; display: flex; align-items: center; }
   .saisie span { position: absolute; left: 0; font: 500 15px 'DM Sans', sans-serif; color: var(--encre); background: #F8F4EE; padding-right: 40px; opacity: 0; animation: entre .08s linear var(--d) both, sort .08s linear var(--f, 999s) forwards; }
   .bouton-actif { position: absolute; left: 9.9%; top: 91.3%; width: 80.2%; height: 5.9%; border-radius: 12px; background: var(--turquoise); color: #fff; display: grid; place-items: center; font: 800 15px 'Plus Jakarta Sans', sans-serif; }
+  .cache { position: absolute; background: #FAF7F2; animation: sort .35s ease var(--d) forwards; }
+  .champ-saisie { position: absolute; left: 3.6%; top: 93.3%; width: 81%; height: 4.4%; background: #FAF7F2; display: flex; align-items: center; padding-left: 3%; font: 500 15px 'DM Sans', sans-serif; color: var(--encre); opacity: 0; animation: entre .1s linear var(--d) both, sort .2s linear var(--f) forwards; }
+  .champ-saisie span::after { content: '|'; margin-left: 1px; color: var(--turquoise); }
   .toast { position: absolute; left: 8%; right: 8%; top: 38%; padding: 30px 26px; border-radius: 26px; background: #fff; text-align: center; box-shadow: 0 30px 60px rgba(0,0,0,.35); z-index: 6; }
   .toast .mi { font-size: 60px; color: var(--vert); }
   .toast b { display: block; font-family: 'Plus Jakarta Sans'; font-weight: 800; font-size: 28px; margin-top: 8px; }
@@ -465,11 +468,74 @@
     </div>
   </section>
 
-  <!-- Fin (128 → 134 s) -->
-  <section class="sc" style="--a:127.9s; background: var(--kola); color: var(--creme)">
+  <!-- ===== L'ASSISTANT ===== -->
+
+  <!-- AS1 : les conseils du jour et les questions (128 → 140 s) -->
+  <section class="sc clair" style="--a:127.9s; --b:139.8s">
+    <div class="gauche">
+      <p class="etiquette up" style="--d:128.2s"><span class="mi">auto_awesome</span> L’assistant</p>
+      <h2 class="titre up" style="--d:128.6s">Il regarde la boutique pour vous</h2>
+      <div class="points">
+        <div class="point" style="--d:129.2s; --f:133.4s"><span class="rond"><span class="mi">tips_and_updates</span></span><div><h3>Les conseils du jour</h3><p>Une rupture, une dette ancienne, un produit qui marche.</p></div></div>
+        <div class="point" style="--d:133.6s"><span class="rond"><span class="mi">touch_app</span></span><div><h3>Touchez une question</h3><p>Vos ventes, vos clients, votre stock.</p></div></div>
+      </div>
+    </div>
+    <div class="telephone up" style="--d:128.2s">
+      <div class="ecran">
+        <img src="images/assistant.png" alt="L’assistant de SamaBoutik et ses conseils du jour">
+        <div class="anneau" style="--d:129.2s; --f:133.4s; left:10.4%; top:26.2%; width:87.4%; height:33.2%"></div>
+        <div class="anneau" style="--d:133.6s; --f:139.8s; left:1.8%; top:73.6%; width:96.4%; height:17.8%"></div>
+        <div class="doigt" style="--d:138.6s; left:72.7%; top:82.9%"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- AS2 : la réponse avec les vrais chiffres (140 → 148 s) -->
+  <section class="sc clair" style="--a:139.9s; --b:147.8s">
+    <div class="gauche">
+      <p class="etiquette up" style="--d:140.2s"><span class="mi">auto_awesome</span> L’assistant</p>
+      <h2 class="titre up" style="--d:140.6s">Les vrais chiffres de votre boutique</h2>
+      <div class="points">
+        <div class="point" style="--d:141.2s"><span class="rond"><span class="mi">insights</span></span><div><h3>« Ma semaine »</h3><p>Ce que vous avez encaissé, comparé à la semaine d’avant, avec le détail.</p></div></div>
+      </div>
+    </div>
+    <div class="telephone up" style="--d:140.2s">
+      <div class="ecran">
+        <img src="images/assistant-semaine.png" alt="Réponse de l’assistant : les ventes de la semaine">
+        <div class="anneau" style="--d:141.2s; --f:147.8s; left:10.4%; top:25.9%; width:87.4%; height:45%"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- AS3 : une action écrite, préparée puis confirmée (148 → 159 s) -->
+  <section class="sc clair" style="--a:147.9s; --b:158.8s">
+    <div class="gauche">
+      <p class="etiquette up" style="--d:148.2s"><span class="mi">edit_note</span> L’assistant</p>
+      <h2 class="titre up" style="--d:148.6s">Écrivez comme vous parlez</h2>
+      <div class="points">
+        <div class="point" style="--d:149.0s; --f:152.0s"><span class="rond"><span class="mi">chat</span></span><div><h3>« J’ai reçu 20 Crème Karité »</h3><p>L’assistant comprend et prépare le changement.</p></div></div>
+        <div class="point" style="--d:152.2s"><span class="rond"><span class="mi">verified_user</span></span><div><h3>Rien sans votre accord</h3><p>Vous confirmez, et le stock est à jour.</p></div></div>
+      </div>
+    </div>
+    <div class="telephone up" style="--d:148.2s">
+      <div class="ecran">
+        <img src="images/assistant-action.png" alt="L’assistant prépare l’ajout de 20 Crème Karité au stock">
+        <div class="cache" style="--d:150.8s; left:2%; top:54.2%; width:97%; height:16.3%"></div>
+        <div class="cache" style="--d:149.9s; left:50%; top:47.6%; width:49%; height:5.7%"></div>
+        <div class="champ-saisie" style="--d:148.6s; --f:149.9s"><span>J’ai reçu 20 Crème Karité</span></div>
+        <div class="doigt" style="--d:149.5s; left:93%; top:95.2%"></div>
+        <div class="anneau" style="--d:152.2s; --f:158.8s; left:10.4%; top:54.2%; width:87.4%; height:16.3%"></div>
+        <div class="doigt" style="--d:156.2s; left:26%; top:66%"></div>
+        <div class="toast pop" style="--d:156.7s"><span class="mi">check_circle</span><b>Stock mis à jour</b><span>Crème Karité 250g : 39 en rayon</span></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Fin (159 → 165 s) -->
+  <section class="sc" style="--a:158.9s; background: var(--kola); color: var(--creme)">
     <div style="position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:44px; padding-bottom:120px; text-align:center">
-      <h2 class="titre up" style="--d:128.2s; font-size:104px; color:#fff">Plus de cahier.<br><span style="color:var(--or)">Plus d’oubli.</span></h2>
-      <p class="up" style="--d:129.4s; font-size:40px; opacity:.85">À suivre : l’assistant de votre boutique</p>
+      <h2 class="titre up" style="--d:159.2s; font-size:104px; color:#fff">Plus de cahier.<br><span style="color:var(--or)">Plus d’oubli.</span></h2>
+      <p class="up" style="--d:160.4s; font-size:40px; opacity:.85">À suivre : Menu &amp; Réglages</p>
     </div>
   </section>
 
@@ -503,13 +569,18 @@
   <p class="st" style="--a:116.2s; --b:121.4s">Pour un nouveau produit : le nom, le prix et la quantité.</p>
   <p class="st" style="--a:121.6s; --b:124.0s">Choisissez une photo, ou prenez la vôtre.</p>
   <p class="st" style="--a:124.2s; --b:127.6s">Enregistrez : il est tout de suite prêt à vendre dans la caisse.</p>
-  <p class="st" style="--a:128.3s; --b:133.6s">Plus de cahier, plus d’oubli. À suivre&nbsp;: l’assistant.</p>
+  <p class="st" style="--a:128.4s; --b:133.4s">L’assistant regarde votre boutique pour vous : chaque jour, il vous dit ce qui compte.</p>
+  <p class="st" style="--a:133.6s; --b:139.6s">Une question&nbsp;? Touchez-la : «&nbsp;Ma semaine&nbsp;», «&nbsp;Qui me doit&nbsp;?&nbsp;», «&nbsp;Ce qui va manquer&nbsp;»…</p>
+  <p class="st" style="--a:140.2s; --b:147.6s">Il répond avec les vrais chiffres de votre boutique : ce que vous avez encaissé, et le détail.</p>
+  <p class="st" style="--a:148.2s; --b:152.0s">Vous pouvez aussi écrire, comme vous parlez : «&nbsp;J’ai reçu 20 Crème Karité&nbsp;».</p>
+  <p class="st" style="--a:152.2s; --b:158.6s">Il prépare le changement et attend votre accord. Un geste, et le stock est à jour.</p>
+  <p class="st" style="--a:159.3s; --b:164.6s">Plus de cahier, plus d’oubli. À suivre&nbsp;: Menu et Réglages.</p>
 </div>
 
 <div id="commandes"><button type="button" id="rejouer">Rejouer</button><div id="progression"><div></div></div><span id="temps">0 s</span></div>
 
 <script>
-  const DUREE = 134;
+  const DUREE = 165;
   const scene = document.getElementById('scene');
   const ajuster = () => scene.style.transform = `scale(${Math.min(innerWidth / 1920, innerHeight / 1080)})`;
   addEventListener('resize', ajuster);
