@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Présentation aux gérants</title>
 <!--
-  Vidéo de présentation pour les gérants : le problème, l'accueil, la caisse, puis « Qui me doit ? ».
+  Vidéo de présentation pour les gérants : le problème, l'accueil, la caisse, « Qui me doit ? », puis le stock.
   Ouvrir ce fichier dans Chrome pour la voir. Le fichier MP4 est fabriqué par rendre-video.mjs.
   Toutes les animations sont en CSS, avec des délais en secondes depuis le début de la vidéo :
   --a / --b = apparition / disparition d'une scène ou d'un sous-titre, --d = apparition d'un élément.
@@ -132,6 +132,12 @@
   .champ { flex: 1; min-height: 46px; max-height: 96px; overflow: hidden; border-radius: 23px; background: #fff; padding: 12px 16px; font-size: 15px; line-height: 1.35; color: #1B1B1B; }
   .envoyer { flex: none; width: 46px; height: 46px; border-radius: 50%; background: #128C7E; color: #fff; display: grid; place-items: center; }
   .envoyer .mi { font-size: 22px; }
+  .qte { position: absolute; width: 7.6%; height: 4.4%; display: grid; place-items: center; background: #fff; font: 800 15px 'Plus Jakarta Sans', sans-serif; color: var(--encre); }
+  .qte-creme { background: #FFFBF2; opacity: 0; animation: entre .08s linear var(--d) both, sort .08s linear var(--f, 999s) forwards; }
+  .vendu { position: absolute; padding: 3px 8px; border-radius: 8px; background: var(--rouge); color: #fff; font: 800 12px 'Plus Jakarta Sans', sans-serif; }
+  .saisie { position: absolute; background: #F8F4EE; display: flex; align-items: center; }
+  .saisie span { position: absolute; left: 0; font: 500 15px 'DM Sans', sans-serif; color: var(--encre); background: #F8F4EE; padding-right: 40px; opacity: 0; animation: entre .08s linear var(--d) both, sort .08s linear var(--f, 999s) forwards; }
+  .bouton-actif { position: absolute; left: 9.9%; top: 91.3%; width: 80.2%; height: 5.9%; border-radius: 12px; background: var(--turquoise); color: #fff; display: grid; place-items: center; font: 800 15px 'Plus Jakarta Sans', sans-serif; }
   .toast { position: absolute; left: 8%; right: 8%; top: 38%; padding: 30px 26px; border-radius: 26px; background: #fff; text-align: center; box-shadow: 0 30px 60px rgba(0,0,0,.35); z-index: 6; }
   .toast .mi { font-size: 60px; color: var(--vert); }
   .toast b { display: block; font-family: 'Plus Jakarta Sans'; font-weight: 800; font-size: 28px; margin-top: 8px; }
@@ -393,11 +399,77 @@
     </div>
   </section>
 
-  <!-- Fin (100 → 106 s) -->
-  <section class="sc" style="--a:99.9s; background: var(--kola); color: var(--creme)">
+  <!-- ===== MON STOCK ===== -->
+
+  <!-- S1 : la liste du stock (100 → 116 s) -->
+  <section class="sc clair" style="--a:99.9s; --b:115.8s">
+    <div class="gauche">
+      <p class="etiquette up" style="--d:100.2s"><span class="mi">inventory_2</span> Mon stock</p>
+      <h2 class="titre up" style="--d:100.6s">Toujours savoir ce qu’il vous reste</h2>
+      <div class="points">
+        <div class="point" style="--d:101.2s; --f:104.8s"><span class="rond"><span class="mi">list_alt</span></span><div><h3>Tout votre stock</h3><p>Chaque produit, son prix et ce qu’il reste.</p></div></div>
+        <div class="point" style="--d:105.0s; --f:108.8s"><span class="rond"><span class="mi">autorenew</span></span><div><h3>Mis à jour tout seul</h3><p>Chaque vente retire les produits du stock.</p></div></div>
+        <div class="point" style="--d:109.0s; --f:112.4s"><span class="rond"><span class="mi">warning</span></span><div><h3>Alerte avant la rupture</h3><p>Ce qui est presque fini est signalé.</p></div></div>
+        <div class="point" style="--d:112.6s"><span class="rond"><span class="mi">local_shipping</span></span><div><h3>Une livraison&nbsp;?</h3><p>Ajoutez les quantités avec + et −.</p></div></div>
+      </div>
+    </div>
+    <div class="telephone up" style="--d:100.2s">
+      <div class="ecran">
+        <img src="images/stock.png" alt="Écran Mon stock de SamaBoutik">
+        <div class="anneau" style="--d:101.2s; --f:104.8s; left:2.6%; top:18%; width:94.6%; height:65%"></div>
+        <div class="qte fondu" style="--d:106.5s; left:77.4%; top:21.3%">18</div>
+        <div class="vendu pop" style="--d:106.5s; --f:108.6s; left:63%; top:19.2%">−1 vendu</div>
+        <div class="anneau" style="--d:105.0s; --f:108.8s; left:2.6%; top:18%; width:94.6%; height:10.6%"></div>
+        <div class="anneau" style="--d:109.0s; --f:112.4s; left:2.6%; top:72.8%; width:94.6%; height:10.6%"></div>
+        <div class="anneau" style="--d:109.0s; --f:112.4s; left:77%; top:1.9%; width:20.2%; height:5%"></div>
+        <div class="qte qte-creme" style="--d:113.3s; --f:113.9s; left:77.4%; top:76.3%"><span>1</span></div>
+        <div class="qte qte-creme" style="--d:113.9s; --f:114.5s; left:77.4%; top:76.3%"><span>2</span></div>
+        <div class="qte qte-creme fondu" style="--d:114.5s; left:77.4%; top:76.3%">3</div>
+        <div class="doigt" style="--d:113.2s; left:89.6%; top:78.2%"></div>
+        <div class="doigt" style="--d:113.8s; left:89.6%; top:78.2%"></div>
+        <div class="doigt" style="--d:114.4s; left:89.6%; top:78.2%"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- S2 : ajouter un produit (116 → 128 s) -->
+  <section class="sc clair" style="--a:115.9s; --b:127.8s">
+    <div class="gauche">
+      <p class="etiquette up" style="--d:116.2s"><span class="mi">add_box</span> Nouveau produit</p>
+      <h2 class="titre up" style="--d:116.6s">Ajouter un produit en quelques secondes</h2>
+      <div class="points">
+        <div class="point" style="--d:117.0s; --f:121.4s"><span class="rond"><span class="mi">edit</span></span><div><h3>Nom, prix, quantité</h3><p>Trois cases, c’est tout.</p></div></div>
+        <div class="point" style="--d:121.6s; --f:124.0s"><span class="rond"><span class="mi">photo_camera</span></span><div><h3>Une photo</h3><p>Choisissez-en une, ou prenez la vôtre.</p></div></div>
+        <div class="point" style="--d:124.2s"><span class="rond"><span class="mi">point_of_sale</span></span><div><h3>Prêt à vendre</h3><p>Il apparaît tout de suite dans la caisse.</p></div></div>
+      </div>
+    </div>
+    <div class="telephone up" style="--d:116.2s">
+      <div class="ecran">
+        <img src="images/produit.png" alt="Fenêtre d’ajout d’un produit">
+        <div class="saisie" style="left:12.4%; top:73.7%; width:74%; height:4.4%">
+          <span style="--d:117.6s; --f:118.2s">Beurre</span>
+          <span style="--d:118.2s; --f:118.8s">Beurre de</span>
+          <span style="--d:118.8s">Beurre de karité</span>
+        </div>
+        <div class="saisie" style="left:12.4%; top:84.4%; width:22%; height:4.4%"><span style="--d:119.6s">2500</span></div>
+        <div class="saisie" style="left:53.6%; top:84.4%; width:22%; height:4.4%"><span style="--d:120.4s">24</span></div>
+        <div class="doigt" style="--d:117.2s; left:40%; top:75.9%"></div>
+        <div class="doigt" style="--d:119.3s; left:25%; top:86.6%"></div>
+        <div class="doigt" style="--d:120.1s; left:66%; top:86.6%"></div>
+        <div class="bouton-actif fondu" style="--d:119.0s">Enregistrer le produit</div>
+        <div class="anneau" style="--d:121.6s; --f:124.0s; left:43.4%; top:61.6%; width:10.8%; height:7.2%"></div>
+        <div class="doigt" style="--d:122.2s; left:48.9%; top:65.2%"></div>
+        <div class="doigt" style="--d:124.5s; left:50%; top:94.2%"></div>
+        <div class="toast pop" style="--d:125.0s"><span class="mi">check_circle</span><b>Produit ajouté</b><span>Beurre de karité, 24 en rayon</span></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Fin (128 → 134 s) -->
+  <section class="sc" style="--a:127.9s; background: var(--kola); color: var(--creme)">
     <div style="position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:44px; padding-bottom:120px; text-align:center">
-      <h2 class="titre up" style="--d:100.2s; font-size:104px; color:#fff">Plus de cahier.<br><span style="color:var(--or)">Plus d’oubli.</span></h2>
-      <p class="up" style="--d:101.4s; font-size:40px; opacity:.85">À suivre : le stock, qui vous prévient avant la rupture</p>
+      <h2 class="titre up" style="--d:128.2s; font-size:104px; color:#fff">Plus de cahier.<br><span style="color:var(--or)">Plus d’oubli.</span></h2>
+      <p class="up" style="--d:129.4s; font-size:40px; opacity:.85">À suivre : l’assistant de votre boutique</p>
     </div>
   </section>
 
@@ -424,13 +496,20 @@
   <p class="st" style="--a:85.0s; --b:89.6s">Vous n’avez plus qu’à appuyer sur Envoyer. Fini la gêne de réclamer.</p>
   <p class="st" style="--a:90.2s; --b:94.6s">Quand le client paie, touchez «&nbsp;Encaisser&nbsp;» : il peut tout payer, ou une partie.</p>
   <p class="st" style="--a:94.8s; --b:99.6s">La dette baisse toute seule, et l’app calcule ce qu’il reste à payer.</p>
-  <p class="st" style="--a:100.3s; --b:105.6s">Plus de cahier, plus d’oubli. À suivre&nbsp;: le stock.</p>
+  <p class="st" style="--a:100.4s; --b:104.8s">Dans «&nbsp;Mon stock&nbsp;», chaque produit avec son prix et la quantité qui reste.</p>
+  <p class="st" style="--a:105.0s; --b:108.8s">À chaque vente, le stock baisse tout seul. Plus besoin de compter.</p>
+  <p class="st" style="--a:109.0s; --b:112.4s">Un produit est presque fini&nbsp;? Il est signalé, ici et sur l’accueil.</p>
+  <p class="st" style="--a:112.6s; --b:115.6s">Une livraison arrive&nbsp;? Ajoutez les quantités avec le bouton +.</p>
+  <p class="st" style="--a:116.2s; --b:121.4s">Pour un nouveau produit : le nom, le prix et la quantité.</p>
+  <p class="st" style="--a:121.6s; --b:124.0s">Choisissez une photo, ou prenez la vôtre.</p>
+  <p class="st" style="--a:124.2s; --b:127.6s">Enregistrez : il est tout de suite prêt à vendre dans la caisse.</p>
+  <p class="st" style="--a:128.3s; --b:133.6s">Plus de cahier, plus d’oubli. À suivre&nbsp;: l’assistant.</p>
 </div>
 
 <div id="commandes"><button type="button" id="rejouer">Rejouer</button><div id="progression"><div></div></div><span id="temps">0 s</span></div>
 
 <script>
-  const DUREE = 106;
+  const DUREE = 134;
   const scene = document.getElementById('scene');
   const ajuster = () => scene.style.transform = `scale(${Math.min(innerWidth / 1920, innerHeight / 1080)})`;
   addEventListener('resize', ajuster);
