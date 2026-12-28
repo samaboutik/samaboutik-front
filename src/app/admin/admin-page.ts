@@ -6,7 +6,9 @@ import { AuthService } from '../auth';
 import { BrandLogo } from '../components/brand-logo';
 import { Colonnes } from './graphiques/colonnes';
 import { Courbe } from './graphiques/courbe';
+import { DroitsOffres } from './droits-offres';
 import { FicheBoutique } from './fiche-boutique';
+import { JournalAdmin } from './journal';
 import { formatFcfa, shopInitials } from '../models';
 import { Offer, OfferInput, offerPriceLabel } from '../offers';
 import {
@@ -26,6 +28,7 @@ const ICONES = {
   demandes: 'M4 6h16v12H4V6Zm0 0 8 7 8-7',
   offres: 'M3.5 12.5 11.5 4.5H19.5V12.5L11.5 20.5 3.5 12.5ZM15.5 8.5h.01',
   abonnements: 'M3 7h18v10H3V7Zm0 4h18M7 15h3',
+  journal: 'M6 3h9l4 4v14H6V3Zm9 0v4h4M9 11h7M9 15h7M9 19h4',
   parametres: 'M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6Zm7.4-3a7.4 7.4 0 0 0-.1-1.2l2-1.6-2-3.4-2.4 1a7.3 7.3 0 0 0-2-1.2L14.5 3h-5l-.4 2.6a7.3 7.3 0 0 0-2 1.2l-2.4-1-2 3.4 2 1.6a7.4 7.4 0 0 0 0 2.4l-2 1.6 2 3.4 2.4-1a7.3 7.3 0 0 0 2 1.2l.4 2.6h5l.4-2.6a7.3 7.3 0 0 0 2-1.2l2.4 1 2-3.4-2-1.6c.1-.4.1-.8.1-1.2Z',
 } satisfies Record<AdminTab, string>;
 
@@ -35,6 +38,7 @@ const NAV: readonly { id: AdminTab; label: string; icone: string; badge?: 'shops
   { id: 'demandes', label: 'Demandes & Essais', icone: ICONES.demandes, badge: 'requests' },
   { id: 'offres', label: 'Offres & Packs', icone: ICONES.offres, badge: 'offers' },
   { id: 'abonnements', label: 'Abonnements', icone: ICONES.abonnements },
+  { id: 'journal', label: 'Journal', icone: ICONES.journal },
   { id: 'parametres', label: 'Paramètres', icone: ICONES.parametres },
 ];
 
@@ -63,7 +67,7 @@ const INPUT =
 
 @Component({
   selector: 'app-admin-page',
-  imports: [NgTemplateOutlet, ReactiveFormsModule, RouterLink, BrandLogo, Courbe, Colonnes, FicheBoutique],
+  imports: [NgTemplateOutlet, ReactiveFormsModule, RouterLink, BrandLogo, Courbe, Colonnes, FicheBoutique, DroitsOffres, JournalAdmin],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: {
     class: 'min-h-screen flex font-display bg-[var(--bg)] text-[var(--ink)]',
@@ -496,10 +500,16 @@ const INPUT =
                   </div>
                 }
               </div>
+
+              <app-droits-offres />
             </section>
           }
 
           <!-- ===== Abonnements ===== -->
+          @case ('journal') {
+            <app-journal-admin />
+          }
+
           @case ('abonnements') {
             <section class="bg-[var(--surface)] border border-[var(--border)] rounded-[20px] overflow-hidden min-w-0">
               <div class="px-5 py-4 border-b border-[var(--border)]">

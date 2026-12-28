@@ -2,6 +2,7 @@ import { isPlatformBrowser } from '@angular/common';
 import { Injectable, PLATFORM_ID, computed, inject, signal } from '@angular/core';
 import { ApiService } from './core/api';
 import { messageErreur } from './core/erreurs';
+import { DroitsOffre } from './droits';
 import { formatFcfa } from './models';
 
 /** Pack d'abonnement proposé aux boutiques (affiché sur la page Tarifs). */
@@ -18,6 +19,14 @@ export interface Offer {
   featured: boolean;
   /** Proposée à la vente sur la page Tarifs */
   active: boolean;
+  /** Fonctions et limites (reçues seulement dans le Super Admin) */
+  droits?: DroitsOffre;
+}
+
+/** Ce que changerait l'enregistrement de nouveaux droits. */
+export interface ApercuDroits {
+  boutiques: number;
+  depassements: { boutique_id: number; boutique: string; limite: string; utilise: number; maximum: number }[];
 }
 
 export type OfferInput = Pick<Offer, 'name' | 'hint' | 'price' | 'perks' | 'featured'>;
@@ -31,6 +40,7 @@ interface ApiOffre {
   avantages: string[];
   mise_en_avant: boolean;
   active: boolean;
+  droits?: DroitsOffre;
 }
 
 /** Offres affichées tant que l'API n'a pas répondu (page pré-rendue, serveur injoignable). */
@@ -81,6 +91,7 @@ function versOffre(o: ApiOffre): Offer {
     perks: o.avantages,
     featured: o.mise_en_avant,
     active: o.active,
+    ...(o.droits ? { droits: o.droits } : {}),
   };
 }
 
@@ -148,6 +159,19 @@ export class OffersStore {
 
   async update(id: string, input: OfferInput): Promise<string | null> {
     return this.envoyer(() => this.api.patch(`admin/offres/${id}`, versApi(input)));
+  }
+
+  /** Boutiques concernées et dépassements, avant d'enregistrer de nouveaux droits. */
+  async apercuDroits(id: string, droits: DroitsOffre): Promise<ApercuDroits | string> {
+    try {
+      return (await this.api.post<{ data: ApercuDroits }>(`admin/offres/${id}/apercu-droits`, { droits })).data;
+    } catch (erreur) {
+      return messageErreur(erreur);
+    }
+  }
+
+  async majDroits(id: string, droits: DroitsOffre): Promise<string | null> {
+    return this.envoyer(() => this.api.patch(`admin/offres/${id}`, { droits }));
   }
 
   async remove(id: string): Promise<string | null> {

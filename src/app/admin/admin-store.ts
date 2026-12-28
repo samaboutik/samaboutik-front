@@ -1,7 +1,7 @@
 import { Injectable, computed, effect, inject, signal, untracked } from '@angular/core';
 import { AuthService } from '../auth';
 import { ApiService } from '../core/api';
-import { ApiOperation } from '../core/api-types';
+import { ApiDroits, ApiOperation } from '../core/api-types';
 import { messageErreur } from '../core/erreurs';
 import { OffersStore } from '../offers';
 import { PointGraphique } from './graphiques/echelle';
@@ -10,7 +10,7 @@ import { PointGraphique } from './graphiques/echelle';
 export type PlanId = string;
 export type ShopStatus = 'actif' | 'essai' | 'suspendu';
 export type StatusFilter = 'all' | ShopStatus;
-export type AdminTab = 'overview' | 'boutiques' | 'demandes' | 'offres' | 'abonnements' | 'parametres';
+export type AdminTab = 'overview' | 'boutiques' | 'demandes' | 'offres' | 'abonnements' | 'journal' | 'parametres';
 export type EtatAdmin = 'vide' | 'chargement' | 'pret' | 'erreur';
 
 export interface AdminShop {
@@ -170,8 +170,36 @@ export const TAB_TITLES: Record<AdminTab, string> = {
   demandes: 'Demandes & Essais en attente',
   offres: 'Offres & Packs',
   abonnements: 'Abonnements & Paiements',
+  journal: 'Journal des actions',
   parametres: 'Paramètres plateforme',
 };
+
+/** Droits d'une boutique vus par le Super Admin. */
+export interface DroitsBoutiqueAdmin {
+  droits: ApiDroits;
+  exceptions: {
+    id: number;
+    cle: string;
+    libelle: string;
+    valeur: boolean | number | null;
+    fin_le: string | null;
+    motif: string | null;
+    expiree: boolean;
+    accordee_par: string | null;
+  }[];
+  statut: 'active' | 'essai' | 'suspendue';
+  fin_essai_le: string | null;
+}
+
+export interface LigneJournal {
+  id: number;
+  action: string;
+  description: string;
+  auteur: string | null;
+  boutique_id: number | null;
+  boutique: string | null;
+  fait_le: string;
+}
 
 const STATUTS: Record<ApiAdminBoutique['statut'], ShopStatus> = { active: 'actif', essai: 'essai', suspendue: 'suspendu' };
 const CANAUX: Record<ApiPaiement['canal'], string> = { wave: 'Wave', orange_money: 'Orange Money', especes: 'Espèces' };
@@ -260,6 +288,8 @@ export class AdminStore {
 
   /** Fiche de la boutique ouverte. */
   readonly fiche = signal<FicheBoutique | null>(null);
+  readonly droitsBoutique = signal<DroitsBoutiqueAdmin | null>(null);
+  readonly journal = signal<LigneJournal[]>([]);
   readonly ficheErreur = signal<string | null>(null);
   readonly ficheVentes = computed<PointGraphique[]>(() => versPointsJour(this.fiche()?.ventes_par_jour ?? []));
   readonly volume30Jours = computed(() => this.ventesParJour().reduce((total, j) => total + j.valeur, 0));
@@ -350,6 +380,8 @@ export class AdminStore {
     this.codeAAnnoncer.set(null);
     this.detailShopId.set(null);
     this.fiche.set(null);
+    this.droitsBoutique.set(null);
+    this.journal.set([]);
     this.ficheErreur.set(null);
     this.addShopOpen.set(false);
     this.toast.set(null);
@@ -420,12 +452,15 @@ export class AdminStore {
   showTab(tab: AdminTab): void {
     this.tab.set(tab);
     this.closeShop();
+    if (tab === 'journal') void this.chargerJournal();
   }
 
   openShop(id: number): void {
     this.detailShopId.set(id);
     this.fiche.set(null);
+    this.droitsBoutique.set(null);
     void this.chargerFiche(id);
+    void this.chargerDroits(id);
   }
 
   async chargerFiche(id: number): Promise<void> {
@@ -456,9 +491,79 @@ export class AdminStore {
     }
   }
 
+  // ------------------------------------------------------------------ Droits d'une boutique
+
+  async chargerDroits(id: number): Promise<void> {
+    const valide = this.garde();
+    try {
+      const etat = (await this.api.get<{ data: DroitsBoutiqueAdmin }>(`admin/boutiques/${id}/droits`)).data;
+      if (valide() && this.detailShopId() === id) this.droitsBoutique.set(etat);
+    } catch (erreur) {
+      if (valide()) this.notify(messageErreur(erreur));
+    }
+  }
+
+  /** Accorde une exception. Renvoie null si c'est fait, sinon le message d'erreur. */
+  async ajouterException(id: number, exception: { cle: string; valeur: boolean | number | null; fin_le: string | null; motif: string }): Promise<string | null> {
+    return this.actionSurLesDroits(id, () =>
+      this.api.post<{ data: DroitsBoutiqueAdmin }>(`admin/boutiques/${id}/exceptions`, { ...exception, motif: exception.motif.trim() || null }),
+      'Exception accordée',
+    );
+  }
+
+  async retirerException(id: number, exceptionId: number): Promise<string | null> {
+    const valide = this.garde();
+    try {
+      await this.api.delete(`admin/boutiques/${id}/exceptions/${exceptionId}`);
+      if (!valide()) return null;
+      this.notify('Exception retirée');
+      await this.chargerDroits(id);
+      return null;
+    } catch (erreur) {
+      return messageErreur(erreur);
+    }
+  }
+
+  async prolongerEssai(id: number, jours: number): Promise<string | null> {
+    return this.actionSurLesDroits(id, () => this.api.post<{ data: DroitsBoutiqueAdmin }>(`admin/boutiques/${id}/prolonger-essai`, { jours }), `Essai prolongé de ${jours} jours`);
+  }
+
+  async offrirUnMois(id: number): Promise<string | null> {
+    return this.actionSurLesDroits(id, () => this.api.post<{ data: DroitsBoutiqueAdmin }>(`admin/boutiques/${id}/mois-offert`, {}), 'Un mois offert');
+  }
+
+  private async actionSurLesDroits(id: number, appel: () => Promise<{ data: DroitsBoutiqueAdmin }>, message: string): Promise<string | null> {
+    const valide = this.garde();
+    try {
+      const reponse = await appel();
+      if (!valide()) return null;
+      if (this.detailShopId() === id) {
+        this.droitsBoutique.set(reponse.data);
+        void this.chargerFiche(id);
+      }
+      this.notify(message);
+      return null;
+    } catch (erreur) {
+      return messageErreur(erreur);
+    }
+  }
+
+  // ------------------------------------------------------------------ Journal
+
+  async chargerJournal(): Promise<void> {
+    const valide = this.garde();
+    try {
+      const lignes = (await this.api.get<{ data: LigneJournal[] }>('admin/journal')).data;
+      if (valide()) this.journal.set(lignes);
+    } catch (erreur) {
+      if (valide()) this.notify(messageErreur(erreur));
+    }
+  }
+
   closeShop(): void {
     this.detailShopId.set(null);
     this.fiche.set(null);
+    this.droitsBoutique.set(null);
     this.ficheErreur.set(null);
   }
 

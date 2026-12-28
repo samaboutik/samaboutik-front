@@ -92,9 +92,16 @@ describe('AdminStore', () => {
 
     admin.openShop(1);
     serveur.expectOne(`${API}/admin/boutiques/1`).flush({ data: fiche });
+    serveur.expectOne(`${API}/admin/boutiques/1/droits`).flush({
+      data: {
+        droits: { offre: { slug: 'boutique', nom: 'Boutique', prix_mensuel: 5000 }, source: 'abonnement', fin_le: null, fonctions: {}, limites: {}, consommation: {} },
+        exceptions: [], statut: 'active', fin_essai_le: null,
+      },
+    });
     await new Promise((fin) => setTimeout(fin));
     expect(admin.detailShop()?.name).toBe('Awa Beauté');
     expect(admin.fiche()?.chiffres.dettes_clients).toBe(72500);
+    expect(admin.droitsBoutique()?.droits.offre.nom).toBe('Boutique');
     expect(admin.ficheVentes()[0].valeur).toBe(68500);
 
     const code = admin.nouveauCode(1);

@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
 import { MatIconModule } from '@angular/material/icon';
 import { whatsAppUrl } from '../contact';
+import { FONCTIONS } from '../droits';
 import { ApiDroits } from '../core/api-types';
 import { formatFcfa } from '../models';
 import { BoutikStore } from '../store';
@@ -22,18 +23,6 @@ const COMPTEURS: readonly { cle: string; libelle: string; alerte: boolean }[] = 
   { cle: 'clients_avec_dette', libelle: 'Clients avec une dette', alerte: true },
   { cle: 'appareils', libelle: 'Appareils connectés', alerte: false },
   { cle: 'boutiques', libelle: 'Boutiques', alerte: false },
-];
-
-/** Mêmes libellés que le serveur (catalogue des fonctions). */
-const FONCTIONS: readonly { cle: string; libelle: string }[] = [
-  { cle: 'photos_produits', libelle: 'Photos des produits' },
-  { cle: 'recu_whatsapp', libelle: 'Reçu partagé sur WhatsApp' },
-  { cle: 'relance_dettes', libelle: 'Relance des dettes sur WhatsApp' },
-  { cle: 'hors_ligne', libelle: 'Vente sans réseau' },
-  { cle: 'assistant_complet', libelle: 'Questions écrites et actions de l’assistant' },
-  { cle: 'logo_recus', libelle: 'Logo et couleur sur les reçus' },
-  { cle: 'export_excel', libelle: 'Export Excel' },
-  { cle: 'comparaison_boutiques', libelle: 'Comparaison entre boutiques' },
 ];
 
 const CANAUX: Record<string, string> = { wave: 'Wave', orange_money: 'Orange Money', especes: 'Espèces' };

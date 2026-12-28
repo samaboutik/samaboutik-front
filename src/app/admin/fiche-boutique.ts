@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, afterNextRender, computed, inject, 
 import { TypeOperationApi } from '../core/api-types';
 import { formatFcfa, shopInitials } from '../models';
 import { AdminStore, STATUS_CLASSES, STATUS_LABELS } from './admin-store';
+import { DroitsBoutique } from './droits-boutique';
 import { Courbe } from './graphiques/courbe';
 
 const TYPES: Record<TypeOperationApi, string> = {
@@ -31,7 +32,7 @@ const CARTE = 'bg-[var(--surface)] border border-[var(--border)] rounded-[20px] 
 /** Page complète d'une boutique dans le Super Admin. */
 @Component({
   selector: 'app-fiche-boutique',
-  imports: [Courbe],
+  imports: [Courbe, DroitsBoutique],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'flex flex-col gap-6' },
   template: `
@@ -165,6 +166,8 @@ const CARTE = 'bg-[var(--surface)] border border-[var(--border)] rounded-[20px] 
             }
           </section>
         </div>
+
+        <app-droits-boutique [boutiqueId]="s.id" />
 
         <div class="grid grid-cols-1 xl:grid-cols-2 gap-6 items-start">
           <!-- Dernières opérations -->
