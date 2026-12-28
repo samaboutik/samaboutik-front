@@ -55,12 +55,12 @@ const CARTE = 'bg-[var(--surface)] border border-[var(--border)] rounded-[20px] 
           </p>
         </div>
         <div class="flex flex-wrap items-center gap-2">
-          <select #offre aria-label="Offre de la boutique" class="px-3 py-2 rounded-[12px] border border-[var(--border)] bg-[var(--bg)] text-xs font-semibold focus:outline-none focus:border-[var(--primary)]">
+          <select #offre aria-label="Offre de la boutique" (change)="offreChoisie.set(offre.value)" class="px-3 py-2 rounded-[12px] border border-[var(--border)] bg-[var(--bg)] text-xs font-semibold focus:outline-none focus:border-[var(--primary)]">
             @for (o of admin.offers.sorted(); track o.id) {
               <option [value]="o.id" [selected]="o.id === s.plan">{{ o.name }} ({{ admin.priceLabel(o.id) }})</option>
             }
           </select>
-          <button type="button" class="px-3.5 py-2 rounded-[12px] bg-[var(--primary)] hover:bg-[var(--primary-dark)] text-[var(--on-primary)] text-xs font-bold disabled:opacity-50" [disabled]="offre.value === s.plan" (click)="admin.setPlan(s.id, offre.value)">Changer l’offre</button>
+          <button type="button" class="px-3.5 py-2 rounded-[12px] bg-[var(--primary)] hover:bg-[var(--primary-dark)] text-[var(--on-primary)] text-xs font-bold disabled:opacity-50" [disabled]="(offreChoisie() ?? s.plan) === s.plan" (click)="changerOffre(s.id)">Changer l’offre</button>
           <button
             type="button"
             class="px-3.5 py-2 rounded-[12px] border border-[var(--border)] text-xs font-bold"
@@ -238,6 +238,15 @@ const CARTE = 'bg-[var(--surface)] border border-[var(--border)] rounded-[20px] 
 })
 export class FicheBoutique {
   readonly admin = inject(AdminStore);
+  /** Offre choisie dans la liste, pas encore enregistrée (null : rien de changé). */
+  readonly offreChoisie = signal<string | null>(null);
+
+  async changerOffre(id: number): Promise<void> {
+    const offre = this.offreChoisie();
+    if (offre === null) return;
+    await this.admin.setPlan(id, offre);
+    this.offreChoisie.set(null);
+  }
 
   readonly carte = CARTE;
   readonly types = TYPES;
