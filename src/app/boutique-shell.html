@@ -8,7 +8,11 @@
       class="flex items-center gap-3 pb-[18px] mb-[18px] border-b border-white/15 rounded-[10px] hover:opacity-90 transition-opacity"
       title="Retour à l’accueil du site"
     >
-      <app-brand-logo [size]="42" [onBrand]="true" />
+      @if (store.logoInclus() && store.shop().logo) {
+        <app-shop-avatar [size]="42" />
+      } @else {
+        <app-brand-logo [size]="42" [onBrand]="true" />
+      }
       <div class="min-w-0">
         <div class="font-display font-extrabold text-[17px] leading-tight truncate">
           SamaBoutik
@@ -235,6 +239,7 @@
 
 <!-- Modals / Mobile Bottom Sheets -->
 <app-add-client-modal />
+<app-edit-client-modal />
 <app-add-product-modal />
 <app-product-detail-modal />
 <app-receipt-modal />

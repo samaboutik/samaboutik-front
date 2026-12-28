@@ -2,10 +2,12 @@ import { ChangeDetectionStrategy, Component, computed, effect, inject, untracked
 import { MatIconModule } from '@angular/material/icon';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { BrandLogo } from './components/brand-logo';
+import { ShopAvatar } from './components/shop-avatar';
 import { AccueilView } from './components/accueil-view';
 import { AssistantChat } from './components/assistant-chat';
 import { CaisseView } from './components/caisse-view';
 import { DettesView } from './components/dettes-view';
+import { EditClientModal } from './components/edit-client-modal';
 import { FilView } from './components/fil-view';
 import { MenuView } from './components/menu-view';
 import {
@@ -41,6 +43,7 @@ const NAV_ITEMS: readonly NavItem[] = [
     MatIconModule,
     RouterLink,
     BrandLogo,
+    ShopAvatar,
     AccueilView,
     AssistantChat,
     CaisseView,
@@ -49,6 +52,7 @@ const NAV_ITEMS: readonly NavItem[] = [
     StockView,
     MenuView,
     AddClientModal,
+    EditClientModal,
     AddProductModal,
     ProductDetailModal,
     ReceiptModal,
@@ -101,7 +105,9 @@ export class BoutiqueShell {
   }
 
   handleEscape(): void {
-    if (this.store.activeReceiptOp()) {
+    if (this.store.clientEnModification()) {
+      this.store.fermerModifClient();
+    } else if (this.store.activeReceiptOp()) {
       this.store.closeReceipt();
     } else if (this.store.activeProductId()) {
       this.store.closeProductDetail();

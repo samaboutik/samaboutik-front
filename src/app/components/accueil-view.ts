@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/c
 import { MatIconModule } from '@angular/material/icon';
 import { RouterLink } from '@angular/router';
 import { BrandLogo } from './brand-logo';
+import { ShopAvatar } from './shop-avatar';
 import { formatFcfa } from '../models';
 import { BoutikStore } from '../store';
 import { CaissePanel } from './caisse-panel';
@@ -10,7 +11,7 @@ import { OpRow } from './op-row';
 
 @Component({
   selector: 'app-accueil-view',
-  imports: [MatIconModule, RouterLink, BrandLogo, CaissePanel, DebtCard, OpRow],
+  imports: [MatIconModule, RouterLink, BrandLogo, ShopAvatar, CaissePanel, DebtCard, OpRow],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="sb-enter">
@@ -20,7 +21,11 @@ import { OpRow } from './op-row';
         <header class="bg-[var(--primary)] text-white px-4 pt-3.5 pb-4 border-b-[3px] border-[var(--primary-dark)]">
           <div class="flex items-center justify-between gap-2 mb-3">
             <a routerLink="/" class="flex items-center gap-2.5 min-w-0" title="Retour à l’accueil du site">
-              <app-brand-logo [size]="38" [onBrand]="true" />
+              @if (store.logoInclus() && store.shop().logo) {
+                <app-shop-avatar [size]="38" />
+              } @else {
+                <app-brand-logo [size]="38" [onBrand]="true" />
+              }
               <div class="min-w-0">
                 <div class="font-display font-extrabold text-[17px] leading-tight truncate">
                   {{ store.shop().name }}

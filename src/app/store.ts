@@ -131,6 +131,8 @@ export class BoutikStore {
 
   // Modals state
   readonly addClientModalOpen = signal<boolean>(false);
+  /** Client dont la fiche est ouverte pour modification (null : fenêtre fermée). */
+  readonly clientEnModification = signal<string | null>(null);
   readonly addProductModalOpen = signal<boolean>(false);
   readonly activeProductId = signal<string | null>(null);
   readonly activeReceiptOp = signal<Operation | null>(null);
@@ -422,6 +424,7 @@ export class BoutikStore {
     this.activeReceiptOp.set(null);
     this.activeProductId.set(null);
     this.addClientModalOpen.set(false);
+    this.clientEnModification.set(null);
     this.addProductModalOpen.set(false);
     this.failedImageIds.set(new Set());
     this.showToast.set(false);
@@ -798,6 +801,37 @@ export class BoutikStore {
   }
 
   // ------------------------------------------------------------------ Clients
+
+  ouvrirModifClient(id: string): void {
+    this.clientEnModification.set(id);
+  }
+
+  fermerModifClient(): void {
+    this.clientEnModification.set(null);
+  }
+
+  /** Change le nom, le téléphone ou la note d'un client. Renvoie null si c'est fait, sinon le message à montrer. */
+  async modifierClient(id: string, input: { name: string; phone: string; note: string }): Promise<string | null> {
+    if (this.fileAttente().some((e) => e.genre === 'client' && e.corps.id === id)) {
+      return 'Ce client n’est pas encore envoyé au serveur. Réessayez quand le téléphone sera synchronisé.';
+    }
+    const valide = this.garde();
+    try {
+      const reponse = await this.api.patch<Donnees<ApiClient>>(this.chemin(`clients/${id}`), {
+        nom: input.name.trim(),
+        telephone: input.phone.trim() || null,
+        note: input.note.trim() || null,
+      });
+      if (!valide()) return null;
+      this.clients.update((liste) => liste.map((c) => (c.id === id ? versClient(reponse.data) : c)));
+      this.sauvegarderCopieLocale();
+      this.fermerModifClient();
+      this.triggerToast('Client modifié');
+      return null;
+    } catch (erreur) {
+      return this.estHorsLigne(erreur) ? 'Il faut du réseau pour modifier un client.' : messageErreur(erreur);
+    }
+  }
 
   openAddClientModal(): void {
     this.addClientModalOpen.set(true);

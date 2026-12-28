@@ -9,8 +9,16 @@ import { Client, formatFcfa } from '../models';
   template: `
     <div class="flex flex-wrap sm:flex-nowrap items-center justify-between gap-3 px-4 py-3.5 rounded-xl bg-[var(--surface)] border-2 border-[var(--border)]">
       <div class="min-w-0 flex-1">
-        <div class="font-display font-bold text-[15px] text-[var(--ink)] truncate">
-          {{ client().name }}
+        <div class="flex items-center gap-1.5 min-w-0">
+          <span class="font-display font-bold text-[15px] text-[var(--ink)] truncate">{{ client().name }}</span>
+          <button
+            type="button"
+            class="w-8 h-8 -my-1 shrink-0 rounded-lg grid place-items-center text-[var(--ink-muted)] hover:bg-[var(--secondary-soft)] hover:text-[var(--secondary-dark)]"
+            [attr.aria-label]="'Modifier ' + client().name"
+            (click)="modifier.emit(client().id)"
+          >
+            <mat-icon class="mat-icon-xs" aria-hidden="true">edit</mat-icon>
+          </button>
         </div>
         <div class="flex items-center gap-1 text-xs font-semibold text-[var(--secondary-dark)] mt-0.5 tabular">
           <mat-icon class="mat-icon-xs shrink-0" aria-hidden="true">call</mat-icon>
@@ -63,6 +71,7 @@ import { Client, formatFcfa } from '../models';
 export class DebtCard {
   readonly client = input.required<Client>();
   readonly action = output<{ clientId: string; mode: 'pay' | 'credit' | 'avoir' }>();
+  readonly modifier = output<string>();
 
   readonly debtText = computed(() => formatFcfa(this.client().debt));
   readonly avoirText = computed(() => formatFcfa(this.client().avoir));

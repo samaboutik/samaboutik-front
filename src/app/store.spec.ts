@@ -173,4 +173,23 @@ describe('BoutikStore', () => {
     expect(store.enAttente()).toBe(0);
     expect(store.lastSavedMessage()).toBe('Opération enregistrée');
   });
+
+  it('modifie le nom, le téléphone et la note d’un client sans toucher à sa dette', async () => {
+    const store = TestBed.inject(BoutikStore);
+    const chargement = store.charger();
+    repondreAuChargement();
+    await chargement;
+    store.clients.set([{ id: 'c1', name: 'Moussa Ndiaye', phone: '77 412 30 10', note: '', debt: 30000, avoir: 0 }]);
+    store.ouvrirModifClient('c1');
+
+    const modification = store.modifierClient('c1', { name: 'Moussa Ndiaye Fall', phone: '77 412 30 99', note: 'Marché Ocass' });
+    const requete = serveur.expectOne(`${API}/boutiques/7/clients/c1`);
+    expect(requete.request.method).toBe('PATCH');
+    expect(requete.request.body).toEqual({ nom: 'Moussa Ndiaye Fall', telephone: '77 412 30 99', note: 'Marché Ocass' });
+    requete.flush({ data: { id: 'c1', nom: 'Moussa Ndiaye Fall', telephone: '77 412 30 99', note: 'Marché Ocass', dette: 30000, avoir: 0 } });
+
+    expect(await modification).toBeNull();
+    expect(store.clients()[0]).toMatchObject({ name: 'Moussa Ndiaye Fall', phone: '77 412 30 99', debt: 30000 });
+    expect(store.clientEnModification()).toBeNull();
+  });
 });
