@@ -323,7 +323,8 @@
           @if (choix(); as o) {
             Offre choisie : {{ o.name }}.
           }
-          WhatsApp s’ouvre avec votre message prêt à envoyer.
+          WhatsApp s’ouvre avec votre message prêt à envoyer. Vos informations servent seulement à vous recontacter
+          (<a routerLink="/confidentialite">politique de confidentialité</a>).
         </p>
       </form>
     </div>
@@ -337,6 +338,8 @@
     <span>Dakar et Diourbel, Sénégal</span>
     <span>WhatsApp : {{ contact }}</span>
     <a routerLink="/connexion">Se connecter</a>
+    <a routerLink="/cgu">Conditions d’utilisation</a>
+    <a routerLink="/confidentialite">Confidentialité</a>
     <span>© {{ annee }} SamaBoutik</span>
   </div>
 </footer>

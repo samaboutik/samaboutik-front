@@ -1,7 +1,7 @@
 import { isPlatformBrowser } from '@angular/common';
 import { ChangeDetectionStrategy, Component, PLATFORM_ID, inject, signal } from '@angular/core';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
-import { Router, RouterLink } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { AuthService } from '../auth';
 import { RolePlateforme } from '../core/api-types';
 import { BrandLogo } from '../components/brand-logo';
@@ -53,31 +53,18 @@ type HelpMode = 'reset' | 'create';
         <div class="lg:col-span-6">
           <div class="bg-[var(--surface)] border border-[var(--border)] rounded-[20px] p-6 sm:p-8 flex flex-col gap-6">
             <div class="flex flex-col gap-1.5">
-              <h1 class="text-2xl font-extrabold tracking-tight m-0">Connexion à SamaBoutik</h1>
+              <h1 class="text-2xl font-extrabold tracking-tight m-0">{{ role() === 'admin' ? 'Administration SamaBoutik' : 'Connexion à SamaBoutik' }}</h1>
               <p class="text-sm text-[var(--ink-muted)] m-0">
                 {{ role() === 'admin' ? 'Accès réservé à l’administration de la plateforme.' : 'Connectez-vous à votre espace boutique.' }}
               </p>
             </div>
 
             @if (!choixCode()) {
-            <div class="grid grid-cols-2 gap-1.5 bg-[#F3EFE6] border border-[var(--border)] rounded-[16px] p-1" role="group" aria-label="Type de compte">
-              @for (r of roles; track r.id) {
-                <button
-                  type="button"
-                  class="py-2 rounded-[12px] text-xs font-bold transition-colors"
-                  [class]="role() === r.id ? 'bg-[var(--primary)] text-white' : 'text-[var(--ink-muted)] hover:text-[var(--ink)]'"
-                  [attr.aria-pressed]="role() === r.id"
-                  (click)="setRole(r.id)"
-                >
-                  {{ r.label }}
-                </button>
-              }
-            </div>
 
             <form [formGroup]="form" (ngSubmit)="submit()" class="flex flex-col gap-4" novalidate>
               <div>
                 <label for="loginId" class="block text-xs font-bold mb-1.5">
-                  {{ role() === 'admin' ? 'Identifiant ou email Super Admin' : 'Numéro de téléphone' }}
+                  {{ role() === 'admin' ? 'E-mail administrateur' : 'Numéro de téléphone' }}
                 </label>
                 <input
                   id="loginId"
@@ -85,7 +72,7 @@ type HelpMode = 'reset' | 'create';
                   [type]="role() === 'admin' ? 'email' : 'tel'"
                   [attr.inputmode]="role() === 'admin' ? 'email' : 'tel'"
                   autocomplete="username"
-                  [placeholder]="role() === 'admin' ? 'Ex : admin@samaboutik.sn' : 'Ex : 77 450 12 88'"
+                  [placeholder]="role() === 'admin' ? 'Ex : prenom@exemple.sn' : 'Ex : 77 450 12 88'"
                   class="w-full px-3.5 py-3 rounded-[12px] border border-[var(--border)] bg-[var(--bg)] text-sm font-medium tabular focus:outline-none focus:border-[var(--primary)]"
                 />
               </div>
@@ -93,7 +80,7 @@ type HelpMode = 'reset' | 'create';
               <div>
                 <div class="flex items-center justify-between mb-1.5">
                   <label for="loginPwd" class="block text-xs font-bold">
-                    {{ role() === 'admin' ? 'Mot de passe administrateur' : 'Code secret ou mot de passe' }}
+                    {{ role() === 'admin' ? 'Mot de passe' : 'Code secret' }}
                   </label>
                   <button type="button" class="text-xs font-bold text-[var(--primary)] hover:underline" (click)="showPwd.set(!showPwd())">
                     {{ showPwd() ? 'Masquer' : 'Afficher' }}
@@ -114,9 +101,11 @@ type HelpMode = 'reset' | 'create';
                   <input type="checkbox" formControlName="remember" class="w-4 h-4 accent-[var(--primary)]" />
                   Rester connecté sur cet appareil
                 </label>
-                <button type="button" class="text-xs font-bold text-[var(--primary)] hover:underline" (click)="openHelp('reset')">
-                  Mot de passe oublié ?
-                </button>
+                @if (role() === 'boutique') {
+                  <button type="button" class="text-xs font-bold text-[var(--primary)] hover:underline" (click)="openHelp('reset')">
+                    Code oublié ?
+                  </button>
+                }
               </div>
 
               @if (error()) {
@@ -157,12 +146,20 @@ type HelpMode = 'reset' | 'create';
               </form>
             }
 
-            <div class="pt-4 border-t border-[var(--border)] text-center text-xs text-[var(--ink-muted)]">
-              Pas encore de compte SamaBoutik ?
-              <button type="button" class="font-bold text-[var(--primary)] hover:underline" (click)="openHelp('create')">
-                Demander une activation WhatsApp
-              </button>
-            </div>
+            @if (role() === 'boutique') {
+              <div class="pt-4 border-t border-[var(--border)] text-center text-xs text-[var(--ink-muted)] flex flex-col gap-2">
+                <span>
+                  Pas encore de compte SamaBoutik ?
+                  <button type="button" class="font-bold text-[var(--primary)] hover:underline" (click)="openHelp('create')">
+                    Demander une activation WhatsApp
+                  </button>
+                </span>
+                <span>
+                  En vous connectant, vous acceptez les <a routerLink="/cgu" class="font-bold underline">conditions d’utilisation</a>
+                  et la <a routerLink="/confidentialite" class="font-bold underline">politique de confidentialité</a>.
+                </span>
+              </div>
+            }
           </div>
         </div>
       </div>
@@ -223,12 +220,8 @@ export class LoginPage {
   // Charge les données de la boutique et applique sa couleur
   protected readonly store = inject(BoutikStore);
 
-  readonly roles: readonly { id: Role; label: string }[] = [
-    { id: 'boutique', label: 'Boutique / Gérant' },
-    { id: 'admin', label: 'Super Admin' },
-  ];
-
-  readonly role = signal<Role>('boutique');
+  /** Une page par entrée : /connexion pour les boutiques, /admin/connexion pour le Super Admin. */
+  readonly role = signal<Role>(inject(ActivatedRoute).snapshot.data['espace'] === 'admin' ? 'admin' : 'boutique');
   readonly showPwd = signal(false);
   readonly busy = signal(false);
   readonly error = signal<string | null>(null);
@@ -253,12 +246,6 @@ export class LoginPage {
     phone: new FormControl('', { nonNullable: true, validators: [Validators.required, Validators.pattern(/^[\d\s+]{8,}$/)] }),
   });
 
-  setRole(role: Role): void {
-    this.role.set(role);
-    this.error.set(null);
-    this.form.patchValue({ id: '', pwd: '' });
-  }
-
   async submit(): Promise<void> {
     const { id, pwd, remember } = this.form.getRawValue();
     if (!id.trim() || !pwd.trim()) {
@@ -267,7 +254,7 @@ export class LoginPage {
     }
     this.busy.set(true);
     this.error.set(null);
-    const resultat = await this.auth.connecter(id, pwd, remember);
+    const resultat = await this.auth.connecter(id, pwd, remember, this.role());
     this.busy.set(false);
 
     if (!resultat.ok) {

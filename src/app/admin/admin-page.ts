@@ -926,6 +926,6 @@ export class AdminPage {
   async logout(): Promise<void> {
     await this.auth.deconnecter();
     this.admin.reinitialiser();
-    void this.router.navigateByUrl('/connexion');
+    void this.router.navigateByUrl('/admin/connexion');
   }
 }

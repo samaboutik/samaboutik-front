@@ -47,9 +47,10 @@ export class AuthService {
     return this.session()?.jeton ?? null;
   }
 
-  async connecter(identifiant: string, code: string, resterConnecte: boolean): Promise<ResultatConnexion> {
+  /** Les boutiques entrent par /connexion, le Super Admin par /admin/connexion : l'API refuse un compte qui se trompe d'entrée. */
+  async connecter(identifiant: string, code: string, resterConnecte: boolean, espace: 'boutique' | 'admin' = 'boutique'): Promise<ResultatConnexion> {
     try {
-      const reponse = await this.api.post<ApiConnexion>('connexion', {
+      const reponse = await this.api.post<ApiConnexion>(espace === 'admin' ? 'admin/connexion' : 'connexion', {
         identifiant,
         code,
         nom_appareil: 'Navigateur',
@@ -150,7 +151,7 @@ export const requireLogin: CanActivateFn = () => {
 /** Réserve le backoffice au Super Admin. */
 export const requireAdmin: CanActivateFn = () => {
   const auth = inject(AuthService);
-  return (auth.adminLoggedIn() && !auth.doitChangerCode()) || inject(Router).createUrlTree(['/connexion']);
+  return (auth.adminLoggedIn() && !auth.doitChangerCode()) || inject(Router).createUrlTree(['/admin/connexion']);
 };
 
 /** Envoie directement dans l'application si la session est déjà ouverte. */
