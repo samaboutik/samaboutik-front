@@ -33,12 +33,9 @@ MONTAGES = {
         ('c7.mp3', 31.3),  # L'assistant vous donne vos vrais chiffres.
         ('c8.mp3', 35.4),  # SamaBoutik : plus de cahier, plus d'oubli. Commencez dès aujourd'hui !
     ]),
-    'statut-whatsapp': ('statut', 19.5, None, [
-        ('s1.mp3', 0.3),   # Combien j'ai gagné aujourd'hui ? Qui me doit encore ? Qu'est-ce qui va manquer ?
-        ('s2.mp3', 6.4),   # Arrêtez de tout garder dans votre tête.
-        ('s3.mp3', 9.8),   # SamaBoutik : votre boutique dans votre poche.
-        ('s4.mp3', 13.0),  # Vous vendez. SamaBoutik se souvient.
-        ('s5.mp3', 16.1),  # Commencez dès maintenant !
+    # Enregistrée d'une seule traite, pour garder le même ton du début à la fin
+    'statut-whatsapp': ('statut', 18, None, [
+        ('statut-complet.mp3', 0.3),
     ]),
 }
 

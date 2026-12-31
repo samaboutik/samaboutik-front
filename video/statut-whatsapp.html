@@ -5,8 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Statut WhatsApp SamaBoutik</title>
 <!--
-  Vidéo verticale (1080 × 1920, 19,5 s) pour les statuts WhatsApp : la publicité en version courte.
-  Images calées sur la voix d'Elisa (voix-pub/statut/s1 à s5.mp3).
+  Vidéo verticale (1080 × 1920, 18 s) pour les statuts WhatsApp : la publicité en version courte, mêmes images.
+  Images calées sur la voix d'Elisa, enregistrée d'une seule traite (voix-pub/statut/statut-complet.mp3).
   MP4 : PAGE=statut-whatsapp node video/rendre-video.mjs, puis python video/monter-pub.py statut-whatsapp
   --a / --b = apparition / disparition d'une scène, --d / --f = apparition / disparition d'un élément.
 -->
@@ -162,6 +162,31 @@
   .toast b { display: block; font-family: 'Plus Jakarta Sans'; font-weight: 800; font-size: 28px; margin-top: 8px; }
   .toast span { font-size: 21px; color: var(--encre-douce); }
 
+  /* --- Publicité --- */
+  .nuit { background: radial-gradient(ellipse at 70% 10%, #2A2148 0%, #0B0A16 70%); }
+  .lune { position: absolute; left: 230px; top: 110px; width: 110px; height: 110px; border-radius: 50%; background: #F3E9C8; box-shadow: 0 0 80px 20px rgba(243,233,200,.25); }
+  .devanture { position: absolute; left: 960px; top: 170px; width: 780px; height: 720px; background: #3B2A22; border-radius: 10px 10px 0 0; box-shadow: 0 0 0 14px #2B1E18; }
+  .enseigne { position: absolute; left: 40px; right: 40px; top: 28px; height: 92px; border-radius: 10px; background: #1C1411; display: grid; place-items: center;
+              font: 800 46px 'Plus Jakarta Sans', sans-serif; letter-spacing: .12em; color: var(--or); text-shadow: 0 0 24px rgba(233,180,76,.8); }
+  .vitrine { position: absolute; left: 40px; right: 40px; top: 150px; bottom: 0; overflow: hidden; background: linear-gradient(#FFD98A, #E9A64C); }
+  .vitrine .etagere { border-bottom-color: #8A5A35; height: 150px; margin-top: 40px; }
+  .vitrine .produit { width: 90px; font-size: 14px; }
+  .rideau { position: absolute; left: 0; right: 0; top: 0; height: 0; background: repeating-linear-gradient(#9AA0A6 0 22px, #7C8288 22px 28px); box-shadow: 0 8px 0 #5A5F64;
+            animation: descend 1.8s cubic-bezier(.4,0,.6,1) var(--d) forwards; }
+  .rideau.ouvre { height: 100%; animation: remonte 1.6s cubic-bezier(.4,0,.6,1) var(--d) forwards; }
+  @keyframes descend { from { height: 0 } to { height: 100% } }
+  @keyframes remonte { from { height: 100% } to { height: 0 } }
+  .heure { position: absolute; left: 150px; top: 300px; font: 800 150px 'Plus Jakarta Sans', sans-serif; color: #fff; letter-spacing: -.02em; }
+  .gros { font-family: 'Plus Jakarta Sans'; font-weight: 800; font-size: 84px; line-height: 1.1; letter-spacing: -.02em; color: #fff; }
+  .gros em { font-style: normal; color: var(--or); }
+  .lampe { position: absolute; left: 1080px; top: 0; width: 700px; height: 1080px; background: radial-gradient(ellipse at 50% 35%, rgba(255,214,140,.32), transparent 60%); }
+  .cercle { position: absolute; border: 6px solid var(--rouge); border-radius: 50%; transform: rotate(-4deg); opacity: 0; animation: entre .4s ease var(--d) forwards; }
+  .matin { background: linear-gradient(#FFE3A8, #FBF6EE 70%); }
+  .matin .devanture { box-shadow: 0 0 0 14px #5A3E30; }
+  .mot { display: block; }
+  .puce-mot { display: inline-flex; align-items: center; gap: 18px; padding: 16px 30px; border-radius: 999px; background: #fff; color: var(--kola); font: 800 52px 'Plus Jakarta Sans', sans-serif; box-shadow: 0 14px 30px rgba(69,33,13,.12); }
+  .puce-mot .mi { font-size: 54px; color: var(--turquoise); }
+
   /* --- Statut vertical --- */
   .centre { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 40px; padding: 0 80px; text-align: center; }
   .question-carte { display: flex; align-items: center; gap: 30px; width: 900px; padding: 34px 40px; border-radius: 34px; background: rgba(255,255,255,.08); border: 2px solid rgba(233,180,76,.35); text-align: left; }
@@ -175,6 +200,10 @@
   .telephone.grand { position: relative; right: auto; top: auto; width: 600px; border-radius: 70px; padding: 16px; }
   .telephone.grand .ecran { border-radius: 56px; }
 
+  .devanture.vertical { left: 150px; top: 900px; }
+  .ligne-question { font: 800 76px/1.12 'Plus Jakarta Sans', sans-serif; color: #fff; letter-spacing: -.02em; }
+  .ligne-question em { font-style: normal; color: var(--or); }
+
   /* --- Commandes (masquées pendant le rendu MP4) --- */
   #commandes { position: fixed; left: 16px; right: 16px; bottom: 12px; display: flex; gap: 12px; align-items: center; z-index: 100; font: 500 14px 'DM Sans', sans-serif; color: #fff; }
   #commandes button { height: 36px; padding: 0 16px; border-radius: 10px; border: 0; background: var(--or); color: var(--kola-fonce); font: 700 14px 'DM Sans', sans-serif; cursor: pointer; }
@@ -186,33 +215,45 @@
 <body>
 <div id="scene">
 
-  <!-- 1 : les trois questions (0 → 6,3 s) -->
-  <section class="sc sombre" style="--a:0s; --b:6.3s">
-    <div class="centre" style="gap:44px">
-      <p class="etiquette up" style="--d:.2s"><span class="mi">schedule</span> Le soir, à la fermeture</p>
-      <div class="question-carte up" style="--d:.3s"><span class="mi">payments</span><span>Combien j’ai gagné aujourd’hui&nbsp;?</span></div>
-      <div class="question-carte up" style="--d:2.8s"><span class="mi">group</span><span>Qui me doit encore&nbsp;?</span></div>
-      <div class="question-carte up" style="--d:4.7s"><span class="mi">inventory_2</span><span>Qu’est-ce qui va manquer&nbsp;?</span></div>
+  <!-- 1 : 21 h, les trois questions, le rideau descend (0 → 6 s) -->
+  <section class="sc nuit" style="--a:0s; --b:6.0s">
+    <div class="lune fondu" style="--d:.1s; left:820px; top:120px"></div>
+    <div style="position:absolute; left:90px; top:150px; width:900px; display:flex; flex-direction:column; gap:34px">
+      <p class="etiquette up" style="--d:.1s"><span class="mi">schedule</span> 21 h, la boutique ferme</p>
+      <p class="ligne-question up" style="--d:.4s">Combien j’ai <em>gagné</em> aujourd’hui&nbsp;?</p>
+      <p class="ligne-question up" style="--d:2.35s">Qui me doit <em>encore</em>&nbsp;?</p>
+      <p class="ligne-question up" style="--d:4.05s">Qu’est-ce qui va <em>manquer</em>&nbsp;?</p>
     </div>
-  </section>
-
-  <!-- 2 : tout dans la tête (6,4 → 9,6 s) -->
-  <section class="sc" style="--a:6.4s; --b:9.6s; background:#08070D">
-    <div class="centre" style="gap:90px">
-      <div class="tete pop" style="--d:6.5s">
-        <span class="mi">psychology</span>
-        <span class="pense pop" style="--d:6.8s; left:-60px; top:40px; rotate:-6deg">12 500 + 3 000…</span>
-        <span class="pense pop" style="--d:7.1s; right:-80px; top:170px; rotate:5deg">Fatou&nbsp;?</span>
-        <span class="pense pop" style="--d:7.4s; left:-20px; bottom:40px; rotate:3deg">Savon noir&nbsp;: 0</span>
+    <div class="devanture vertical up" style="--d:.1s">
+      <div class="enseigne">BOUTIQUE AWA</div>
+      <div class="vitrine">
+          <div class="etagere"><div class="produit" style="height:110px; background:#B0603A">Karité</div><div class="produit" style="height:126px; background:#6E4AA0">Oud</div><div class="produit" style="height:100px; background:#2F7A6B">Lait</div><div class="produit" style="height:118px; background:#C98A1E">Coco</div><div class="produit" style="height:104px; background:#2F7A6B">Savon</div></div>
+          <div class="etagere"><div class="produit" style="height:96px; background:#C98A1E">Encens</div><div class="produit" style="height:120px; background:#B0603A">Beurre</div><div class="produit" style="height:108px; background:#6E4AA0">Henné</div><div class="produit" style="height:112px; background:#2F7A6B">Gel</div><div class="produit" style="height:100px; background:#B0603A">Crème</div></div>
+        <div class="rideau" style="--d:4.1s"></div>
       </div>
-      <h1 class="geant up" style="--d:6.6s">Arrêtez de tout garder <em>dans votre tête.</em></h1>
     </div>
   </section>
 
-  <!-- 3 : votre boutique dans votre poche (9,7 → 12,9 s) -->
-  <section class="sc clair" style="--a:9.7s; --b:12.9s">
-    <div class="centre" style="gap:50px; justify-content:flex-start; padding-top:150px">
-      <div class="logo-ligne pop" style="--d:9.8s; gap:24px">
+  <!-- 2 : le cahier, tout dans la tête (6 → 8,7 s) -->
+  <section class="sc sombre" style="--a:6.0s; --b:8.7s">
+    <div class="lampe" style="left:190px; width:700px"></div>
+    <div class="cahier up" style="--d:6.1s; left:230px; top:170px; rotate:-4deg">
+      <span class="ligne fondu" style="--d:6.3s">12 500</span>
+      <span class="ligne fondu" style="--d:6.5s">+ 3 000</span>
+      <span class="ligne fondu" style="--d:6.7s"><span class="rature" style="--r:7.4s">+ 7 500</span> <span class="rouge">Fatou&nbsp;?</span></span>
+      <span class="ligne fondu" style="--d:6.9s">Ibou — <span class="rouge">« demain »</span></span>
+      <span class="ligne fondu" style="--d:7.1s">Savon noir : <span class="rouge">0</span></span>
+      <span class="ligne fondu rouge" style="--d:7.5s">= ? ? ?</span>
+    </div>
+    <div class="centre" style="justify-content:flex-end; padding-bottom:260px">
+      <h1 class="geant up" style="--d:6.2s">Arrêtez de tout garder <em>dans votre tête.</em></h1>
+    </div>
+  </section>
+
+  <!-- 3 : le matin, le rideau remonte (8,7 → 11 s) -->
+  <section class="sc matin" style="--a:8.7s; --b:11.0s">
+    <div class="centre" style="justify-content:flex-start; padding-top:140px; gap:36px">
+      <div class="logo-ligne pop" style="--d:8.8s; gap:24px">
         <svg viewBox="0 0 100 100" width="130" height="130" aria-hidden="true">
           <rect x="1" y="1" width="98" height="98" rx="24" fill="#45210D"/>
           <path d="M18 13 L30.8 13 L25.4 38 A8.2 8.2 0 0 1 9 38 Z" fill="#E9B44C"/><path d="M30.8 13 L43.6 13 L41.8 38 A8.2 8.2 0 0 1 25.4 38 Z" fill="#FBF1CC"/><path d="M43.6 13 L56.4 13 L58.2 38 A8.2 8.2 0 0 1 41.8 38 Z" fill="#E9B44C"/><path d="M56.4 13 L69.2 13 L74.6 38 A8.2 8.2 0 0 1 58.2 38 Z" fill="#FBF1CC"/><path d="M69.2 13 L82 13 L91 38 A8.2 8.2 0 0 1 74.6 38 Z" fill="#E9B44C"/>
@@ -223,25 +264,33 @@
         </svg>
         <span class="nom" style="font-size:100px">SamaBoutik</span>
       </div>
-      <h1 class="titre up" style="--d:10.4s; font-size:78px; color:var(--kola)">Votre boutique <span style="color:var(--turquoise)">dans votre poche.</span></h1>
-      <div class="telephone grand up" style="--d:10.2s">
-        <div class="ecran"><img src="images/accueil.png" alt="L’accueil de SamaBoutik"></div>
+      <h1 class="titre up" style="--d:9.5s; font-size:80px; color:var(--kola)">Votre boutique <span style="color:var(--turquoise)">dans votre poche.</span></h1>
+    </div>
+    <div class="devanture vertical">
+      <div class="enseigne">BOUTIQUE AWA</div>
+      <div class="vitrine">
+          <div class="etagere"><div class="produit" style="height:110px; background:#B0603A">Karité</div><div class="produit" style="height:126px; background:#6E4AA0">Oud</div><div class="produit" style="height:100px; background:#2F7A6B">Lait</div><div class="produit" style="height:118px; background:#C98A1E">Coco</div><div class="produit" style="height:104px; background:#2F7A6B">Savon</div></div>
+          <div class="etagere"><div class="produit" style="height:96px; background:#C98A1E">Encens</div><div class="produit" style="height:120px; background:#B0603A">Beurre</div><div class="produit" style="height:108px; background:#6E4AA0">Henné</div><div class="produit" style="height:112px; background:#2F7A6B">Gel</div><div class="produit" style="height:100px; background:#B0603A">Crème</div></div>
+        <div class="rideau ouvre" style="--d:8.8s"></div>
       </div>
     </div>
-  </section>
-
-  <!-- 4 : vous vendez, SamaBoutik se souvient (13 → 16 s) -->
-  <section class="sc" style="--a:12.9s; --b:16.0s; background:var(--kola)">
-    <div class="centre" style="gap:30px">
-      <h1 class="geant up" style="--d:13.0s; font-size:130px">Vous vendez.</h1>
-      <h1 class="geant up" style="--d:14.3s; font-size:130px"><em>SamaBoutik se souvient.</em></h1>
+    <div class="telephone up" style="--d:9.8s; right:auto; left:300px; top:880px; width:480px">
+      <div class="ecran"><img src="images/accueil.png" alt="L’accueil de SamaBoutik"></div>
     </div>
   </section>
 
-  <!-- 5 : la fin (16,1 → 19,5 s) -->
-  <section class="sc clair" style="--a:16.0s">
+  <!-- 4 : vous vendez, SamaBoutik se souvient (11 → 14,8 s) -->
+  <section class="sc" style="--a:11.0s; --b:14.8s; background:var(--kola)">
+    <div class="centre" style="gap:30px">
+      <h1 class="geant up" style="--d:11.0s; font-size:130px">Vous vendez.</h1>
+      <h1 class="geant up" style="--d:12.45s; font-size:130px"><em>SamaBoutik se souvient.</em></h1>
+    </div>
+  </section>
+
+  <!-- 5 : la fin (14,8 → 18 s) -->
+  <section class="sc clair" style="--a:14.8s">
     <div class="centre" style="gap:60px">
-      <div class="logo-ligne pop" style="--d:16.1s; flex-direction:column; gap:30px">
+      <div class="logo-ligne pop" style="--d:14.9s; flex-direction:column; gap:30px">
         <svg viewBox="0 0 100 100" width="220" height="220" aria-hidden="true">
           <rect x="1" y="1" width="98" height="98" rx="24" fill="#45210D"/>
           <path d="M18 13 L30.8 13 L25.4 38 A8.2 8.2 0 0 1 9 38 Z" fill="#E9B44C"/><path d="M30.8 13 L43.6 13 L41.8 38 A8.2 8.2 0 0 1 25.4 38 Z" fill="#FBF1CC"/><path d="M43.6 13 L56.4 13 L58.2 38 A8.2 8.2 0 0 1 41.8 38 Z" fill="#E9B44C"/><path d="M56.4 13 L69.2 13 L74.6 38 A8.2 8.2 0 0 1 58.2 38 Z" fill="#FBF1CC"/><path d="M69.2 13 L82 13 L91 38 A8.2 8.2 0 0 1 74.6 38 Z" fill="#E9B44C"/>
@@ -252,8 +301,8 @@
         </svg>
         <span class="nom" style="font-size:120px">SamaBoutik</span>
       </div>
-      <h1 class="titre up" style="--d:16.3s; font-size:84px; color:var(--kola)">Commencez <span style="color:var(--turquoise)">dès maintenant&nbsp;!</span></h1>
-      <p class="up contact" style="--d:16.9s; font-size:46px"><span class="mi" style="font-size:50px">chat</span> WhatsApp 78 583 04 19</p>
+      <h1 class="titre up" style="--d:15.0s; font-size:84px; color:var(--kola)">Commencez <span style="color:var(--turquoise)">dès maintenant&nbsp;!</span></h1>
+      <p class="up contact" style="--d:15.6s; font-size:46px"><span class="mi" style="font-size:50px">chat</span> WhatsApp 78 583 04 19</p>
     </div>
   </section>
 
@@ -262,7 +311,7 @@
 <div id="commandes"><button type="button" id="rejouer">Rejouer</button><div id="progression"><div></div></div><span id="temps">0 s</span></div>
 
 <script>
-  const DUREE = 19.5;
+  const DUREE = 18;
   const LARGEUR = 1080, HAUTEUR = 1920;
   const scene = document.getElementById('scene');
   const ajuster = () => scene.style.transform = `scale(${Math.min(innerWidth / LARGEUR, innerHeight / HAUTEUR)})`;
