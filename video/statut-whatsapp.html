@@ -5,8 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Statut WhatsApp SamaBoutik</title>
 <!--
-  Vidéo verticale (1080 × 1920, 18 s) pour les statuts WhatsApp : la publicité en version courte, mêmes images.
-  Images calées sur la voix d'Elisa, enregistrée d'une seule traite (voix-pub/statut/statut-complet.mp3).
+  Vidéo verticale (1080 × 1920, 16,5 s) pour les statuts WhatsApp : la publicité en version courte, mêmes images.
+  Images calées sur la voix d'Elisa, enregistrée d'une seule traite, accélérée de 10 % (voix-pub/statut/statut-vif-rapide.mp3), avec une musique entraînante.
   MP4 : PAGE=statut-whatsapp node video/rendre-video.mjs, puis python video/monter-pub.py statut-whatsapp
   --a / --b = apparition / disparition d'une scène, --d / --f = apparition / disparition d'un élément.
 -->
@@ -216,44 +216,44 @@
 <div id="scene">
 
   <!-- 1 : 21 h, les trois questions, le rideau descend (0 → 6 s) -->
-  <section class="sc nuit" style="--a:0s; --b:6.0s">
-    <div class="lune fondu" style="--d:.1s; left:820px; top:120px"></div>
+  <section class="sc nuit" style="--a:0.00s; --b:4.80s">
+    <div class="lune fondu" style="--d:0.08s; left:820px; top:120px"></div>
     <div style="position:absolute; left:90px; top:150px; width:900px; display:flex; flex-direction:column; gap:34px">
-      <p class="etiquette up" style="--d:.1s"><span class="mi">schedule</span> 21 h, la boutique ferme</p>
-      <p class="ligne-question up" style="--d:.4s">Combien j’ai <em>gagné</em> aujourd’hui&nbsp;?</p>
-      <p class="ligne-question up" style="--d:2.35s">Qui me doit <em>encore</em>&nbsp;?</p>
-      <p class="ligne-question up" style="--d:4.05s">Qu’est-ce qui va <em>manquer</em>&nbsp;?</p>
+      <p class="etiquette up" style="--d:0.08s"><span class="mi">schedule</span> 21 h, la boutique ferme</p>
+      <p class="ligne-question up" style="--d:0.33s">Combien j’ai <em>gagné</em> aujourd’hui&nbsp;?</p>
+      <p class="ligne-question up" style="--d:1.92s">Qui me doit <em>encore</em>&nbsp;?</p>
+      <p class="ligne-question up" style="--d:3.31s">Qu’est-ce qui va <em>manquer</em>&nbsp;?</p>
     </div>
-    <div class="devanture vertical up" style="--d:.1s">
+    <div class="devanture vertical up" style="--d:0.08s">
       <div class="enseigne">BOUTIQUE AWA</div>
       <div class="vitrine">
           <div class="etagere"><div class="produit" style="height:110px; background:#B0603A">Karité</div><div class="produit" style="height:126px; background:#6E4AA0">Oud</div><div class="produit" style="height:100px; background:#2F7A6B">Lait</div><div class="produit" style="height:118px; background:#C98A1E">Coco</div><div class="produit" style="height:104px; background:#2F7A6B">Savon</div></div>
           <div class="etagere"><div class="produit" style="height:96px; background:#C98A1E">Encens</div><div class="produit" style="height:120px; background:#B0603A">Beurre</div><div class="produit" style="height:108px; background:#6E4AA0">Henné</div><div class="produit" style="height:112px; background:#2F7A6B">Gel</div><div class="produit" style="height:100px; background:#B0603A">Crème</div></div>
-        <div class="rideau" style="--d:4.1s"></div>
+        <div class="rideau" style="--d:3.35s"></div>
       </div>
     </div>
   </section>
 
   <!-- 2 : le cahier, tout dans la tête (6 → 8,7 s) -->
-  <section class="sc sombre" style="--a:6.0s; --b:8.7s">
+  <section class="sc sombre" style="--a:4.80s; --b:7.30s">
     <div class="lampe" style="left:190px; width:700px"></div>
-    <div class="cahier up" style="--d:6.1s; left:230px; top:170px; rotate:-4deg">
-      <span class="ligne fondu" style="--d:6.3s">12 500</span>
-      <span class="ligne fondu" style="--d:6.5s">+ 3 000</span>
-      <span class="ligne fondu" style="--d:6.7s"><span class="rature" style="--r:7.4s">+ 7 500</span> <span class="rouge">Fatou&nbsp;?</span></span>
-      <span class="ligne fondu" style="--d:6.9s">Ibou — <span class="rouge">« demain »</span></span>
-      <span class="ligne fondu" style="--d:7.1s">Savon noir : <span class="rouge">0</span></span>
-      <span class="ligne fondu rouge" style="--d:7.5s">= ? ? ?</span>
+    <div class="cahier up" style="--d:4.89s; left:230px; top:170px; rotate:-4deg">
+      <span class="ligne fondu" style="--d:5.08s">12 500</span>
+      <span class="ligne fondu" style="--d:5.26s">+ 3 000</span>
+      <span class="ligne fondu" style="--d:5.45s"><span class="rature" style="--r:6.10s">+ 7 500</span> <span class="rouge">Fatou&nbsp;?</span></span>
+      <span class="ligne fondu" style="--d:5.63s">Ibou — <span class="rouge">« demain »</span></span>
+      <span class="ligne fondu" style="--d:5.82s">Savon noir : <span class="rouge">0</span></span>
+      <span class="ligne fondu rouge" style="--d:6.19s">= ? ? ?</span>
     </div>
     <div class="centre" style="justify-content:flex-end; padding-bottom:260px">
-      <h1 class="geant up" style="--d:6.2s">Arrêtez de tout garder <em>dans votre tête.</em></h1>
+      <h1 class="geant up" style="--d:4.99s">Arrêtez de tout garder <em>dans votre tête.</em></h1>
     </div>
   </section>
 
   <!-- 3 : le matin, le rideau remonte (8,7 → 11 s) -->
-  <section class="sc matin" style="--a:8.7s; --b:11.0s">
+  <section class="sc matin" style="--a:7.30s; --b:9.35s">
     <div class="centre" style="justify-content:flex-start; padding-top:140px; gap:36px">
-      <div class="logo-ligne pop" style="--d:8.8s; gap:24px">
+      <div class="logo-ligne pop" style="--d:7.39s; gap:24px">
         <svg viewBox="0 0 100 100" width="130" height="130" aria-hidden="true">
           <rect x="1" y="1" width="98" height="98" rx="24" fill="#45210D"/>
           <path d="M18 13 L30.8 13 L25.4 38 A8.2 8.2 0 0 1 9 38 Z" fill="#E9B44C"/><path d="M30.8 13 L43.6 13 L41.8 38 A8.2 8.2 0 0 1 25.4 38 Z" fill="#FBF1CC"/><path d="M43.6 13 L56.4 13 L58.2 38 A8.2 8.2 0 0 1 41.8 38 Z" fill="#E9B44C"/><path d="M56.4 13 L69.2 13 L74.6 38 A8.2 8.2 0 0 1 58.2 38 Z" fill="#FBF1CC"/><path d="M69.2 13 L82 13 L91 38 A8.2 8.2 0 0 1 74.6 38 Z" fill="#E9B44C"/>
@@ -264,33 +264,33 @@
         </svg>
         <span class="nom" style="font-size:100px">SamaBoutik</span>
       </div>
-      <h1 class="titre up" style="--d:9.5s; font-size:80px; color:var(--kola)">Votre boutique <span style="color:var(--turquoise)">dans votre poche.</span></h1>
+      <h1 class="titre up" style="--d:8.01s; font-size:80px; color:var(--kola)">Votre boutique <span style="color:var(--turquoise)">dans votre poche.</span></h1>
     </div>
     <div class="devanture vertical">
       <div class="enseigne">BOUTIQUE AWA</div>
       <div class="vitrine">
           <div class="etagere"><div class="produit" style="height:110px; background:#B0603A">Karité</div><div class="produit" style="height:126px; background:#6E4AA0">Oud</div><div class="produit" style="height:100px; background:#2F7A6B">Lait</div><div class="produit" style="height:118px; background:#C98A1E">Coco</div><div class="produit" style="height:104px; background:#2F7A6B">Savon</div></div>
           <div class="etagere"><div class="produit" style="height:96px; background:#C98A1E">Encens</div><div class="produit" style="height:120px; background:#B0603A">Beurre</div><div class="produit" style="height:108px; background:#6E4AA0">Henné</div><div class="produit" style="height:112px; background:#2F7A6B">Gel</div><div class="produit" style="height:100px; background:#B0603A">Crème</div></div>
-        <div class="rideau ouvre" style="--d:8.8s"></div>
+        <div class="rideau ouvre" style="--d:7.39s"></div>
       </div>
     </div>
-    <div class="telephone up" style="--d:9.8s; right:auto; left:300px; top:880px; width:480px">
+    <div class="telephone up" style="--d:8.28s; right:auto; left:300px; top:880px; width:480px">
       <div class="ecran"><img src="images/accueil.png" alt="L’accueil de SamaBoutik"></div>
     </div>
   </section>
 
   <!-- 4 : vous vendez, SamaBoutik se souvient (11 → 14,8 s) -->
-  <section class="sc" style="--a:11.0s; --b:14.8s; background:var(--kola)">
+  <section class="sc" style="--a:9.35s; --b:13.10s; background:var(--kola)">
     <div class="centre" style="gap:30px">
-      <h1 class="geant up" style="--d:11.0s; font-size:130px">Vous vendez.</h1>
-      <h1 class="geant up" style="--d:12.45s; font-size:130px"><em>SamaBoutik se souvient.</em></h1>
+      <h1 class="geant up" style="--d:9.35s; font-size:130px">Vous vendez.</h1>
+      <h1 class="geant up" style="--d:10.75s; font-size:130px"><em>SamaBoutik se souvient.</em></h1>
     </div>
   </section>
 
   <!-- 5 : la fin (14,8 → 18 s) -->
-  <section class="sc clair" style="--a:14.8s">
+  <section class="sc clair" style="--a:13.10s">
     <div class="centre" style="gap:60px">
-      <div class="logo-ligne pop" style="--d:14.9s; flex-direction:column; gap:30px">
+      <div class="logo-ligne pop" style="--d:13.21s; flex-direction:column; gap:30px">
         <svg viewBox="0 0 100 100" width="220" height="220" aria-hidden="true">
           <rect x="1" y="1" width="98" height="98" rx="24" fill="#45210D"/>
           <path d="M18 13 L30.8 13 L25.4 38 A8.2 8.2 0 0 1 9 38 Z" fill="#E9B44C"/><path d="M30.8 13 L43.6 13 L41.8 38 A8.2 8.2 0 0 1 25.4 38 Z" fill="#FBF1CC"/><path d="M43.6 13 L56.4 13 L58.2 38 A8.2 8.2 0 0 1 41.8 38 Z" fill="#E9B44C"/><path d="M56.4 13 L69.2 13 L74.6 38 A8.2 8.2 0 0 1 58.2 38 Z" fill="#FBF1CC"/><path d="M69.2 13 L82 13 L91 38 A8.2 8.2 0 0 1 74.6 38 Z" fill="#E9B44C"/>
@@ -301,8 +301,8 @@
         </svg>
         <span class="nom" style="font-size:120px">SamaBoutik</span>
       </div>
-      <h1 class="titre up" style="--d:15.0s; font-size:84px; color:var(--kola)">Commencez <span style="color:var(--turquoise)">dès maintenant&nbsp;!</span></h1>
-      <p class="up contact" style="--d:15.6s; font-size:46px"><span class="mi" style="font-size:50px">chat</span> WhatsApp 78 583 04 19</p>
+      <h1 class="titre up" style="--d:13.31s; font-size:84px; color:var(--kola)">Commencez <span style="color:var(--turquoise)">dès maintenant&nbsp;!</span></h1>
+      <p class="up contact" style="--d:13.95s; font-size:46px"><span class="mi" style="font-size:50px">chat</span> WhatsApp 78 583 04 19</p>
     </div>
   </section>
 
@@ -311,7 +311,7 @@
 <div id="commandes"><button type="button" id="rejouer">Rejouer</button><div id="progression"><div></div></div><span id="temps">0 s</span></div>
 
 <script>
-  const DUREE = 18;
+  const DUREE = 16.5;
   const LARGEUR = 1080, HAUTEUR = 1920;
   const scene = document.getElementById('scene');
   const ajuster = () => scene.style.transform = `scale(${Math.min(innerWidth / LARGEUR, innerHeight / HAUTEUR)})`;

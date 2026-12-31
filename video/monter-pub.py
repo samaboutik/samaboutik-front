@@ -34,8 +34,9 @@ MONTAGES = {
         ('c8.mp3', 35.4),  # SamaBoutik : plus de cahier, plus d'oubli. Commencez dès aujourd'hui !
     ]),
     # Enregistrée d'une seule traite, pour garder le même ton du début à la fin
-    'statut-whatsapp': ('statut', 18, None, [
-        ('statut-complet.mp3', 0.3),
+    # La voix vive (statut-vif.mp3) passée à 1,1 × : ffmpeg -i statut-vif.mp3 -af atempo=1.1 statut-vif-rapide.mp3
+    'statut-whatsapp': ('statut', 16.5, 'musique-vive.mp3', [
+        ('statut-vif-rapide.mp3', 0.2),
     ]),
 }
 
