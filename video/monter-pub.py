@@ -2,6 +2,7 @@
 #   PAGE=publicite node video/rendre-video.mjs             → video/publicite.mp4 (les images)
 #   python video/monter-pub.py                             → video/publicite-son.mp4
 #   python video/monter-pub.py presentation-courte         → video/presentation-courte-son.mp4
+#   python video/monter-pub.py statut-whatsapp             → video/statut-whatsapp-son.mp4 (vertical)
 # Les moments de départ sont ceux sur lesquels les images de la page sont calées.
 import subprocess
 import sys
@@ -31,6 +32,13 @@ MONTAGES = {
         ('c6.mp3', 27.3),  # Un produit va manquer ? L'app vous prévient.
         ('c7.mp3', 31.3),  # L'assistant vous donne vos vrais chiffres.
         ('c8.mp3', 35.4),  # SamaBoutik : plus de cahier, plus d'oubli. Commencez dès aujourd'hui !
+    ]),
+    'statut-whatsapp': ('statut', 19.5, None, [
+        ('s1.mp3', 0.3),   # Combien j'ai gagné aujourd'hui ? Qui me doit encore ? Qu'est-ce qui va manquer ?
+        ('s2.mp3', 6.4),   # Arrêtez de tout garder dans votre tête.
+        ('s3.mp3', 9.8),   # SamaBoutik : votre boutique dans votre poche.
+        ('s4.mp3', 13.0),  # Vous vendez. SamaBoutik se souvient.
+        ('s5.mp3', 16.1),  # Commencez dès maintenant !
     ]),
 }
 

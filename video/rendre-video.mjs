@@ -12,7 +12,8 @@ const dossier = dirname(fileURLToPath(import.meta.url));
 const nom = process.env.PAGE || 'presentation-gerants';
 const page = pathToFileURL(join(dossier, `${nom}.html`)).href + '?rendu=1';
 const CHROME = process.env.CHROME || 'C:/Program Files/Google/Chrome/Application/chrome.exe';
-const PORT = 9411;
+// Port pris au hasard : plusieurs rendus peuvent tourner en même temps
+const PORT = 9411 + Math.floor(Math.random() * 500);
 const IPS = 30;
 const instants = process.argv.slice(2).map(Number);
 const attendre = (ms) => new Promise((f) => setTimeout(f, ms));
@@ -39,6 +40,14 @@ await attendre(1500);
 await evalue('document.fonts.ready.then(() => Promise.all([...document.images].map((i) => i.decode()))).then(() => 1)');
 // La durée est celle écrite dans la page
 const DUREE = (await evalue('DUREE')).result.value;
+// Le format aussi (1920 × 1080 par défaut, 1080 × 1920 pour une vidéo verticale)
+const [LARGEUR, HAUTEUR] = (await evalue("typeof LARGEUR === 'undefined' ? [1920, 1080] : [LARGEUR, HAUTEUR]")).result.value;
+if (LARGEUR !== 1920 || HAUTEUR !== 1080) {
+  await envoie('Emulation.setDeviceMetricsOverride', { width: LARGEUR, height: HAUTEUR, deviceScaleFactor: 1, mobile: false });
+  await envoie('Page.navigate', { url: page });
+  await attendre(1500);
+  await evalue('document.fonts.ready.then(() => Promise.all([...document.images].map((i) => i.decode()))).then(() => 1)');
+}
 const capture = async (t, format) => {
   await evalue(`allerA(${t}); new Promise((f) => requestAnimationFrame(() => requestAnimationFrame(f)))`);
   const r = await envoie('Page.captureScreenshot', format === 'png' ? { format: 'png' } : { format: 'jpeg', quality: 92 });
