@@ -44,7 +44,8 @@
   .titre { font-family: 'Plus Jakarta Sans', sans-serif; font-weight: 800; letter-spacing: -0.02em; line-height: 1.08; }
 
   /* --- Minutage --- */
-  .sc { position: absolute; inset: 0; opacity: 0; animation: entre .7s ease var(--a) both, sort .6s ease var(--b, 999s) forwards; }
+  /* Fondu enchaîné : la scène suivante apparaît par-dessus, celle-ci ne s'efface qu'une fois la suivante visible */
+  .sc { position: absolute; inset: 0; opacity: 0; animation: entre .7s ease var(--a) both, sort .3s linear calc(var(--b, 999s) + .9s) forwards; }
   .up { opacity: 0; animation: monte .8s cubic-bezier(.2,.8,.2,1) var(--d) both; }
   .fondu { opacity: 0; animation: entre .5s ease var(--d) both, sort .4s ease var(--f, 999s) forwards; }
   .pop { opacity: 0; animation: pop .45s cubic-bezier(.3,1.6,.5,1) var(--d) both, sort .4s ease var(--f, 999s) forwards; }
