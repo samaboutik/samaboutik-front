@@ -3,6 +3,7 @@
 #   python video/monter-pub.py                             → video/publicite-son.mp4
 #   python video/monter-pub.py presentation-courte         → video/presentation-courte-son.mp4
 #   python video/monter-pub.py statut-whatsapp             → video/statut-whatsapp-son.mp4 (vertical)
+#   python video/monter-pub.py statut-whatsapp-wolof       → video/statut-whatsapp-wolof-son.mp4 (vertical, en wolof)
 # Les moments de départ sont ceux sur lesquels les images de la page sont calées.
 import subprocess
 import sys
@@ -37,6 +38,10 @@ MONTAGES = {
     # La voix enregistrée dans ElevenLabs et fournie telle quelle
     'statut-whatsapp': ('statut', 17, 'musique-vive.mp3', [
         ('statut-utilisateur.mp3', 0.2),
+    ]),
+    # La même vidéo en wolof, avec la voix enregistrée en wolof et la musique du statut
+    'statut-whatsapp-wolof': ('statut-wolof', 16.5, '../statut/musique-vive.mp3', [
+        ('statut-wolof.mp3', 0.2),
     ]),
 }
 
