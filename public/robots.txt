@@ -1,0 +1,7 @@
+# Les pages publiques sont à indexer ; l'app des gérants et le Super Admin sont privés
+User-agent: *
+Allow: /
+Disallow: /app
+Disallow: /admin
+
+Sitemap: https://samaboutik.com/sitemap.xml
