@@ -1,0 +1,42 @@
+# Mise en ligne du site sur Netlify (samaboutik.com). L'API est ailleurs : https://api.samaboutik.com
+[build]
+  command = "npm run build"
+  publish = "dist/app/browser"
+
+[build.environment]
+  NODE_VERSION = "22"
+
+# L'application (/app) et le Super Admin (/admin) s'affichent dans le navigateur : on sert la page vide de l'app.
+# Les pages d'accueil, CGU, confidentialité et connexion sont déjà fabriquées à la construction.
+[[redirects]]
+  from = "/app/*"
+  to = "/index.csr.html"
+  status = 200
+
+[[redirects]]
+  from = "/admin/*"
+  to = "/index.csr.html"
+  status = 200
+
+[[redirects]]
+  from = "/*"
+  to = "/index.csr.html"
+  status = 200
+
+# Le service worker et sa liste de fichiers ne doivent jamais rester en cache, sinon les mises à jour n'arrivent pas
+[[headers]]
+  for = "/ngsw-worker.js"
+  [headers.values]
+    Cache-Control = "no-cache"
+
+[[headers]]
+  for = "/ngsw.json"
+  [headers.values]
+    Cache-Control = "no-cache"
+
+[[headers]]
+  for = "/*"
+  [headers.values]
+    X-Content-Type-Options = "nosniff"
+    X-Frame-Options = "DENY"
+    Referrer-Policy = "strict-origin-when-cross-origin"

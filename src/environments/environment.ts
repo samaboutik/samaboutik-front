@@ -1,8 +1,8 @@
 /**
  * Configuration de production.
- * L'adresse de l'API sera fixée à la mise en ligne (étape 7 du plan backend).
+ * Le site est sur Netlify (samaboutik.com) et l'API sur alwaysdata (api.samaboutik.com).
  */
 export const environment = {
   production: true,
-  apiUrl: '/api/v1',
+  apiUrl: 'https://api.samaboutik.com/api/v1',
 };
