@@ -34,8 +34,7 @@ MONTAGES = {
         ('c7.mp3', 31.3),  # L'assistant vous donne vos vrais chiffres.
         ('c8.mp3', 35.4),  # SamaBoutik : plus de cahier, plus d'oubli. Commencez dès aujourd'hui !
     ]),
-    # Enregistrée d'une seule traite, pour garder le même ton du début à la fin
-    # La voix enregistrée dans ElevenLabs et fournie telle quelle
+    # La voix enregistrée dans ElevenLabs d'une seule traite et fournie telle quelle
     'statut-whatsapp': ('statut', 17, 'musique-vive.mp3', [
         ('statut-utilisateur.mp3', 0.2),
     ]),
