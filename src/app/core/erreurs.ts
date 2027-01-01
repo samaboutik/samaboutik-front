@@ -1,12 +1,21 @@
 import { HttpErrorResponse } from '@angular/common/http';
 
+/**
+ * L'appel n'a pas pu joindre le serveur : pas de réseau, ou réponse 504 vide fabriquée par le service worker
+ * (les vraies erreurs du serveur ou de l'hébergeur ont un contenu).
+ */
+export function estErreurReseau(erreur: unknown): boolean {
+  if (!(erreur instanceof HttpErrorResponse)) return false;
+  return erreur.status === 0 || (erreur.status === 504 && (erreur.error === null || erreur.error === ''));
+}
+
 /** Traduit une erreur d'appel à l'API en phrase à montrer à l'utilisateur. */
 export function messageErreur(erreur: unknown): string {
   if (!(erreur instanceof HttpErrorResponse)) {
     return 'Une erreur inattendue est survenue. Réessayez.';
   }
 
-  if (erreur.status === 0) {
+  if (estErreurReseau(erreur)) {
     return 'Impossible de joindre le serveur. Vérifiez votre connexion internet.';
   }
 

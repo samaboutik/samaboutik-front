@@ -39,6 +39,12 @@ describe('authInterceptor', () => {
     expect(serveur.expectOne('https://ailleurs.example/donnees').request.headers.has('Authorization')).toBe(false);
   });
 
+  it('demande au service worker de laisser passer les appels de l’API', () => {
+    http.get('http://api.test/api/v1/moi').subscribe();
+
+    expect(serveur.expectOne('http://api.test/api/v1/moi').request.headers.get('ngsw-bypass')).toBe('true');
+  });
+
   it('ferme la session quand l’API répond « non connecté »', () => {
     http.get('http://api.test/api/v1/moi').subscribe({ error: () => undefined });
 

@@ -20,7 +20,13 @@ export const authInterceptor: HttpInterceptorFn = (requete, suivant) => {
   const jeton = auth.jeton();
 
   const avecJeton = requete.clone({
-    setHeaders: { Accept: 'application/json', ...(jeton ? { Authorization: `Bearer ${jeton}` } : {}) },
+    setHeaders: {
+      Accept: 'application/json',
+      // Le service worker laisse passer les appels à l'API : sans réseau, l'app reçoit une vraie erreur réseau
+      // (et passe hors ligne) au lieu d'une réponse 504 fabriquée par le service worker.
+      'ngsw-bypass': 'true',
+      ...(jeton ? { Authorization: `Bearer ${jeton}` } : {}),
+    },
   });
 
   return suivant(avecJeton).pipe(

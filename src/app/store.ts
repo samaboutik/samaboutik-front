@@ -14,7 +14,7 @@ import {
   Donnees,
   TypeOperationApi,
 } from './core/api-types';
-import { messageErreur } from './core/erreurs';
+import { estErreurReseau, messageErreur } from './core/erreurs';
 import {
   CorpsClient,
   CorpsOperation,
@@ -374,7 +374,7 @@ export class BoutikStore {
       if (valide()) this.etat.set('pret');
     } catch (erreur) {
       if (!valide()) return;
-      const horsLigne = erreur instanceof HttpErrorResponse && erreur.status === 0;
+      const horsLigne = estErreurReseau(erreur);
       this.enLigne.set(!horsLigne);
       if (horsLigne && this.etat() === 'pret') return;
       this.erreurChargement.set(messageErreur(erreur));
@@ -445,7 +445,7 @@ export class BoutikStore {
           await this.api.post(this.chemin(element.genre === 'client' ? 'clients' : 'operations'), element.corps);
           envoyees++;
         } catch (erreur) {
-          const reessayer = erreur instanceof HttpErrorResponse && (erreur.status === 0 || erreur.status === 401 || erreur.status === 429 || erreur.status >= 500);
+          const reessayer = erreur instanceof HttpErrorResponse && (estErreurReseau(erreur) || erreur.status === 401 || erreur.status === 429 || erreur.status >= 500);
           if (reessayer) throw erreur;
           if (!valide()) return;
           this.rejets.update((liste) => [...liste, { libelle: element.libelle, message: messageErreur(erreur) }]);
@@ -492,7 +492,7 @@ export class BoutikStore {
   }
 
   private estHorsLigne(erreur: unknown): boolean {
-    return erreur instanceof HttpErrorResponse && erreur.status === 0;
+    return estErreurReseau(erreur);
   }
 
   /** Vide les données (déconnexion). */
