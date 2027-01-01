@@ -5,10 +5,9 @@
       <a (click)="menuOuvert.set(false)" href="#fonctionnalites">Fonctionnalités</a>
       <a (click)="menuOuvert.set(false)" href="#etapes">Comment ça marche</a>
       <a (click)="menuOuvert.set(false)" href="#tarifs">Tarifs</a>
-      <a (click)="menuOuvert.set(false)" href="#demo">Contact</a>
-      <a (click)="menuOuvert.set(false)" routerLink="/connexion">Ouvrir mon espace</a>
+      <a (click)="menuOuvert.set(false)" href="#demo">Demander une démo</a>
     </nav>
-    <a class="btn" href="#demo" aria-label="Demander une démo"><span>Demander une démo</span><i>Démo</i></a>
+    <a class="btn" routerLink="/connexion" aria-label="Accéder à mon espace"><span>Accéder à mon espace</span><i>Mon espace</i></a>
     <button type="button" class="menu" aria-label="Ouvrir le menu" aria-controls="liens" [attr.aria-expanded]="menuOuvert()" (click)="menuOuvert.set(!menuOuvert())">
       <svg width="22" height="16" stroke="#3f1d0b" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="M2 2h18M2 8h18M2 14h18" /></svg>
     </button>
@@ -27,7 +26,7 @@
         </h1>
         <p class="lead">Encaissez vos ventes en quelques secondes, suivez les dettes et l’argent laissé par vos clients, contrôlez votre stock avec photos et envoyez des reçus clairs sur WhatsApp.</p>
         <div class="cta">
-          <a class="btn" href="#tarifs">Démarrer gratuitement</a>
+          <a class="btn" routerLink="/connexion">Accéder à ma boutique</a>
           <a class="btn clair" href="#fonctionnalites">Voir les fonctionnalités</a>
         </div>
         <p class="note">La caisse à l’écran fonctionne : touchez un produit et faites votre première vente. Boutique, clients et montants sont des exemples.</p>
